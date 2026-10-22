@@ -1,0 +1,388 @@
+[
+  {
+    "workflow": "tts_fireredtts3_int8_design.json",
+    "job_id": "job_1788718382321_3760",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_design_0001.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": true,
+      "instance_was_running": false,
+      "durations": {
+        "total_sec": 38.366,
+        "queue_sec": 0.079,
+        "resource_prepare_sec": 0.393,
+        "startup_sec": 15.842,
+        "cold_start_sec": 15.842,
+        "prepare_sec": 0.113,
+        "execution_sec": 21.909,
+        "download_sec": 0.02,
+        "unaccounted_sec": 0.01
+      },
+      "timestamps": {
+        "created_at_ts": 1788718382.411606,
+        "dispatching_at": 1788718382.47023,
+        "semaphore_acquired_at": 1788718382.490342,
+        "instance_probe_started_at": 1788718382.4903429,
+        "instance_starting_at": 1788718382.883134,
+        "instance_ready_at": 1788718398.7247941,
+        "submitted_at": 1788718398.837309,
+        "generating_at": 1788718398.896637,
+        "remote_done_at": 1788718420.758102,
+        "download_started_at": 1788718420.758102,
+        "completed_at": 1788718420.777743
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "5.440000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "你好欢迎来到声音实验室今天我们一起探索语音的无限可能",
+      "language": "zh",
+      "elapsed": 0.0796,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.1057
+    },
+    "sha256": "4e7a28852d6883b131f106455107bb84ece23c77c8add11b685cf9b521408c74",
+    "waveform": {
+      "finite": true,
+      "peak": 0.5452880859375,
+      "rms": 0.112017989750748
+    },
+    "rtf": 4.027,
+    "sample": "deploy/fireredtts3/samples/design.flac"
+  },
+  {
+    "workflow": "tts_fireredtts3_int8_clone.json",
+    "job_id": "job_1788718462045_9372",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_clone_0001.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": false,
+      "instance_was_running": true,
+      "durations": {
+        "total_sec": 17.984,
+        "queue_sec": 0.076,
+        "resource_prepare_sec": 0.237,
+        "startup_sec": 0.038,
+        "cold_start_sec": 0.0,
+        "prepare_sec": 0.055,
+        "execution_sec": 17.55,
+        "download_sec": 0.016,
+        "unaccounted_sec": 0.012
+      },
+      "timestamps": {
+        "created_at_ts": 1788718462.140408,
+        "dispatching_at": 1788718462.1954198,
+        "semaphore_acquired_at": 1788718462.216128,
+        "instance_probe_started_at": 1788718462.216128,
+        "instance_starting_at": 1788718462.452854,
+        "instance_ready_at": 1788718462.491246,
+        "submitted_at": 1788718462.545838,
+        "generating_at": 1788718462.5823581,
+        "remote_done_at": 1788718480.108246,
+        "download_started_at": 1788718480.108246,
+        "completed_at": 1788718480.124661
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "4.640000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "这是一段新的测试语音用来验证声音克隆的效果",
+      "language": "zh",
+      "elapsed": 0.0826,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.0889
+    },
+    "sha256": "b01327fbd0aee6c1518b5e0af76ca3d4f63678fe1155e9e285cb0972b3e2501c",
+    "waveform": {
+      "finite": true,
+      "peak": 0.522216796875,
+      "rms": 0.10593381915011506
+    },
+    "rtf": 3.782,
+    "sample": "deploy/fireredtts3/samples/clone.flac"
+  },
+  {
+    "workflow": "tts_fireredtts3_int8_semantic_edit.json",
+    "job_id": "job_1788718486859_7313",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_semantic_edit_0001.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": false,
+      "instance_was_running": true,
+      "durations": {
+        "total_sec": 17.384,
+        "queue_sec": 0.038,
+        "resource_prepare_sec": 0.16,
+        "startup_sec": 0.016,
+        "cold_start_sec": 0.0,
+        "prepare_sec": 0.041,
+        "execution_sec": 17.1,
+        "download_sec": 0.022,
+        "unaccounted_sec": 0.007
+      },
+      "timestamps": {
+        "created_at_ts": 1788718486.951644,
+        "dispatching_at": 1788718486.972736,
+        "semaphore_acquired_at": 1788718486.9894779,
+        "instance_probe_started_at": 1788718486.9894788,
+        "instance_starting_at": 1788718487.1497118,
+        "instance_ready_at": 1788718487.165251,
+        "submitted_at": 1788718487.205909,
+        "generating_at": 1788718487.238111,
+        "remote_done_at": 1788718504.3142421,
+        "download_started_at": 1788718504.3142421,
+        "completed_at": 1788718504.335962
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "4.160000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "你好欢迎来到到语音工作室内带顶音的无限可能",
+      "language": "zh",
+      "elapsed": 0.0919,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.0986
+    },
+    "sha256": "4844b54cb8619cbbb21bf217aedd3a09a78dbb61450bfffe6700ff4408b39fc2",
+    "waveform": {
+      "finite": true,
+      "peak": 0.708770751953125,
+      "rms": 0.12928863993969536
+    },
+    "rtf": 4.111
+  },
+  {
+    "workflow": "tts_fireredtts3_int8_acoustic_edit.json",
+    "job_id": "job_1788718487053_9149",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_acoustic_edit_0001.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": false,
+      "instance_was_running": true,
+      "durations": {
+        "total_sec": 19.914,
+        "queue_sec": 17.295,
+        "resource_prepare_sec": 0.209,
+        "startup_sec": 0.035,
+        "cold_start_sec": 0.0,
+        "prepare_sec": 0.057,
+        "execution_sec": 2.287,
+        "download_sec": 0.018,
+        "unaccounted_sec": 0.013
+      },
+      "timestamps": {
+        "created_at_ts": 1788718487.130242,
+        "dispatching_at": 1788718504.396085,
+        "semaphore_acquired_at": 1788718504.425071,
+        "instance_probe_started_at": 1788718504.4250722,
+        "instance_starting_at": 1788718504.633697,
+        "instance_ready_at": 1788718504.6691,
+        "submitted_at": 1788718504.725898,
+        "generating_at": 1788718504.765855,
+        "remote_done_at": 1788718507.025541,
+        "download_started_at": 1788718507.025541,
+        "completed_at": 1788718507.043791
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "3.680000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "你好欢迎来到声音实验室今天我们一起探索语音的无限可能",
+      "language": "zh",
+      "elapsed": 0.0856,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.0924
+    },
+    "sha256": "f06c8a2915b9f9ca95fab545a283a978f154755e8d9a533da614faa83e4e411d",
+    "waveform": {
+      "finite": true,
+      "peak": 0.494415283203125,
+      "rms": 0.10819862374279154
+    },
+    "rtf": 0.621
+  },
+  {
+    "workflow": "tts_fireredtts3_int8_semantic_edit.json",
+    "job_id": "job_1788718567226_7462",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_semantic_edit_0002.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": false,
+      "instance_was_running": true,
+      "durations": {
+        "total_sec": 4.486,
+        "queue_sec": 0.081,
+        "resource_prepare_sec": 0.155,
+        "startup_sec": 0.018,
+        "cold_start_sec": 0.0,
+        "prepare_sec": 0.051,
+        "execution_sec": 4.149,
+        "download_sec": 0.025,
+        "unaccounted_sec": 0.007
+      },
+      "timestamps": {
+        "created_at_ts": 1788718567.3124568,
+        "dispatching_at": 1788718567.371302,
+        "semaphore_acquired_at": 1788718567.3933382,
+        "instance_probe_started_at": 1788718567.3933382,
+        "instance_starting_at": 1788718567.5480902,
+        "instance_ready_at": 1788718567.565994,
+        "submitted_at": 1788718567.617122,
+        "generating_at": 1788718567.6486678,
+        "remote_done_at": 1788718571.7733319,
+        "download_started_at": 1788718571.7733319,
+        "completed_at": 1788718571.797977
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "5.760000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "你好欢迎来到到语音工作室今天我们一起探索语音的无限可能",
+      "language": "zh",
+      "elapsed": 0.0619,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.0682
+    },
+    "sha256": "33f998461b9abfb7726b4558952f864d947b0f95f9b15e1605e454ada0658b3b",
+    "waveform": {
+      "finite": true,
+      "peak": 0.7449951171875,
+      "rms": 0.1194303858815558
+    },
+    "rtf": 0.72
+  },
+  {
+    "workflow": "tts_fireredtts3_int8_design.json",
+    "job_id": "job_1788718567453_5817",
+    "image": "7f5b39b7/2026-09-07/tts_fireredtts3_int8_design_0002.flac",
+    "status": "done",
+    "performance": {
+      "version": 1,
+      "cold_start": false,
+      "instance_was_running": true,
+      "durations": {
+        "total_sec": 9.262,
+        "queue_sec": 4.347,
+        "resource_prepare_sec": 0.181,
+        "startup_sec": 0.017,
+        "cold_start_sec": 0.0,
+        "prepare_sec": 0.028,
+        "execution_sec": 4.653,
+        "download_sec": 0.028,
+        "unaccounted_sec": 0.008
+      },
+      "timestamps": {
+        "created_at_ts": 1788718567.5391161,
+        "dispatching_at": 1788718571.858252,
+        "semaphore_acquired_at": 1788718571.8864481,
+        "instance_probe_started_at": 1788718571.8864489,
+        "instance_starting_at": 1788718572.067841,
+        "instance_ready_at": 1788718572.084857,
+        "submitted_at": 1788718572.112823,
+        "generating_at": 1788718572.1418319,
+        "remote_done_at": 1788718576.773181,
+        "download_started_at": 1788718576.773182,
+        "completed_at": 1788718576.801038
+      }
+    },
+    "audio": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "sample_rate": "24000",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "3.520000"
+      }
+    },
+    "asr": {
+      "ok": true,
+      "text": "欢迎使用语音工作室祝你今天过得愉快",
+      "language": "zh",
+      "elapsed": 0.0769,
+      "provider": "funasr",
+      "model": "sensevoice",
+      "elapsed_proxy_s": 0.0827
+    },
+    "sha256": "5aad387788813afb3db97e2599f102cfcdbd09825da36ac56a001ce76112a33f",
+    "waveform": {
+      "finite": true,
+      "peak": 0.587982177734375,
+      "rms": 0.12346044385188078
+    },
+    "rtf": 1.322
+  }
+]

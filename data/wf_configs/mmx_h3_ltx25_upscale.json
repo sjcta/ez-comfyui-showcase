@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "workflow": "mmx_h3_ltx25_upscale.json",
+  "fields": [
+    {
+      "key": "7::file",
+      "zone": "user_input",
+      "visible": true,
+      "label": "MMX-H3 源视频",
+      "order": 0,
+      "type": "video",
+      "hint": "上传 MMX-H3 生成的视频；输出保持源视频的帧率、时长和音频，并进行 2x 空间放大。"
+    },
+    {
+      "key": "46::text",
+      "zone": "user_input",
+      "visible": true,
+      "label": "保真提示词",
+      "order": 1,
+      "type": "textarea",
+      "hint": "默认保持原视频内容；如需更强地约束主体、镜头和材质，可补充英文细节。"
+    },
+    {
+      "key": "33::noise_seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "随机种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "57::strength_model",
+      "zone": "advanced",
+      "visible": true,
+      "label": "IC-LoRA 强度",
+      "order": 1,
+      "type": "number",
+      "value": 0.9,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05,
+      "hint": "0.9 与对照 API 一致；提高会更强调源视频结构，过高可能减少细节重建。"
+    },
+    {
+      "key": "52::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "采样步数",
+      "order": 2,
+      "type": "number",
+      "value": 3,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "key": "52::denoise",
+      "zone": "advanced",
+      "visible": true,
+      "label": "重绘强度",
+      "order": 3,
+      "type": "number",
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "hint": "0.25 与对照 API 一致，优先保留源视频运动与构图。"
+    },
+    {
+      "key": "45::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LTX2.5 Distilled NVFP4 模型",
+      "order": 10,
+      "type": "text",
+      "value": "ltx-2.5-22b-distilled-transformer-nvfp4-comfy.safetensors"
+    },
+    {
+      "key": "4::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Gemma4 12B INT8 ConvRot 编码器",
+      "order": 11,
+      "type": "text",
+      "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+    },
+    {
+      "key": "2::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LTX2.5 Video VAE Conv BF16",
+      "order": 12,
+      "type": "text",
+      "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+    },
+    {
+      "key": "3::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LTX2.5 Audio VAE BF16",
+      "order": 13,
+      "type": "text",
+      "value": "ltx-2.5-audio-vae-bf16.safetensors"
+    },
+    {
+      "key": "5::model_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LTX2.5 2x Latent Upscaler",
+      "order": 14,
+      "type": "text",
+      "value": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
+    },
+    {
+      "key": "57::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LTX IC-LoRA ingredients",
+      "order": 15,
+      "type": "text",
+      "value": "ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors"
+    },
+    {
+      "key": "53::latent_downscale_factor",
+      "zone": "hidden",
+      "visible": false,
+      "label": "IC-LoRA 参考 latent 缩放",
+      "order": 16,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "59::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "固定 CFG",
+      "order": 17,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "38::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "固定采样器",
+      "order": 18,
+      "type": "text",
+      "value": "euler_ancestral"
+    },
+    {
+      "key": "52::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "固定调度器",
+      "order": 19,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "53::crop",
+      "zone": "hidden",
+      "visible": false,
+      "label": "IC-LoRA 参考图裁切",
+      "order": 20,
+      "type": "text",
+      "value": "disabled"
+    },
+    {
+      "key": "53::use_tiled_encode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "IC-LoRA 分块编码",
+      "order": 21,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "42::tile_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE 解码 tile",
+      "order": 22,
+      "type": "number",
+      "value": 512
+    },
+    {
+      "key": "42::overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE 解码 overlap",
+      "order": 23,
+      "type": "number",
+      "value": 64
+    },
+    {
+      "key": "42::temporal_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE 解码时间 tile",
+      "order": 24,
+      "type": "number",
+      "value": 64
+    },
+    {
+      "key": "42::temporal_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE 解码时间 overlap",
+      "order": 25,
+      "type": "number",
+      "value": 16
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=EZ FunASR HTTP service (port 18211)
+After=default.target docker.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+ExecStartPre=/usr/bin/docker start ez-funasr-asr
+ExecStartPre=-/usr/bin/docker exec ez-funasr-asr bash -lc "pkill -f /workspace/services/ez_funasr_asr_service.py || true"
+ExecStart=/usr/bin/docker exec -e EZ_FUNASR_PORT=18211 -e EZ_FUNASR_MODEL=sensevoice -e EZ_FUNASR_DEVICE=cuda:0 -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 ez-funasr-asr bash -lc "cd /workspace && exec python /workspace/services/ez_funasr_asr_service.py >> /workspace/asr/ez_funasr_asr_service.log 2>&1"
+ExecStop=-/usr/bin/docker exec ez-funasr-asr bash -lc "pkill -f /workspace/services/ez_funasr_asr_service.py || true"
+
+[Install]
+WantedBy=default.target

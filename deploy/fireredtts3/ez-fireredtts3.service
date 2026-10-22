@@ -1,0 +1,13 @@
+[Unit]
+Description=Isolated FireRedTTS3 INT8 ComfyUI worker (18215, on demand)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /home/sjcta/software/ez-fireredtts3/deployment/start.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=30
+MemoryHigh=24G
+MemoryMax=32G

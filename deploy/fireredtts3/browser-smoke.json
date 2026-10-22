@@ -1,0 +1,12 @@
+{
+  "job_id": "job_1788718983767_2672",
+  "status": "done",
+  "instance": "FireRedTTS3",
+  "actual_seed": 626406703,
+  "instruction": "年轻女性，声音清晰自然，语气温柔。",
+  "text": "你好，这是一条浏览器提交的语音测试。",
+  "asr_text": "你好这是一条浏览器提交的语音测试",
+  "execution_sec": 4.469,
+  "desktop_screenshot": "output/playwright/fireredtts3/design-desktop.png",
+  "mobile_screenshot": "output/playwright/fireredtts3/design-mobile.png"
+}

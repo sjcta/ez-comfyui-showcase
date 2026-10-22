@@ -1,0 +1,1245 @@
+{
+  "version": 1,
+  "workflow": "character_card_multi_model_image.json",
+  "fields": [
+    {
+      "key": "1::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色描述",
+      "order": 0,
+      "type": "textarea",
+      "value": "A distinctive character with a clear silhouette, memorable facial features and a coherent outfit"
+    },
+    {
+      "key": "1::style",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视觉风格",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "realistic",
+        "anime",
+        "3d",
+        "painterly",
+        "chibi"
+      ],
+      "value": "realistic"
+    },
+    {
+      "key": "1::negative_prompt",
+      "zone": "advanced",
+      "visible": true,
+      "label": "反向提示词",
+      "order": 1,
+      "type": "textarea",
+      "value": "low quality, blurry, cropped feet, cropped head, extra person, duplicate character, different outfit, inconsistent colors, inconsistent hairstyle, asymmetrical face, bad anatomy, different hair length, alternate hairstyle, new hair accessories, extra hair clips, extra limbs, missing limbs, malformed hands, extra fingers, split composition, inset image, picture in picture, collage, character sheet, gray background, colored background, gradient background, textured background, vignette, cast shadow, text, letters, labels, watermark, logo"
+    },
+    {
+      "key": "2::model_family",
+      "zone": "user_input",
+      "visible": true,
+      "label": "一致性引擎 / 多角度模型",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "Qwen Image Edit 2511"
+      ],
+      "value": "Qwen Image Edit 2511"
+    },
+    {
+      "key": "3::value",
+      "zone": "advanced",
+      "visible": true,
+      "label": "锁定 Seed",
+      "order": 0,
+      "type": "number",
+      "min": 0,
+      "max": 18446744073709551615,
+      "value": 42
+    },
+    {
+      "key": "4::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色参考图",
+      "order": 0,
+      "type": "image",
+      "value": "example.png"
+    },
+    {
+      "key": "5::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 0,
+      "type": "text",
+      "value": "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "5::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 1,
+      "type": "text",
+      "value": "qwen_image"
+    },
+    {
+      "key": "5::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 2,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "6::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 3,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "8::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 4,
+      "type": "text",
+      "value": "gguf/qwen-image-edit-2511-Q8_0.gguf"
+    },
+    {
+      "key": "9::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 5,
+      "type": "number",
+      "value": 3.1
+    },
+    {
+      "key": "10::strength",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength",
+      "order": 6,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "11::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 7,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    },
+    {
+      "key": "11::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 8,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "12::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 9,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Multiple-Angles-LoRA.safetensors"
+    },
+    {
+      "key": "12::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 10,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "14::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 11,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "16::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 12,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "18::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 13,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "18::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 14,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "18::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 15,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "20::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 16,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "21::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 17,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "21::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 18,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "21::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 19,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "21::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 20,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "21::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 21,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "23::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 22,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "23::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 23,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "23::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 24,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "25::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 25,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "26::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 26,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "26::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 27,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "26::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 28,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "26::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 29,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "26::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 30,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "28::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 31,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "28::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 32,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "28::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 33,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "29::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 34,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "29::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 35,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "29::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 36,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "29::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 37,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "32::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 38,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "33::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 39,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "33::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 40,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "33::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 41,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "33::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 42,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "33::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 43,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "35::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 44,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "35::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 45,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "35::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 46,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "36::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 47,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "36::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 48,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "36::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 49,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "36::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 50,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "39::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 51,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "40::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 52,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "40::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 53,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "40::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 54,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "40::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 55,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "40::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 56,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "42::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 57,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "42::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 58,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "42::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 59,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "43::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 60,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "43::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 61,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "43::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 62,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "43::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 63,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "46::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 64,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "47::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 65,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "47::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 66,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "47::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 67,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "47::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 68,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "47::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 69,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "49::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 70,
+      "type": "number",
+      "value": 1536
+    },
+    {
+      "key": "49::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 71,
+      "type": "number",
+      "value": 2048
+    },
+    {
+      "key": "49::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 72,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "51::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 73,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "52::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 74,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "52::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 75,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "52::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 76,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "52::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 77,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "52::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 78,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "54::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 79,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "54::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 80,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "54::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 81,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "54::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 82,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "55::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 83,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "55::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 84,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "55::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 85,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "55::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 86,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "56::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 87,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "56::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 88,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "56::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 89,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "56::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 90,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "57::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 91,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "57::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 92,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "57::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 93,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "57::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 94,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "67::strict",
+      "zone": "advanced",
+      "visible": true,
+      "label": "严格几何质量门",
+      "order": 3,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "67::body_height_tolerance",
+      "zone": "advanced",
+      "visible": true,
+      "label": "三视图身高容差",
+      "order": 4,
+      "type": "number",
+      "min": 0.05,
+      "max": 0.4,
+      "step": 0.01,
+      "value": 0.15
+    },
+    {
+      "key": "68::title",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色卡标题（留空自动生成）",
+      "order": 4,
+      "type": "text",
+      "value": ""
+    },
+    {
+      "key": "68::notes",
+      "zone": "advanced",
+      "visible": true,
+      "label": "角色备注",
+      "order": 2,
+      "type": "textarea",
+      "value": "Generated from one identity anchor. Review unseen back-side details before production use."
+    },
+    {
+      "key": "68::layout_json",
+      "zone": "hidden",
+      "visible": false,
+      "label": "layout_json",
+      "order": 95,
+      "type": "textarea",
+      "value": "{\n  \"title\": \"CHARACTER DESIGN SHEET\",\n  \"subtitle\": \"HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES\",\n  \"canvas\": {\n    \"width\": 2048,\n    \"height\": 2960,\n    \"auto_height\": true,\n    \"background\": \"#FFFFFF\",\n    \"text\": \"#111827\",\n    \"muted\": \"#6B7280\",\n    \"border\": \"#D1D5DB\",\n    \"placeholder\": \"#FFFFFF\",\n    \"accent\": \"#111827\"\n  },\n  \"slots\": [\n    {\"name\": \"face_front\", \"label\": \"HEAD · FRONT\", \"x\": 25, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_45\", \"label\": \"HEAD · SIDE 45°\", \"x\": 699, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_90\", \"label\": \"HEAD · SIDE 90°\", \"x\": 1373, \"y\": 150, \"w\": 650, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"hero\", \"label\": \"BODY · FRONT\", \"x\": 25, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_45\", \"label\": \"BODY · SIDE 45°\", \"x\": 699, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_90\", \"label\": \"BODY · SIDE 90°\", \"x\": 1373, \"y\": 1065, \"w\": 650, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_1\", \"label\": \"PROP DETAIL 1\", \"x\": 25, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_2\", \"label\": \"PROP DETAIL 2\", \"x\": 530, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_3\", \"label\": \"PROP DETAIL 3\", \"x\": 1035, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_4\", \"label\": \"PROP DETAIL 4\", \"x\": 1540, \"y\": 2260, \"w\": 483, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"palette\", \"kind\": \"palette\", \"label\": \"COLOR PALETTE + MATERIAL CARDS\", \"auto_height\": true, \"x\": 25, \"y\": 2620, \"w\": 1998, \"h\": 300}\n  ],\n  \"output\": \"character_card_base.png\"\n}\n"
+    },
+    {
+      "key": "69::model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "model",
+      "order": 96,
+      "type": "text",
+      "value": "seedvr2_ema_7b_sharp-Q4_K_M.gguf"
+    },
+    {
+      "key": "69::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 97,
+      "type": "text",
+      "value": "cuda:0"
+    },
+    {
+      "key": "69::blocks_to_swap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "blocks_to_swap",
+      "order": 98,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "69::swap_io_components",
+      "zone": "hidden",
+      "visible": false,
+      "label": "swap_io_components",
+      "order": 99,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "69::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 100,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "69::cache_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cache_model",
+      "order": 101,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "69::attention_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "attention_mode",
+      "order": 102,
+      "type": "text",
+      "value": "sageattn_3"
+    },
+    {
+      "key": "70::model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "model",
+      "order": 103,
+      "type": "text",
+      "value": "ema_vae_fp16.safetensors"
+    },
+    {
+      "key": "70::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 104,
+      "type": "text",
+      "value": "cuda:0"
+    },
+    {
+      "key": "70::encode_tiled",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tiled",
+      "order": 105,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "70::encode_tile_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tile_size",
+      "order": 106,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "70::encode_tile_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tile_overlap",
+      "order": 107,
+      "type": "number",
+      "value": 128
+    },
+    {
+      "key": "70::decode_tiled",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tiled",
+      "order": 108,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "70::decode_tile_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tile_size",
+      "order": 109,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "70::decode_tile_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tile_overlap",
+      "order": 110,
+      "type": "number",
+      "value": 128
+    },
+    {
+      "key": "70::tile_debug",
+      "zone": "hidden",
+      "visible": false,
+      "label": "tile_debug",
+      "order": 111,
+      "type": "text",
+      "value": "false"
+    },
+    {
+      "key": "70::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 112,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "70::cache_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cache_model",
+      "order": 113,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "71::resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "resolution",
+      "order": 114,
+      "type": "number",
+      "value": 4096
+    },
+    {
+      "key": "71::max_resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "max_resolution",
+      "order": 115,
+      "type": "number",
+      "value": 4096
+    },
+    {
+      "key": "71::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 116,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "71::uniform_batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "uniform_batch_size",
+      "order": 117,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "71::color_correction",
+      "zone": "hidden",
+      "visible": false,
+      "label": "color_correction",
+      "order": 118,
+      "type": "text",
+      "value": "lab"
+    },
+    {
+      "key": "71::temporal_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "temporal_overlap",
+      "order": 119,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "71::prepend_frames",
+      "zone": "hidden",
+      "visible": false,
+      "label": "prepend_frames",
+      "order": 120,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "71::input_noise_scale",
+      "zone": "hidden",
+      "visible": false,
+      "label": "input_noise_scale",
+      "order": 121,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "71::latent_noise_scale",
+      "zone": "hidden",
+      "visible": false,
+      "label": "latent_noise_scale",
+      "order": 122,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "71::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 123,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "71::enable_debug",
+      "zone": "hidden",
+      "visible": false,
+      "label": "enable_debug",
+      "order": 124,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "72::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text",
+      "value": "character-card/image"
+    }
+  ]
+}

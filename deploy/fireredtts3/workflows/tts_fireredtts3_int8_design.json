@@ -1,0 +1,46 @@
+{
+  "1": {
+    "class_type": "EZFireRedTTS3LoadModel",
+    "inputs": {
+      "repo": "FireRedTTS3-int8",
+      "variant": "fireredtts3_instruct",
+      "dtype": "bf16",
+      "device": "cuda",
+      "attention": "sdpa",
+      "download_if_missing": false
+    }
+  },
+  "3": {
+    "class_type": "FireRedTTS3VoiceDesign",
+    "inputs": {
+      "instruction": "",
+      "text": "",
+      "language": "auto",
+      "text_temperature": 0.7,
+      "text_top_p": 0.8,
+      "text_top_k": 20,
+      "text_repetition_penalty": 1.0,
+      "n_timesteps": 10,
+      "inference_cfg": 1.2,
+      "seed": 4242,
+      "max_audio_seconds": 64.0,
+      "do_tn": true,
+      "do_split": true,
+      "cross_fade_ms": 50.0,
+      "firered_model": [
+        "1",
+        0
+      ]
+    }
+  },
+  "4": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "3",
+        0
+      ],
+      "filename_prefix": "tts/fireredtts3_int8_design"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "workflow": "i2i_rfmsr_upscale.json",
+  "fields": [
+    {
+      "key": "5::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "待放大图片",
+      "order": 0,
+      "type": "image",
+      "required": true
+    },
+    {
+      "key": "9::scale",
+      "zone": "advanced",
+      "visible": true,
+      "label": "放大倍数",
+      "order": 0,
+      "type": "number",
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "key": "9::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 步数",
+      "order": 1,
+      "type": "number",
+      "min": 1,
+      "max": 15,
+      "step": 1
+    },
+    {
+      "key": "9::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 种子",
+      "order": 2,
+      "type": "seed",
+      "min": 0,
+      "max": 1125899906842624
+    },
+    {
+      "key": "9::color_correction",
+      "zone": "advanced",
+      "visible": true,
+      "label": "色彩校正",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "wavelet",
+        "adain",
+        "ycbcr",
+        "none"
+      ]
+    },
+    {
+      "key": "9::tile_mode",
+      "zone": "advanced",
+      "visible": true,
+      "label": "显存分块模式",
+      "order": 4,
+      "type": "select",
+      "options": [
+        "auto",
+        "enabled",
+        "disabled"
+      ]
+    },
+    {
+      "key": "9::tile_size",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 分块尺寸",
+      "order": 5,
+      "type": "number",
+      "min": 256,
+      "max": 1024,
+      "step": 64
+    },
+    {
+      "key": "9::tile_stride",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 分块步长",
+      "order": 6,
+      "type": "number",
+      "min": 128,
+      "max": 1024,
+      "step": 64
+    },
+    {
+      "key": "8::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text"
+    }
+  ]
+}

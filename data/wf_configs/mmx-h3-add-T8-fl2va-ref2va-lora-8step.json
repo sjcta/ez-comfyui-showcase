@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-add-T8-fl2va-ref2va-lora-8step.json",
+  "display_name": "MMX-H3-Add · T8 · FL2VA/Ref2VA · LoRA 8步（实验）",
+  "description": "15秒以内保留 T8 双时钟 8步生成；20秒以上自动按15秒上限串联 AddGuide。所有档位先用 RIFE 稳定锚帧修正 T8 每秒一次的异常帧，再按原生24fps输出，保持音画精确时长。",
+  "required_models": [
+    "diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors",
+    "text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+    "vae/minimax_h3_video_vae_fp16.safetensors",
+    "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "loras/minimax_h3_turbo_v4_step600_ema_comfyui.safetensors",
+    "frame_interpolation/rife426.pth"
+  ],
+  "fields": [
+    {
+      "key": "6::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考素材",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 9,
+      "hint": "按视频模式上传参考素材：I2VA 1 张首帧，FL2VA 2 张首尾帧，Ref2VA 最多 9 张图并可追加 3 个视频、3 个音频。"
+    },
+    {
+      "key": "37::image",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考图",
+      "order": 1,
+      "type": "image",
+      "required": false,
+      "hint": "由统一 H3 参考素材面板按当前 task_type 注入。"
+    },
+    {
+      "key": "36::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 2,
+      "type": "textarea"
+    },
+    {
+      "key": "19::model_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "T8 运动插帧模型",
+      "order": 2,
+      "type": "select",
+      "value": "rife426.pth"
+    },
+    {
+      "key": "14::value",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频时长（秒）",
+      "order": 3,
+      "type": "number",
+      "value": 5,
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "hint": "通过附件原有 ComfyMathExpression 继续换算为 H3 的 17k+5 帧数。"
+    },
+    {
+      "key": "6::__h3_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频模式",
+      "order": 3,
+      "type": "h3_mode",
+      "value": "i2v",
+      "options": [
+        {"value": "auto", "label": "自动识别"},
+        {"value": "t2v", "label": "文生视频"},
+        {"value": "i2v", "label": "单图首帧"},
+        {"value": "first_last", "label": "首尾帧"},
+        {"value": "last_frame", "label": "末帧"},
+        {"value": "reference", "label": "多参考"},
+        {"value": "hybrid", "label": "混合参考"}
+      ],
+      "hint": "对应 T8 节点的 auto / T2VA / I2VA / FL2VA / L2VA / Ref2VA / Hybrid。"
+    },
+    {
+      "key": "16::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 4,
+      "type": "h3_resolution_quality",
+      "value": "0.7MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "切换质量后，比例和尺寸会同步到 T8 的 ResolutionSelector。"
+    },
+    {
+      "key": "16::__h3_width",
+      "zone": "user_input",
+      "visible": true,
+      "role": "width",
+      "label": "宽度",
+      "order": 5,
+      "type": "number",
+      "value": 640,
+      "min": 256,
+      "max": 2208,
+      "step": 32
+    },
+    {
+      "key": "16::__h3_height",
+      "zone": "user_input",
+      "visible": true,
+      "role": "height",
+      "label": "高度",
+      "order": 6,
+      "type": "number",
+      "value": 1120,
+      "min": 256,
+      "max": 1920,
+      "step": 32
+    },
+    {
+      "key": "14::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 7,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [5, 10, 15, 20, 25, 30, 40, 60],
+      "min": 1,
+      "max": 60,
+      "step": 5,
+      "hint": "5/10/15秒走单段 T8；20秒以上自动串联 AddGuide。长视频提示词按公共连续性信息和源时间轴编写，系统会为每个阶段从 0 秒重算本地时间；续接使用上一段末尾39帧和同轨音频。"
+    },
+    {
+      "key": "6::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 8,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ],
+      "hint": "通过 H3 结构化提示词控制环境音与配乐。"
+    },
+    {
+      "key": "6::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "T8 参考视频",
+      "order": 11,
+      "type": "multi_video_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 3
+    },
+    {
+      "key": "6::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "T8 参考音频",
+      "order": 12,
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 3
+    },
+    {
+      "key": "16::aspect_ratio",
+      "zone": "hidden",
+      "visible": false,
+      "label": "画面比例",
+      "order": 9,
+      "type": "select",
+      "value": "9:16 (Portrait Widescreen)",
+      "options": [
+        "9:16 (Portrait Widescreen)",
+        "3:4 (Portrait Standard)",
+        "1:1 (Square)",
+        "4:3 (Standard)",
+        "16:9 (Widescreen)",
+        "21:9 (Ultrawide)"
+      ]
+    },
+    {
+      "key": "16::megapixels",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频质量（MP）",
+      "order": 10,
+      "type": "number",
+      "value": 0.7,
+      "min": 0.4,
+      "max": 2,
+      "step": 0.1
+    },
+    {
+      "key": "9::noise_seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "随机种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "本地 FL2VA INT8 ConvRot 扩散模型",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "3::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Heretic NVFP4 文本编码器",
+      "order": 1,
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    },
+    {
+      "key": "3::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "MiniMax CLIP 类型",
+      "order": 2,
+      "type": "text"
+    },
+    {
+      "key": "4::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "本地视频 VAE",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "5::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "本地音频 VAE",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "2::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "本地 Turbo v4 LoRA",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "2::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Turbo LoRA 强度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "7::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "T8 双时钟采样步数",
+      "order": 7,
+      "type": "number"
+    },
+    {
+      "key": "12::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    }
+  ],
+  "notes": "T8 双时钟 8步链路保留。5/10/15秒使用单段原生 T8；20/25/30/40/60秒按 H3 单段最长15秒自动拆分，每个续接段将上一段末尾39帧及约1.625秒同轨音频送入 MiniMaxH3AddGuide，再由 T8 双时钟8步采样。拼接前裁掉重叠；每个采样阶段注入公共连续性信息和从0秒开始的本地时间轴，续接 guide 只用于运动趋势与音乐节拍连续性，不重新触发前段台词或动作。支持 T2VA、I2VA、FL2VA、L2VA、Ref2VA 与 Hybrid 首段模式。"
+}

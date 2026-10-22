@@ -1,0 +1,50 @@
+{
+  "1": {
+    "class_type": "EZFireRedTTS3LoadModel",
+    "inputs": {
+      "repo": "FireRedTTS3-int8",
+      "variant": "fireredtts3_instruct",
+      "dtype": "bf16",
+      "device": "cuda",
+      "attention": "sdpa",
+      "download_if_missing": false
+    }
+  },
+  "3": {
+    "class_type": "FireRedTTS3AcousticEdit",
+    "inputs": {
+      "mode": "speed",
+      "value": 1.2,
+      "n_timesteps": 10,
+      "inference_cfg": 1.2,
+      "stop_threshold": 0.5,
+      "seed": 4242,
+      "max_audio_seconds": 64.0,
+      "firered_model": [
+        "1",
+        0
+      ],
+      "audio": [
+        "2",
+        0
+      ],
+      "custom_instruction": ""
+    }
+  },
+  "4": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "3",
+        0
+      ],
+      "filename_prefix": "tts/fireredtts3_int8_acoustic_edit"
+    }
+  },
+  "2": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "reference.wav"
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "workflow": "tts_fireredtts3_int8_semantic_edit.json",
+  "fields": [
+    {
+      "key": "1::repo",
+      "zone": "hidden",
+      "visible": false,
+      "order": 0
+    },
+    {
+      "key": "1::variant",
+      "zone": "hidden",
+      "visible": false,
+      "order": 1
+    },
+    {
+      "key": "1::dtype",
+      "zone": "hidden",
+      "visible": false,
+      "order": 2
+    },
+    {
+      "key": "1::device",
+      "zone": "hidden",
+      "visible": false,
+      "order": 3
+    },
+    {
+      "key": "1::attention",
+      "zone": "hidden",
+      "visible": false,
+      "order": 4
+    },
+    {
+      "key": "1::download_if_missing",
+      "zone": "hidden",
+      "visible": false,
+      "order": 5
+    },
+    {
+      "key": "3::instruction",
+      "zone": "user_input",
+      "visible": true,
+      "order": 6,
+      "label": "声音描述或编辑要求",
+      "type": "textarea",
+      "prefill": false
+    },
+    {
+      "key": "3::n_timesteps",
+      "zone": "hidden",
+      "visible": false,
+      "order": 7
+    },
+    {
+      "key": "3::inference_cfg",
+      "zone": "hidden",
+      "visible": false,
+      "order": 8
+    },
+    {
+      "key": "3::stop_threshold",
+      "zone": "hidden",
+      "visible": false,
+      "order": 9
+    },
+    {
+      "key": "3::seed",
+      "zone": "user_input",
+      "visible": true,
+      "order": 10,
+      "label": "种子",
+      "type": "number",
+      "min": 0,
+      "max": 2147483647,
+      "step": 1
+    },
+    {
+      "key": "3::max_audio_seconds",
+      "zone": "hidden",
+      "visible": false,
+      "order": 11
+    },
+    {
+      "key": "4::filename_prefix",
+      "zone": "hidden",
+      "visible": false,
+      "order": 12
+    },
+    {
+      "key": "2::audio",
+      "zone": "user_input",
+      "visible": true,
+      "order": 13,
+      "label": "参考音频",
+      "type": "audio",
+      "required": true
+    }
+  ]
+}

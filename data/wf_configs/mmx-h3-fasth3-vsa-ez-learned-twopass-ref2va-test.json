@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-vsa-ez-learned-twopass-ref2va-test.json",
+  "required_models": [
+    "diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+    "loras/minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+    "text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+    "vae/minimax_h3_video_vae_fp16.safetensors",
+    "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16.safetensors"
+  ],
+  "fields": [
+    {
+      "key": "7::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "人物与场景参考",
+      "order": -4,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 1,
+      "max": 9,
+      "hint": "至少 1 张；文戏建议按人物、场景分别上传。EZ Director 与低/高两次 conditioning 使用完全相同的参考顺序。"
+    },
+    {
+      "key": "7::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考视频",
+      "type": "multi_video_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 3
+    },
+    {
+      "key": "7::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "声音参考",
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 3
+    },
+    {
+      "key": "7::__h3_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "H3 模式",
+      "type": "h3_mode",
+      "value": "reference"
+    },
+    {
+      "key": "600::creative_brief",
+      "zone": "user_input",
+      "visible": true,
+      "label": "文戏创作要求",
+      "order": 0,
+      "type": "textarea",
+      "prefill": false,
+      "value": "@图1定义主要人物，严格保持身份、脸部、发型、服装和身材比例。创作一段15秒写实电影文戏：安静的电影院走廊里，两名人物低声交谈，表情与视线反应自然，采用稳定的中景、近景和反应镜头，剪辑节奏服务对白。人物说普通话：<d>[Chinese]他们这是干嘛，急匆匆的？</d> 对方回答：<d>[Chinese]未来老板娘要求的，咖啡一定要半糖去冰。</d> 仅保留清晰人声、轻微脚步与室内环境声；无背景音乐，不出现字幕、文字、水印、Logo或真实UI。",
+      "hint": "由 EZ H3 Director 改写为 Ref2VA 六段式英文结构；对白、歌词和画面文字保持原语言。"
+    },
+    {
+      "key": "164::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "首阶段分辨率",
+      "order": 1,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": ["0.4MP", "0.7MP"],
+      "hint": "这是第一阶段画布；第二阶段由 learned latent upscaler 自动按 1.5x 边长细化。0.7MP 会显著增加高分辨率阶段负载。"
+    },
+    {
+      "key": "164::__h3_width",
+      "zone": "user_input",
+      "visible": true,
+      "role": "width",
+      "label": "首阶段宽度",
+      "order": 2,
+      "type": "number",
+      "value": 864,
+      "min": 256,
+      "max": 1536,
+      "step": 32
+    },
+    {
+      "key": "164::__h3_height",
+      "zone": "user_input",
+      "visible": true,
+      "role": "height",
+      "label": "首阶段高度",
+      "order": 3,
+      "type": "number",
+      "value": 480,
+      "min": 256,
+      "max": 1536,
+      "step": 32
+    },
+    {
+      "key": "163::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 4,
+      "type": "h3_duration",
+      "value": "15",
+      "presets": [5, 10, 15],
+      "min": 5,
+      "max": 15,
+      "step": 5
+    },
+    {
+      "key": "7::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 5,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {"value": "native", "label": "原生音频"},
+        {"value": "ambient_only", "label": "仅对白与环境声"},
+        {"value": "silent", "label": "静音"}
+      ],
+      "hint": "低、高两阶段共同完成 4+4 联合音频轨迹；EZ 会逐字保留对白，避免仅做4步音频造成明显采样噪声。"
+    },
+    {
+      "key": "11::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 6,
+      "type": "seed",
+      "value": 683072603085674
+    },
+    {
+      "key": "34::enabled",
+      "zone": "advanced",
+      "visible": true,
+      "label": "Scheduled Sol 加速",
+      "order": 0,
+      "type": "boolean",
+      "value": false,
+      "hint": "默认关闭，用于先独立验证二次采样质量；开启后才把 Sol 加速加入变量。"
+    },
+    {
+      "key": "50::strength_model",
+      "zone": "advanced",
+      "visible": true,
+      "label": "8步 Turbo LoRA 强度",
+      "order": 1,
+      "type": "number",
+      "value": 0.75,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "13::scale_by",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Learned latent 放大倍率",
+      "type": "number",
+      "value": 1.5
+    },
+    {
+      "key": "9::base_steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "基础步数",
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "9::coarse_steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "低分辨率步数",
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "9::refine_steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "高分辨率步数",
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "15::second_pass_audio_source",
+      "zone": "hidden",
+      "visible": false,
+      "label": "第二阶段音频来源",
+      "type": "text",
+      "value": "legacy_policy"
+    },
+    {
+      "key": "164::aspect_ratio",
+      "zone": "hidden",
+      "visible": false,
+      "label": "画面比例",
+      "type": "select",
+      "value": "16:9 (Widescreen)",
+      "options": [
+        "9:16 (Portrait Widescreen)",
+        "3:4 (Portrait Standard)",
+        "1:1 (Square)",
+        "4:3 (Standard)",
+        "16:9 (Widescreen)",
+        "21:9 (Ultrawide)"
+      ]
+    },
+    {
+      "key": "164::megapixels",
+      "zone": "hidden",
+      "visible": false,
+      "label": "首阶段像素档",
+      "type": "number",
+      "value": 0.4
+    },
+    {
+      "key": "600::task_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Director 模式",
+      "type": "text",
+      "value": "Ref2VA"
+    },
+    {
+      "key": "600::creative_profile",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Director Skill",
+      "type": "text",
+      "value": "h3_prompt_writing"
+    },
+    {
+      "key": "22::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text",
+      "value": "video/community/mmx-h3-ez-learned-twopass-dialogue"
+    }
+  ],
+  "notes": "WorkFisher 文戏图的 EZ 隔离适配：Ref2VA FP8 + Turbo 8步；EZ Director 生成 Ref2VA 六段式提示词并确定性保留 <d> 对白；4步低分辨率粗采样后 learned 3D latent 1.5x，再做4步高分辨率联合视听细化。第二阶段继续完成音频轨迹，避免首遍锁定导致音频仅采4步。Scheduled Sol 默认关闭，避免把加速与二采质量混为同一变量。5秒联合视听样片已通过自动检查与用户完整播放验收：对白、音频听感和画面均正常；仅管理员可见。"
+}

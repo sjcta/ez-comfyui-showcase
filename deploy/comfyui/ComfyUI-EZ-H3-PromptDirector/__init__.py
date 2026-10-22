@@ -1,0 +1,19 @@
+"""EZ H3 PromptDirector custom nodes.
+
+The package is intentionally self-contained so it can be copied directly into
+``ComfyUI/custom_nodes`` on the isolated H3 ComfyUI instance.
+"""
+
+from .nodes import (
+    NODE_CLASS_MAPPINGS as _NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _NODE_DISPLAY_NAME_MAPPINGS,
+)
+from .multishot import (
+    NODE_CLASS_MAPPINGS as _MULTISHOT_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _MULTISHOT_DISPLAY_NAME_MAPPINGS,
+)
+
+NODE_CLASS_MAPPINGS = {**_NODE_CLASS_MAPPINGS, **_MULTISHOT_CLASS_MAPPINGS}
+NODE_DISPLAY_NAME_MAPPINGS = {**_NODE_DISPLAY_NAME_MAPPINGS, **_MULTISHOT_DISPLAY_NAME_MAPPINGS}
+
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

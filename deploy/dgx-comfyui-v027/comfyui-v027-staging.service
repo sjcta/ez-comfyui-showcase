@@ -1,0 +1,16 @@
+[Unit]
+Description=ComfyUI v0.27.0 isolated staging on port 8193
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/sjcta/software/ComfyUI-Project/ComfyUI-v027-runtime/start_comfy_v027_staging.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=30
+MemoryHigh=100G
+MemoryMax=115G
+
+[Install]
+WantedBy=default.target

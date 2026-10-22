@@ -1,0 +1,35 @@
+{
+  "schema": "ez-fast-sr-poc/v1",
+  "registered_in_comfyui": false,
+  "source_stage": "Existing real MiniMax H3 output; no fresh generation in this runner",
+  "interface": {
+    "input": "/home/sjcta/benchmarks/dgx-fast-sr/20260909/neutral/input.mp4",
+    "target_width": 2304,
+    "target_height": 4128,
+    "scale": 3,
+    "quality": "fast",
+    "backend": "auto",
+    "artifact_reduction": 0
+  },
+  "output": "/home/sjcta/benchmarks/dgx-fast-sr/20260909/neutral/router_4k_hevc.mp4",
+  "runtime": {
+    "encoder": "hevc_nvenc",
+    "python": "/home/sjcta/software/ComfyUI-Project/venv/bin/python",
+    "realesrgan_fast_model": "/home/sjcta/software/ComfyUI-Project/ComfyUI/models/upscale_models/realesr-general-x4v3.pth",
+    "realesrgan_balanced_model": "/home/sjcta/software/ComfyUI-Project/ComfyUI/models/upscale_models/RealESRGAN_x2plus.pth",
+    "seedvr2_cli": "/home/sjcta/software/ComfyUI-Project/ComfyUI/custom_nodes/seedvr2_videoupscaler/inference_cli.py",
+    "seedvr2_model_dir": "/home/sjcta/software/ComfyUI-Project/ComfyUI/models/SEEDVR2",
+    "seedvr2_chunk_size": 17,
+    "seedvr2_vae_tiled": true,
+    "seedvr2_offload": "cpu",
+    "seedvr2_cache": true
+  },
+  "route_policy": {
+    "fast": "Real-ESRGAN general-x4v3 CUDA FP16",
+    "balanced": "Real-ESRGAN x2plus CUDA FP16",
+    "quality": "SeedVR2 3B FP16 via upstream CLI; label is intent, not proven superiority",
+    "nvidia_vsr": "fail closed until ARM64 runtime and GB10 sample are validated",
+    "tensorrt": "extension point only; no benchmark or implementation yet"
+  },
+  "encoder": "hevc_nvenc p4 constqp18 yuv420p hvc1, original audio copy; H264 failed at this geometry"
+}

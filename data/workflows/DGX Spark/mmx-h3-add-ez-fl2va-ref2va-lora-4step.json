@@ -1,0 +1,170 @@
+{
+  "115": {
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 0.4,
+      "multiple": 32
+    },
+    "class_type": "ResolutionSelector",
+    "_meta": {"title": "Resolution Selector (Size)"}
+  },
+  "119": {
+    "inputs": {"vae_name": "minimax_h3_video_vae_fp16.safetensors"},
+    "class_type": "VAELoader",
+    "_meta": {"title": "Load H3 Video VAE"}
+  },
+  "120": {
+    "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"},
+    "class_type": "VAELoader",
+    "_meta": {"title": "Load H3 Audio VAE"}
+  },
+  "121": {
+    "inputs": {"samples": ["125", 0], "vae": ["120", 0]},
+    "class_type": "VAEDecodeAudio",
+    "_meta": {"title": "VAE Decode Audio"}
+  },
+  "122": {
+    "inputs": {"samples": ["125", 0], "vae": ["119", 0]},
+    "class_type": "VAEDecode",
+    "_meta": {"title": "VAE Decode"}
+  },
+  "125": {
+    "inputs": {
+      "noise": ["129", 0],
+      "guider": ["126", 0],
+      "sampler": ["123", 0],
+      "sigmas": ["124", 0],
+      "latent_image": ["136", 1]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {"title": "SamplerCustomAdvanced"}
+  },
+  "126": {
+    "inputs": {"model": ["139", 0], "conditioning": ["137", 0]},
+    "class_type": "BasicGuider",
+    "_meta": {"title": "Basic Guider (AddGuide)"}
+  },
+  "127": {
+    "inputs": {
+      "unet_name": "minimax_h3_fl2va_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {"title": "Load H3 FL2VA INT8 ConvRot (full)"}
+  },
+  "128": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {"title": "Load H3 CLIP"}
+  },
+  "129": {
+    "inputs": {"noise_seed": 42},
+    "class_type": "RandomNoise",
+    "_meta": {"title": "RandomNoise"}
+  },
+  "131": {
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": ["132", 0]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {"title": "H3 17k+5 Frame Alignment"}
+  },
+  "132": {
+    "inputs": {"value": 10},
+    "class_type": "PrimitiveFloat",
+    "_meta": {"title": "Float (Target Duration)"}
+  },
+  "136": {
+    "inputs": {
+      "prompt": ["600", 0],
+      "width": ["115", 0],
+      "height": ["115", 1],
+      "length": ["131", 1],
+      "clip": ["128", 0],
+      "vae": ["119", 0]
+    },
+    "class_type": "MiniMaxH3ImageToVideo",
+    "_meta": {"title": "MiniMax-H3 FL2VA Base Conditioning for AddGuide"}
+  },
+  "137": {
+    "inputs": {
+      "positive": ["136", 0],
+      "vae": ["119", 0],
+      "audio_vae": ["120", 0],
+      "latent": ["136", 1],
+      "frame_idx": 0
+    },
+    "class_type": "MiniMaxH3AddGuide",
+    "_meta": {"title": "MiniMax-H3 AddGuide Keyframe Continuation"}
+  },
+  "138": {
+    "inputs": {
+      "model": ["127", 0],
+      "lora_name": "minimax_h3_fl2v_turbo_4step_v1.1_768p_comfyui_bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderBypassModelOnly",
+    "_meta": {"title": "MiniMax H3 FL2VA Turbo 4-step v1.1 768p"}
+  },
+  "139": {
+    "inputs": {
+      "model": ["138", 0],
+      "shift_video": 12.0,
+      "shift_audio": 3.0
+    },
+    "class_type": "MiniMaxH3SigmaShift",
+    "_meta": {"title": "MiniMax H3 Sigma Shift (12/3)"}
+  },
+  "123": {
+    "inputs": {"sampler_name": "euler"},
+    "class_type": "KSamplerSelect",
+    "_meta": {"title": "Official MiniMax H3 4-step Euler"}
+  },
+  "124": {
+    "inputs": {
+      "model": ["139", 0],
+      "scheduler": "simple",
+      "steps": 4,
+      "denoise": 1.0
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {"title": "Official MiniMax H3 4-step Simple Schedule"}
+  },
+  "145": {
+    "inputs": {
+      "images": ["122", 0],
+      "audio": ["121", 0],
+      "fps": 24.0,
+      "bit_depth": 8
+    },
+    "class_type": "CreateVideo",
+    "_meta": {"title": "MMX-H3 AddGuide AV Mux"}
+  },
+  "146": {
+    "inputs": {
+      "video": ["145", 0],
+      "filename_prefix": "video/mmx-h3-add-ez-fl2va-ref2va-lora-4step",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {"title": "MMX-H3 AddGuide Continuation MP4"}
+  },
+  "600": {
+    "inputs": {
+      "creative_brief": "Continue the uploaded guide clip from its anchored opening frames while preserving subject identity, motion direction, camera logic, lighting, and audio continuity. Extend the action naturally beyond the guide clip.",
+      "task_mode": "T2VA",
+      "duration": 10.0,
+      "audio_mode": "native",
+      "temperature": 0.0,
+      "max_tokens": 1400
+    },
+    "class_type": "EZ_H3_MultimodalPromptDirector",
+    "_meta": {"title": "EZ H3 AddGuide Continuation Director"}
+  }
+}

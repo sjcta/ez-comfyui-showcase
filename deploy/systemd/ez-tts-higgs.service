@@ -1,0 +1,13 @@
+[Unit]
+Description=EZ Higgs Audio v3 TTS HTTP service (port 18214)
+After=default.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+ExecStartPre=/usr/bin/docker start ez-tts-higgs
+ExecStartPre=-/usr/bin/docker exec ez-tts-higgs bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"
+ExecStart=/usr/bin/docker exec -e EZ_TTS_PORT=18214 -e EZ_TTS_ENABLED_ENGINES=higgs_audio_v3 -e EZ_HIGGS_AUDIO_V3_MODEL=/root/.cache/huggingface/hub/models--multimodalart--higgs-audio-v3-tts-4b-transformers/snapshots/30f01593ee6a12efa586c92455afe4b76e45095d -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 ez-tts-higgs bash -lc "cd /workspace && exec python /workspace/services/ez_tts_service.py >> /workspace/tts/ez_tts_higgs.log 2>&1"
+ExecStop=-/usr/bin/docker exec ez-tts-higgs bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-vsa-sol-t8-4step-exp.json",
+  "fields": [
+    {"key": "6::prompt", "zone": "user_input", "visible": true, "label": "提示词", "order": 0, "type": "textarea", "hint": "FastH3 VSA + Scheduled Sol Attention + T8 conditioning/dual-clock/decode 实验。"},
+    {"key": "6::__h3_mode", "zone": "user_input", "visible": true, "label": "视频模式", "order": 1, "type": "h3_mode", "value": "t2v", "options": [{"value": "t2v", "label": "文生视频"}], "hint": "首轮只开放 T2VA，避免把模型与多参考兼容性混入采样器 A/B。"},
+    {"key": "16::__h3_resolution_quality", "zone": "user_input", "visible": true, "label": "视频质量", "order": 2, "type": "h3_resolution_quality", "value": "0.4MP", "options": ["0.4MP", "0.7MP", "1MP", "2MP"]},
+    {"key": "16::__h3_width", "zone": "user_input", "visible": true, "role": "width", "label": "宽度", "order": 3, "type": "number", "value": 864, "min": 256, "max": 2208, "step": 32},
+    {"key": "16::__h3_height", "zone": "user_input", "visible": true, "role": "height", "label": "高度", "order": 4, "type": "number", "value": 480, "min": 256, "max": 1920, "step": 32},
+    {"key": "14::__duration_seconds", "zone": "user_input", "visible": true, "label": "视频时长", "order": 5, "type": "h3_duration", "value": "5", "presets": [5, 10, 15], "min": 1, "max": 15, "step": 1},
+    {"key": "6::__audio_mode", "zone": "user_input", "visible": true, "label": "音频", "order": 6, "type": "h3_audio_mode", "value": "native", "options": [{"value": "native", "label": "原生音频"}]},
+    {"key": "9::noise_seed", "zone": "user_input", "visible": true, "label": "随机种子", "order": 7, "type": "seed", "value": 4242},
+    {"key": "7::steps", "zone": "advanced", "visible": true, "label": "T8 步数", "order": 0, "type": "number", "value": 4, "min": 4, "max": 4, "step": 1},
+    {"key": "13::filename_prefix", "zone": "output", "visible": true, "label": "输出文件前缀", "order": 0, "type": "text", "value": "video/mmx-h3-fasth3-vsa-sol-t8-4step-exp"},
+    {"key": "1::unet_name", "zone": "hidden", "visible": false, "label": "FastH3 模型", "order": 0, "type": "text", "value": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors"}
+  ],
+  "notes": "实验分支：FastH3 VSA DataFree INT8 + Scheduled Sol Attention，替换为 T8 conditioning、dual_clock_euler/native_flow 4步和 T8 AV decode；不加载额外 LoRA，不叠加 Sage Attention 或 EasyCache。当前只验证 T2VA。"
+}

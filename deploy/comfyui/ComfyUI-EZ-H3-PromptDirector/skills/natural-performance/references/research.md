@@ -1,0 +1,19 @@
+# Evidence and design decisions
+
+Reviewed 2026-09-07. This is an EZ-authored synthesis, not an official MiniMax acting skill. No paper below validates the resulting prompts on H3.
+
+1. [Barrett, Adolphs, Marsella, Martinez & Pollak (2019), Emotional Expressions Reconsidered](https://doi.org/10.1177/1529100619832930). The review challenges reliable, context-free inference of specific emotions from facial configurations. Application: interpret the supplied scene and performance intent; never implement emotion words as compulsory facial masks. [Author-hosted full paper](https://affective-science.org/wp-content/uploads/2024/04/barrett-et-al-2019-emotional-expressions-reconsidered-challenges-to-inferring-emotion-from-human-facial-movements.pdf).
+
+2. [Krumhuber, Kappas & Manstead (2013), Effects of Dynamic Aspects of Facial Expressions: A Review](https://journals.sagepub.com/doi/10.1177/1754073912451349). The publisher abstract reviews evidence that dynamics affect interpretation of subtle expressions and perceived genuineness. Application: write change and recovery over time rather than static labels. Access reviewed: abstract and bibliography; no claim of full-text review.
+
+3. [Paul Ekman Group, Facial Action Coding System](https://www.paulekman.com/facial-action-coding-system/). FACS describes observable facial movements using action units. Application: borrow the distinction between visible movement and inferred emotion; translate into ordinary eyelid/brow/lip action descriptions. The proprietary coding manual is not copied, and H3 is not assumed to accept AU control codes.
+
+4. [Kunz, Meixner & Lautenbacher (2019), Facial muscle movements encoding pain—a systematic review](https://pubmed.ncbi.nlm.nih.gov/30335682/). Reviews FACS-coded facial activity during physical pain. Application: distinguish physical pain from emotional distress rather than treating the Chinese word 痛苦 as an unambiguous physical-pain cue. Access reviewed: indexed abstract; not used to prescribe a mandatory AU combination or diagnose pain.
+
+5. [MiniMax-AI/MiniMax-H3 official skills](https://github.com/MiniMax-AI/MiniMax-H3/tree/main/.agents/skills) and installed `h3-prompt-writing` base/ref guides. Reuse the mode and output contract. The reviewed official inventory contains prompt writing and production/style skills; it does not provide the context-sensitive natural-performance layer implemented here. Community skills found in search were not installed or treated as scientific evidence.
+
+The cue budget, examples for joy/sadness/shock/uncertainty, coupled breathing/facial actions, context-first selection, shot-scale adaptation and stage-local integration are our engineering/authoring heuristics. They are not experimentally established emotion signatures, a diagnostic method, or evidence of better H3 video quality. In particular, the example links between breath, gaze, muscle tension and mouth movement are designed performances, not compulsory physiological reflexes.
+
+## Evaluation
+
+Test vague emotions in context, the same “shock” label across reunion/bad news/immediate threat/uncertain evidence, mixed feelings, negated emotion, quoted emotion words, explicit strong/stylized acting, wide/occluded faces, no-character scenes, speaking, silent mode, keyframe alignment, and AddGuide continuation. Inspect the actual provider request and resulting normalized H3 prompt. Check action visibility, context-specific coupling instead of a universal reflex sequence, constraint preservation, moderate cue density and absence of unwanted story/audio/cuts. For perceptual quality, compare generated clips with identical reference, seed, duration, model and sampler while changing only this instruction layer; watch full motion and listen to audio. Record prompt-contract success separately from human acting-quality judgment.

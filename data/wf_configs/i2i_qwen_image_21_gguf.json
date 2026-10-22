@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "workflow": "i2i_qwen_image_21_gguf.json",
+  "fields": [
+    {
+      "key": "1::__image_reference_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图模式",
+      "order": 0,
+      "type": "image_reference_mode",
+      "value": "single"
+    },
+    {
+      "key": "1::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图片",
+      "order": 1,
+      "type": "image"
+    },
+    {
+      "key": "1::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "多参考图片",
+      "order": 2,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 2,
+      "max": 2,
+      "hint": "按顺序上传 2 张参考图；提示词中可使用参考图1、参考图2"
+    },
+    {
+      "key": "5::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "编辑指令",
+      "order": 3,
+      "type": "textarea"
+    },
+    {
+      "key": "7::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "5::resolution",
+      "zone": "advanced",
+      "visible": true,
+      "label": "参考图分辨率（0=原图）",
+      "order": 1,
+      "type": "number",
+      "value": 0,
+      "min": 0,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "7::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "步数",
+      "order": 2,
+      "type": "number",
+      "value": 25,
+      "min": 4,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "7::cfg",
+      "zone": "advanced",
+      "visible": true,
+      "label": "CFG",
+      "order": 3,
+      "type": "number",
+      "value": 1,
+      "min": 0,
+      "max": 4,
+      "step": 0.1
+    },
+    {
+      "key": "5::negative_prompt",
+      "zone": "advanced",
+      "visible": true,
+      "label": "负面提示词",
+      "order": 4,
+      "type": "textarea",
+      "value": "low quality, blurry, distorted, watermark, logo, text artifacts"
+    },
+    {
+      "key": "7::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "order": 0,
+      "type": "select",
+      "options": ["euler", "euler_ancestral", "heun", "dpmpp_2m", "ddim", "uni_pc"]
+    },
+    {
+      "key": "7::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "调度器",
+      "order": 1,
+      "type": "select",
+      "options": ["normal", "karras", "exponential", "sgm_uniform", "simple", "ddim_uniform", "beta"]
+    },
+    {
+      "key": "3::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "3::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器类型",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "3::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器设备",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "2::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "GGUF 模型",
+      "order": 6,
+      "type": "text"
+    },
+    {
+      "key": "4::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "VAE",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "6::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "KV Cache 设备",
+      "order": 8,
+      "type": "text"
+    },
+    {
+      "key": "6::dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "KV Cache 精度",
+      "order": 9,
+      "type": "text"
+    }
+  ]
+}

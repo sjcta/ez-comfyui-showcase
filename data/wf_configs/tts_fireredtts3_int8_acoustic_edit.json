@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "workflow": "tts_fireredtts3_int8_acoustic_edit.json",
+  "fields": [
+    {
+      "key": "1::repo",
+      "zone": "hidden",
+      "visible": false,
+      "order": 0
+    },
+    {
+      "key": "1::variant",
+      "zone": "hidden",
+      "visible": false,
+      "order": 1
+    },
+    {
+      "key": "1::dtype",
+      "zone": "hidden",
+      "visible": false,
+      "order": 2
+    },
+    {
+      "key": "1::device",
+      "zone": "hidden",
+      "visible": false,
+      "order": 3
+    },
+    {
+      "key": "1::attention",
+      "zone": "hidden",
+      "visible": false,
+      "order": 4
+    },
+    {
+      "key": "1::download_if_missing",
+      "zone": "hidden",
+      "visible": false,
+      "order": 5
+    },
+    {
+      "key": "3::mode",
+      "zone": "user_input",
+      "visible": true,
+      "order": 6,
+      "label": "调整类型",
+      "type": "select",
+      "options": [
+        "speed",
+        "pitch",
+        "volume"
+      ]
+    },
+    {
+      "key": "3::value",
+      "zone": "user_input",
+      "visible": true,
+      "order": 7,
+      "label": "调整数值",
+      "type": "number",
+      "hint": "speed: 0.5–2；pitch: ±1–6；volume: 0.3–2。生成式编辑，倍率不保证精确。"
+    },
+    {
+      "key": "3::n_timesteps",
+      "zone": "hidden",
+      "visible": false,
+      "order": 8
+    },
+    {
+      "key": "3::inference_cfg",
+      "zone": "hidden",
+      "visible": false,
+      "order": 9
+    },
+    {
+      "key": "3::stop_threshold",
+      "zone": "hidden",
+      "visible": false,
+      "order": 10
+    },
+    {
+      "key": "3::seed",
+      "zone": "user_input",
+      "visible": true,
+      "order": 11,
+      "label": "种子",
+      "type": "number",
+      "min": 0,
+      "max": 2147483647,
+      "step": 1
+    },
+    {
+      "key": "3::max_audio_seconds",
+      "zone": "hidden",
+      "visible": false,
+      "order": 12
+    },
+    {
+      "key": "3::custom_instruction",
+      "zone": "hidden",
+      "visible": false,
+      "order": 13
+    },
+    {
+      "key": "4::filename_prefix",
+      "zone": "hidden",
+      "visible": false,
+      "order": 14
+    },
+    {
+      "key": "2::audio",
+      "zone": "user_input",
+      "visible": true,
+      "order": 15,
+      "label": "参考音频",
+      "type": "audio",
+      "required": true
+    }
+  ]
+}

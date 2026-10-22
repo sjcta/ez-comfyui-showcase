@@ -1,0 +1,84 @@
+{
+  "repo": "drbaph/FireRedTTS3-int8",
+  "revision": "8290376ad7d187b3583e1190e124c74b56f62e4b",
+  "node_repo": "https://github.com/Saganaki22/FireRedTTS3-ComfyUI.git",
+  "node_revision": "c7d8c7f6d54e776950fa9f4c60dc82f9cb80bd65",
+  "comfy_revision": "e20d433a4966dcc88fa5abbae6ace824cb78b263",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 4727,
+      "sha256": null
+    },
+    {
+      "path": "campp/campplus_voxceleb.bin",
+      "size": 29357703,
+      "sha256": "5b1a88b6f8d85826fabef804779c3372b42f3af21457fa48bd5c097c0686b2de"
+    },
+    {
+      "path": "fireredtts3_base/config.json",
+      "size": 439,
+      "sha256": null
+    },
+    {
+      "path": "fireredtts3_base/conversion_report.json",
+      "size": 14502,
+      "sha256": null
+    },
+    {
+      "path": "fireredtts3_base/model.safetensors",
+      "size": 3298776421,
+      "sha256": "b052f78da148572980d89c7bc2ca96c32c453b1a52cb06f3d486e063f2d00bfa"
+    },
+    {
+      "path": "fireredtts3_base/quantization_manifest.json",
+      "size": 98991,
+      "sha256": null
+    },
+    {
+      "path": "fireredtts3_instruct/config.json",
+      "size": 421,
+      "sha256": null
+    },
+    {
+      "path": "fireredtts3_instruct/conversion_report.json",
+      "size": 15673,
+      "sha256": null
+    },
+    {
+      "path": "fireredtts3_instruct/model.safetensors",
+      "size": 3291429989,
+      "sha256": "0c73701359f0c6ab94f6332f0354c50dc51e74e890bf775d65dec3f3b145deeb"
+    },
+    {
+      "path": "fireredtts3_instruct/quantization_manifest.json",
+      "size": 99853,
+      "sha256": null
+    },
+    {
+      "path": "redae/config.json",
+      "size": 853,
+      "sha256": null
+    },
+    {
+      "path": "redae/model.safetensors",
+      "size": 3775160672,
+      "sha256": "0723e87fdaf46d377f01aa32ce56b43f43f9b249415bc8b8f81040eaa8b14abe"
+    },
+    {
+      "path": "text_tokenizer/tokenizer.json",
+      "size": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    {
+      "path": "text_tokenizer/tokenizer_config.json",
+      "size": 9732,
+      "sha256": null
+    },
+    {
+      "path": "text_tokenizer/vocab.json",
+      "size": 2776833,
+      "sha256": null
+    }
+  ]
+}

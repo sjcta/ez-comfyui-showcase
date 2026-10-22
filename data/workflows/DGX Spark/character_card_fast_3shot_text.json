@@ -1,0 +1,935 @@
+{
+  "1": {
+    "inputs": {
+      "prompt": "A distinctive character with a clear silhouette, memorable facial features and a coherent outfit",
+      "style": "realistic",
+      "negative_prompt": "low quality, blurry, cropped feet, cropped head, extra person, duplicate character, different outfit, inconsistent colors, inconsistent hairstyle, asymmetrical face, bad anatomy, different hair length, alternate hairstyle, new hair accessories, extra hair clips, extra limbs, missing limbs, malformed hands, extra fingers, split composition, inset image, picture in picture, collage, character sheet, gray background, colored background, gradient background, textured background, vignette, cast shadow, text, letters, labels, watermark, logo"
+    },
+    "class_type": "EZ_CharacterCardPromptBuilder",
+    "_meta": {
+      "title": "Character brief and view prompts"
+    }
+  },
+  "2": {
+    "inputs": {
+      "model_family": "Qwen Image Edit 2511"
+    },
+    "class_type": "EZ_CharacterModelSelector",
+    "_meta": {
+      "title": "Character-card model adapter"
+    }
+  },
+  "3": {
+    "inputs": {
+      "value": 42
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Locked character seed"
+    }
+  },
+  "4": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Fast text three-view Qwen encoder"
+    }
+  },
+  "5": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Fast text three-view Qwen VAE"
+    }
+  },
+  "6": {
+    "inputs": {
+      "unet_name": "qwen_image_2512_fp8_e4m3fn.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Fast text three-view Qwen Image 2512"
+    }
+  },
+  "7": {
+    "inputs": {
+      "lora_name": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Fast text Qwen 4-step LoRA"
+    }
+  },
+  "8": {
+    "inputs": {
+      "shift": 3.1,
+      "model": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Fast text Qwen AuraFlow"
+    }
+  },
+  "9": {
+    "inputs": {
+      "string_a": [
+        "1",
+        11
+      ],
+      "string_b": "角色设定图，全身三视图横向条带，exactly THREE equal 9:16 cells from left to right: front 0 degree, three-quarter 45 degree turned toward the left edge, strict profile 90 degree facing the left edge. IMAGE 1 is the identity anchor. Same single standing character, identical hairstyle, outfit, materials, accessories, body proportions and color palette. One complete full-body figure per cell, relaxed A-pose, arms slightly away from torso, feet fully visible, same scale and ground line, centered in each cell, pure solid white studio background (#FFFFFF), uniform seamless lighting, no text or labels.",
+      "delimiter": "\n"
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "Fast Qwen text body views prompt"
+    }
+  },
+  "10": {
+    "inputs": {
+      "string_a": [
+        "1",
+        11
+      ],
+      "string_b": "角色设定图，头像三视图横向条带，exactly THREE equal 3:4 cells from left to right: front 0 degree, three-quarter 45 degree turned toward the left edge, strict profile 90 degree facing the left edge. IMAGE 1 is the absolute identity truth. IMAGE 2 is the approved three-view body truth. HEAD-ONLY facial expression close-ups from crown to below chin and upper neck, face fills 70-85% of each cell, no shoulders below the neck, no chest, no torso, no arms, no hands, no full-body figure. Same facial geometry, hairline, hairstyle, eye color and skin tone, centered in each cell, pure solid white background (#FFFFFF), no text or labels.",
+      "delimiter": "\n"
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "Fast Qwen text face views prompt"
+    }
+  },
+  "11": {
+    "inputs": {
+      "string_a": [
+        "1",
+        11
+      ],
+      "string_b": "角色设定图，道具与材质细节四宫格，exactly four separate isolated non-character detail panels in a 2x2 grid: jewelry/accessory, handheld prop, shoe/footwear, and garment fastener/trim/fabric/material. IMAGE 1 is the identity truth. Use only details visible in the identity reference. Macro product detail, clean white studio background (#FFFFFF), no face, head, portrait, person, torso, limbs or full-body figure, no text or labels.",
+      "delimiter": "\n"
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "Fast Qwen text prop grid prompt"
+    }
+  },
+  "12": {
+    "inputs": {
+      "text": [
+        "9",
+        0
+      ],
+      "clip": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Fast text three-view body prompt"
+    }
+  },
+  "13": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Fast text negative prompt"
+    }
+  },
+  "14": {
+    "inputs": {
+      "width": 1728,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Fast text three-view body strip canvas"
+    }
+  },
+  "15": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "8",
+        0
+      ],
+      "positive": [
+        "12",
+        0
+      ],
+      "negative": [
+        "13",
+        0
+      ],
+      "latent_image": [
+        "14",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Fast text three-view body sampler"
+    }
+  },
+  "16": {
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ],
+      "vae": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Fast text three-view body strip"
+    }
+  },
+  "17": {
+    "inputs": {
+      "image": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterStripSplitter",
+    "_meta": {
+      "title": "Fast text split three-view body strip"
+    }
+  },
+  "18": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Fast Qwen text Qwen image encoder"
+    }
+  },
+  "19": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Fast Qwen text Qwen image VAE"
+    }
+  },
+  "20": {
+    "inputs": {
+      "unet_name": "gguf/qwen-image-edit-2511-Q8_0.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Fast Qwen text Qwen Image Edit 2511"
+    }
+  },
+  "21": {
+    "inputs": {
+      "shift": 3.1,
+      "model": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Fast Qwen text AuraFlow"
+    }
+  },
+  "22": {
+    "inputs": {
+      "strength": 1.0,
+      "model": [
+        "21",
+        0
+      ]
+    },
+    "class_type": "CFGNorm",
+    "_meta": {
+      "title": "Fast Qwen text CFG norm"
+    }
+  },
+  "23": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "22",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Fast Qwen text Qwen 4-step LoRA"
+    }
+  },
+  "24": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Multiple-Angles-LoRA.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "23",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Fast Qwen text Qwen Multiple Angles LoRA"
+    }
+  },
+  "25": {
+    "inputs": {
+      "prompt": [
+        "1",
+        7
+      ],
+      "clip": [
+        "18",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Fast Qwen text negative conditioning"
+    }
+  },
+  "26": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "25",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Fast Qwen text negative reference method"
+    }
+  },
+  "27": {
+    "inputs": {
+      "image": [
+        "17",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Fast Qwen text normalize front anchor"
+    }
+  },
+  "28": {
+    "inputs": {
+      "image": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Fast Qwen text normalize body truth"
+    }
+  },
+  "29": {
+    "inputs": {
+      "prompt": [
+        "1",
+        15
+      ],
+      "clip": [
+        "18",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Fast Qwen text prop-only negative conditioning"
+    }
+  },
+  "30": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "29",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Fast Qwen text prop-only negative reference method"
+    }
+  },
+  "31": {
+    "inputs": {
+      "width": 2304,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Fast Qwen text three-view face strip canvas"
+    }
+  },
+  "32": {
+    "inputs": {
+      "prompt": [
+        "10",
+        0
+      ],
+      "clip": [
+        "18",
+        0
+      ],
+      "vae": [
+        "19",
+        0
+      ],
+      "image1": [
+        "27",
+        0
+      ],
+      "image2": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Fast Qwen text three-view face conditioning"
+    }
+  },
+  "33": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "32",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Fast Qwen text face reference method"
+    }
+  },
+  "34": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "24",
+        0
+      ],
+      "positive": [
+        "33",
+        0
+      ],
+      "negative": [
+        "26",
+        0
+      ],
+      "latent_image": [
+        "31",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Fast Qwen text three-view face sampler"
+    }
+  },
+  "35": {
+    "inputs": {
+      "samples": [
+        "34",
+        0
+      ],
+      "vae": [
+        "19",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Fast Qwen text three-view face strip"
+    }
+  },
+  "36": {
+    "inputs": {
+      "image": [
+        "35",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterStripSplitter",
+    "_meta": {
+      "title": "Fast Qwen text split three-view face strip"
+    }
+  },
+  "37": {
+    "inputs": {
+      "width": 1536,
+      "height": 2048,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Fast Qwen text prop grid canvas"
+    }
+  },
+  "38": {
+    "inputs": {
+      "prompt": [
+        "11",
+        0
+      ],
+      "clip": [
+        "18",
+        0
+      ],
+      "vae": [
+        "19",
+        0
+      ],
+      "image1": [
+        "27",
+        0
+      ],
+      "image2": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Fast Qwen text prop grid conditioning"
+    }
+  },
+  "39": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "38",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Fast Qwen text prop grid reference method"
+    }
+  },
+  "40": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "24",
+        0
+      ],
+      "positive": [
+        "39",
+        0
+      ],
+      "negative": [
+        "30",
+        0
+      ],
+      "latent_image": [
+        "37",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Fast Qwen text prop grid sampler"
+    }
+  },
+  "41": {
+    "inputs": {
+      "samples": [
+        "40",
+        0
+      ],
+      "vae": [
+        "19",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Fast Qwen text prop grid"
+    }
+  },
+  "42": {
+    "inputs": {
+      "image": [
+        "41",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 0,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Fast Qwen text split prop grid crop cell 1"
+    }
+  },
+  "43": {
+    "inputs": {
+      "image": [
+        "41",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 768,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Fast Qwen text split prop grid crop cell 2"
+    }
+  },
+  "44": {
+    "inputs": {
+      "image": [
+        "41",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 0,
+      "y": 1024
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Fast Qwen text split prop grid crop cell 3"
+    }
+  },
+  "45": {
+    "inputs": {
+      "image": [
+        "41",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 768,
+      "y": 1024
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Fast Qwen text split prop grid crop cell 4"
+    }
+  },
+  "46": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "17",
+        1
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select body_45 adapter output"
+    }
+  },
+  "47": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "17",
+        2
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select body_90 adapter output"
+    }
+  },
+  "48": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "36",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_front adapter output"
+    }
+  },
+  "49": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "36",
+        1
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_45 adapter output"
+    }
+  },
+  "50": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "36",
+        2
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_90 adapter output"
+    }
+  },
+  "51": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "42",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_1 adapter output"
+    }
+  },
+  "52": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "43",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_2 adapter output"
+    }
+  },
+  "53": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "44",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_3 adapter output"
+    }
+  },
+  "54": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "45",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_4 adapter output"
+    }
+  },
+  "55": {
+    "inputs": {
+      "hero": [
+        "17",
+        0
+      ],
+      "body_45": [
+        "46",
+        0
+      ],
+      "body_90": [
+        "47",
+        0
+      ],
+      "face_front": [
+        "48",
+        0
+      ],
+      "face_45": [
+        "49",
+        0
+      ],
+      "face_90": [
+        "50",
+        0
+      ],
+      "prop_1": [
+        "51",
+        0
+      ],
+      "prop_2": [
+        "52",
+        0
+      ],
+      "prop_3": [
+        "53",
+        0
+      ],
+      "prop_4": [
+        "54",
+        0
+      ],
+      "strict": true,
+      "body_height_tolerance": 0.15
+    },
+    "class_type": "EZ_CharacterGeometryGate",
+    "_meta": {
+      "title": "Fail closed on cropped or mis-scaled views"
+    }
+  },
+  "56": {
+    "inputs": {
+      "hero": [
+        "55",
+        0
+      ],
+      "body_45": [
+        "55",
+        1
+      ],
+      "body_90": [
+        "55",
+        2
+      ],
+      "face_front": [
+        "55",
+        3
+      ],
+      "face_45": [
+        "55",
+        4
+      ],
+      "face_90": [
+        "55",
+        5
+      ],
+      "prop_1": [
+        "55",
+        6
+      ],
+      "prop_2": [
+        "55",
+        7
+      ],
+      "prop_3": [
+        "55",
+        8
+      ],
+      "prop_4": [
+        "55",
+        9
+      ],
+      "title": "",
+      "notes": "Generated from one identity anchor. Review unseen back-side details before production use.",
+      "layout_json": "{\n  \"title\": \"CHARACTER DESIGN SHEET\",\n  \"subtitle\": \"HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES\",\n  \"canvas\": {\n    \"width\": 4096,\n    \"height\": 5900,\n    \"auto_height\": true,\n    \"background\": \"#FFFFFF\",\n    \"text\": \"#111827\",\n    \"muted\": \"#6B7280\",\n    \"border\": \"#D1D5DB\",\n    \"placeholder\": \"#FFFFFF\",\n    \"accent\": \"#111827\"\n  },\n  \"slots\": [\n    {\"name\": \"face_front\", \"label\": \"HEAD · FRONT\", \"x\": 50, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_45\", \"label\": \"HEAD · SIDE 45°\", \"x\": 1398, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_90\", \"label\": \"HEAD · SIDE 90°\", \"x\": 2746, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"hero\", \"label\": \"BODY · FRONT\", \"x\": 50, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_45\", \"label\": \"BODY · SIDE 45°\", \"x\": 1398, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_90\", \"label\": \"BODY · SIDE 90°\", \"x\": 2746, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_1\", \"label\": \"PROP DETAIL 1\", \"x\": 50, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_2\", \"label\": \"PROP DETAIL 2\", \"x\": 1061, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_3\", \"label\": \"PROP DETAIL 3\", \"x\": 2072, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_4\", \"label\": \"PROP DETAIL 4\", \"x\": 3083, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"palette\", \"kind\": \"palette\", \"label\": \"COLOR PALETTE + MATERIAL CARDS\", \"auto_height\": true, \"x\": 50, \"y\": 5220, \"w\": 3996, \"h\": 600}\n  ],\n  \"output\": \"character_card.png\"\n}\n"
+    },
+    "class_type": "EZ_CharacterCardComposer",
+    "_meta": {
+      "title": "Compose final character card"
+    }
+  },
+  "57": {
+    "inputs": {
+      "images": [
+        "56",
+        0
+      ],
+      "filename_prefix": "character-card/fast-text"
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save final character card"
+    }
+  }
+}

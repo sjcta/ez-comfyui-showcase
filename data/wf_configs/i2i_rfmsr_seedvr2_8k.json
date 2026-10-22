@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "workflow": "i2i_rfmsr_seedvr2_8k.json",
+  "fields": [
+    {
+      "key": "5::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "待放大图片",
+      "order": 0,
+      "type": "image",
+      "required": true
+    },
+    {
+      "key": "2::scale_to_length",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 输入长边",
+      "order": 0,
+      "type": "number",
+      "min": 512,
+      "max": 2048,
+      "step": 64,
+      "hint": "默认 1280；提高会增加 RFMSR 显存和耗时。"
+    },
+    {
+      "key": "53::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 步数",
+      "order": 1,
+      "type": "number",
+      "min": 1,
+      "max": 15,
+      "step": 1
+    },
+    {
+      "key": "53::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 种子",
+      "order": 2,
+      "type": "seed",
+      "min": 0,
+      "max": 1125899906842624
+    },
+    {
+      "key": "53::color_correction",
+      "zone": "advanced",
+      "visible": true,
+      "label": "RFMSR 色彩校正",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "wavelet",
+        "adain",
+        "ycbcr",
+        "none"
+      ]
+    },
+    {
+      "key": "77::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "SeedVR2 种子",
+      "order": 4,
+      "type": "seed",
+      "min": 0,
+      "max": 1125899906842624
+    },
+    {
+      "key": "77::resolution",
+      "zone": "advanced",
+      "visible": true,
+      "label": "SeedVR2 处理分辨率",
+      "order": 5,
+      "type": "number",
+      "min": 512,
+      "max": 1152,
+      "step": 64
+    },
+    {
+      "key": "49::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text"
+    }
+  ]
+}

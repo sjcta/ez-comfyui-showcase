@@ -1,0 +1,233 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "MiniMax-H3 Ref2VA INT8 ConvRot 扩散模型"
+    }
+  },
+  "2": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Qwen3-VL 32B INT8 ConvRot 文本编码器"
+    }
+  },
+  "3": {
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "MiniMax-H3 视频 VAE"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "MiniMax-H3 音频 VAE"
+    }
+  },
+  "10": {
+    "inputs": {
+      "image": "example.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "参考图 1"
+    }
+  },
+  "20": {
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "prompt": "Use <Picture 1> as the identity and appearance reference. The subject moves naturally in a cinematic medium shot, with stable identity, coherent motion, realistic lighting, synchronized environmental sound, and clean native stereo audio.",
+      "width": 864,
+      "height": 480,
+      "length": 124,
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "_meta": {
+      "title": "MiniMax-H3 Turbo 4步多参考图生成视频（实验）"
+    }
+  },
+  "30": {
+    "inputs": {
+      "noise_seed": 424242424242
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "随机种子"
+    }
+  },
+  "31": {
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "conditioning": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Turbo 多参考基础引导器"
+    }
+  },
+  "32": {
+    "inputs": {},
+    "class_type": "MiniMaxH3DualClockEulerSampler",
+    "_meta": {
+      "title": "MiniMax-H3 双时钟 Euler（视频12 / 音频3）"
+    }
+  },
+  "33": {
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 4,
+      "denoise": 1.0
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "Turbo 4-step 调度器"
+    }
+  },
+  "34": {
+    "inputs": {
+      "noise": [
+        "30",
+        0
+      ],
+      "guider": [
+        "31",
+        0
+      ],
+      "sampler": [
+        "32",
+        0
+      ],
+      "sigmas": [
+        "33",
+        0
+      ],
+      "latent_image": [
+        "20",
+        1
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "H3 高级采样"
+    }
+  },
+  "40": {
+    "inputs": {
+      "samples": [
+        "34",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "解码视频"
+    }
+  },
+  "41": {
+    "inputs": {
+      "samples": [
+        "34",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "解码原生音频"
+    }
+  },
+  "42": {
+    "inputs": {
+      "images": [
+        "40",
+        0
+      ],
+      "audio": [
+        "41",
+        0
+      ],
+      "fps": 24.0,
+      "bit_depth": 8
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "合成音视频"
+    }
+  },
+  "43": {
+    "inputs": {
+      "video": [
+        "42",
+        0
+      ],
+      "filename_prefix": "video/MiniMax_H3_Turbo_Ref2VA_DualClock_4Step",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "保存 Turbo Ref2VA 多参考 MP4"
+    }
+  },
+  "5": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "minimax_h3_turbo_v4_step600_ema_comfyui.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderBypassModelOnly",
+    "_meta": {
+      "title": "MiniMax-H3 Turbo 4-step LoRA（旁路）"
+    }
+  }
+}

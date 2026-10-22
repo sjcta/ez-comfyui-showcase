@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-8step-test.json",
+  "fields": [
+    {"key": "9::__multi_reference_images", "zone": "user_input", "visible": true, "label": "人物与声音参考", "order": -4, "type": "multi_image_refs", "value": "[]", "min": 1, "max": 1, "hint": "社区样片需要 1 张人物图；可同时添加 1 段声音参考。"},
+    {"key": "9::__multi_reference_videos", "zone": "hidden", "visible": false, "label": "参考视频", "type": "multi_video_refs", "value": "[]", "max": 0},
+    {"key": "9::__reference_audio", "zone": "user_input", "visible": true, "label": "声音参考", "order": -3, "type": "audio", "value": "", "required": false, "hint": "可选；与人物图一起作为声音音色和说话方式参考。"},
+    {"key": "9::__h3_mode", "zone": "hidden", "visible": false, "label": "视频模式", "type": "h3_mode", "value": "reference"},
+    {"key": "9::prompt", "zone": "user_input", "visible": true, "label": "社区 Sample 提示词", "order": 0, "type": "textarea"},
+    {"key": "9::width", "zone": "user_input", "visible": true, "role": "width", "label": "宽度", "order": 1, "type": "number", "value": 864, "min": 256, "max": 1920, "step": 32},
+    {"key": "9::height", "zone": "user_input", "visible": true, "role": "height", "label": "高度", "order": 2, "type": "number", "value": 480, "min": 256, "max": 1088, "step": 32},
+    {"key": "9::__duration_seconds", "zone": "user_input", "visible": true, "label": "视频时长", "order": 3, "type": "h3_duration", "value": "4", "presets": [4], "min": 4, "max": 4, "step": 1},
+    {"key": "10::noise_seed", "zone": "user_input", "visible": true, "label": "随机种子", "order": 4, "type": "seed", "value": 4242},
+    {"key": "2::strength_model", "zone": "advanced", "visible": true, "label": "8步 Turbo LoRA 强度", "order": 0, "type": "number", "value": 0.75, "min": 0, "max": 1.5, "step": 0.05},
+    {"key": "3::strength_model", "zone": "advanced", "visible": true, "label": "Realism LoRA 强度", "order": 1, "type": "number", "value": 0.75, "min": 0, "max": 1.5, "step": 0.05},
+    {"key": "13::steps", "zone": "advanced", "visible": true, "label": "采样步数", "order": 2, "type": "number", "value": 8, "min": 8, "max": 8, "step": 1},
+    {"key": "18::filename_prefix", "zone": "output", "visible": true, "label": "输出文件前缀", "order": 0, "type": "text", "value": "video/community/mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-8step"}
+  ],
+  "notes": "复现 pjecuacion 社区 Example 2 的核心合同：Comfy MiniMax-H3 Ref2VA FP8 + LightX2V 8步 Turbo LoRA 0.75 + Realism People LoRA 0.75、res_multistep/simple 8步、Ref2VA 人物与声音参考、无 Sol。首轮固定 4秒 480p。"
+}

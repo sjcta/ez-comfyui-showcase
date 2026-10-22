@@ -1,0 +1,16 @@
+{
+  "fireredtts3_base": {
+    "quantized_linears": 321,
+    "format": "INT8 ConvRot",
+    "group_size": 256,
+    "weight_dtype": "I8",
+    "scale_dtype": "F32"
+  },
+  "fireredtts3_instruct": {
+    "quantized_linears": 321,
+    "format": "INT8 ConvRot",
+    "group_size": 256,
+    "weight_dtype": "I8",
+    "scale_dtype": "F32"
+  }
+}

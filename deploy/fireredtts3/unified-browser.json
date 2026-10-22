@@ -1,0 +1,17 @@
+{
+  "viewport": {
+    "width": 390,
+    "scrollWidth": 390
+  },
+  "active_workflows": [
+    "tts_fireredtts3_int8.json"
+  ],
+  "modes": [
+    "音色设计",
+    "声音克隆",
+    "声学编辑（实验）"
+  ],
+  "conditional_fields_verified": true,
+  "tests_passed": 71,
+  "screenshot": "output/playwright/fireredtts3/unified-mobile.png"
+}

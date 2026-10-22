@@ -1,0 +1,272 @@
+{
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "9",
+        0
+      ],
+      "text": "A cinematic portrait with rich detail, natural light, and expressive motion"
+    },
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "9",
+        0
+      ],
+      "text": "low quality, blurry, distorted, text, watermark"
+    },
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "5": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "gguf/bernini_r_high_noise_14B-Q4_K_M.gguf"
+    },
+    "_meta": {
+      "title": "Bernini HIGH Q4_K_M"
+    }
+  },
+  "7": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    },
+    "_meta": {
+      "title": "Wan VAE"
+    }
+  },
+  "9": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "UMT5"
+    }
+  },
+  "12": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "gguf/bernini_r_low_noise_14B-Q4_K_M.gguf"
+    },
+    "_meta": {
+      "title": "Bernini LOW Q4_K_M"
+    }
+  },
+  "13": {
+    "class_type": "PathchSageAttentionKJ",
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "sage_attention": "auto",
+      "allow_compile": false
+    },
+    "_meta": {
+      "title": "HIGH Sage Attention"
+    }
+  },
+  "14": {
+    "class_type": "PathchSageAttentionKJ",
+    "inputs": {
+      "model": [
+        "12",
+        0
+      ],
+      "sage_attention": "auto",
+      "allow_compile": false
+    },
+    "_meta": {
+      "title": "LOW Sage Attention"
+    }
+  },
+  "15": {
+    "class_type": "SamplerCustom",
+    "inputs": {
+      "model": [
+        "14",
+        0
+      ],
+      "add_noise": false,
+      "noise_seed": 42,
+      "cfg": 4.0,
+      "positive": [
+        "50",
+        0
+      ],
+      "negative": [
+        "50",
+        1
+      ],
+      "sampler": [
+        "27",
+        0
+      ],
+      "sigmas": [
+        "17",
+        1
+      ],
+      "latent_image": [
+        "19",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "LOW Sampler"
+    }
+  },
+  "16": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Decode"
+    }
+  },
+  "17": {
+    "class_type": "SplitSigmas",
+    "inputs": {
+      "sigmas": [
+        "18",
+        0
+      ],
+      "step": 35
+    },
+    "_meta": {
+      "title": "HIGH/LOW Split"
+    }
+  },
+  "18": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "12",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 40,
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Scheduler"
+    }
+  },
+  "19": {
+    "class_type": "SamplerCustom",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "add_noise": true,
+      "noise_seed": 42,
+      "cfg": 4.0,
+      "positive": [
+        "50",
+        0
+      ],
+      "negative": [
+        "50",
+        1
+      ],
+      "sampler": [
+        "27",
+        0
+      ],
+      "sigmas": [
+        "17",
+        0
+      ],
+      "latent_image": [
+        "50",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "HIGH Sampler"
+    }
+  },
+  "27": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "res_multistep"
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "50": {
+    "class_type": "BerniniConditioning",
+    "inputs": {
+      "positive": [
+        "3",
+        0
+      ],
+      "negative": [
+        "4",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ],
+      "width": 832,
+      "height": 480,
+      "length": 1,
+      "batch_size": 1,
+      "ref_max_size": 848
+    },
+    "_meta": {
+      "title": "Bernini Conditioning"
+    }
+  },
+  "100": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "filename_prefix": "bernini_q4/Bernini_t2i"
+    },
+    "_meta": {
+      "title": "Bernini Image Output"
+    }
+  },
+  "900": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "",
+      "force_rate": 16,
+      "custom_width": 0,
+      "custom_height": 0,
+      "frame_load_cap": 81,
+      "skip_first_frames": 0,
+      "select_every_nth": 1,
+      "format": "Wan",
+      "force_size": "Disabled"
+    },
+    "_meta": {
+      "title": "Bernini Source Video"
+    }
+  }
+}

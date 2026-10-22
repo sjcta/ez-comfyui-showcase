@@ -1,0 +1,45 @@
+{
+  "python": "3.12.3 (main, Jul 15 2026, 23:46:41) [GCC 13.3.0]",
+  "packages": {
+    "torch": {
+      "version": "2.11.0+cu130",
+      "location": "/home/sjcta/.local/lib/python3.12/site-packages"
+    },
+    "torchaudio": {
+      "version": "2.11.0+cu130",
+      "location": "/home/sjcta/.local/lib/python3.12/site-packages"
+    },
+    "transformers": {
+      "version": "5.3.0",
+      "location": "/home/sjcta/.local/lib/python3.12/site-packages"
+    },
+    "comfy-kitchen": {
+      "version": "0.2.31",
+      "location": "/home/sjcta/software/ez-fireredtts3/venv/lib/python3.12/site-packages"
+    },
+    "comfy-aimdo": {
+      "version": "0.4.15",
+      "location": "/home/sjcta/software/ez-fireredtts3/venv/lib/python3.12/site-packages"
+    },
+    "wetext": {
+      "version": "0.1.7",
+      "location": "/home/sjcta/software/ez-fireredtts3/venv/lib/python3.12/site-packages"
+    },
+    "fasttext-predict": {
+      "version": "0.9.2.4",
+      "location": "/home/sjcta/software/ez-fireredtts3/venv/lib/python3.12/site-packages"
+    },
+    "comfyui-frontend-package": {
+      "version": "1.51.9",
+      "location": "/home/sjcta/software/ez-fireredtts3/venv/lib/python3.12/site-packages"
+    },
+    "safetensors": {
+      "version": "0.8.0rc0",
+      "location": "/home/sjcta/.local/lib/python3.12/site-packages"
+    },
+    "tokenizers": {
+      "version": "0.22.2",
+      "location": "/home/sjcta/.local/lib/python3.12/site-packages"
+    }
+  }
+}

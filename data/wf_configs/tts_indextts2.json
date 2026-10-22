@@ -1,0 +1,173 @@
+{
+  "version": 2,
+  "workflow": "tts_indextts2.json",
+  "fields": [
+    {
+      "key": "1::text",
+      "zone": "user_input",
+      "visible": true,
+      "label": "合成文本",
+      "order": 0,
+      "type": "textarea"
+    },
+    {
+      "key": "1::language",
+      "zone": "user_input",
+      "visible": true,
+      "label": "语言（官方支持）",
+      "order": 1,
+      "type": "select",
+      "options": [
+        "自动检测",
+        "中文",
+        "English",
+        "日本語",
+        "Español",
+        "العربية"
+      ]
+    },
+    {
+      "key": "1::voice_input_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "音色输入方式",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "上传参考音频克隆"
+      ]
+    },
+    {
+      "key": "1::voice_preset",
+      "zone": "user_input",
+      "visible": true,
+      "label": "克隆音色参考",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "IndexTTS 2.5参考音频克隆（中文样本）",
+        "IndexTTS 2.5参考音频克隆（英文样本）",
+        "自定义参考音频"
+      ]
+    },
+    {
+      "key": "1::voice_description",
+      "zone": "user_input",
+      "visible": true,
+      "label": "情绪（IndexTTS 2.5）",
+      "order": 4,
+      "type": "select",
+      "options": [
+        "自然（跟随参考音频）",
+        "高兴",
+        "愤怒",
+        "悲伤",
+        "恐惧",
+        "反感",
+        "低落",
+        "惊讶",
+        "平静"
+      ]
+    },
+    {
+      "key": "1::reference_audio",
+      "zone": "user_input",
+      "visible": true,
+      "label": "上传自定义参考音频",
+      "order": 5,
+      "type": "audio",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "hint": "仅选择“自定义参考音频”时需要上传。稳定建议至少 3 秒；官方实现最多只使用前 15 秒，超过部分会被自动截断。选择单人、少噪声、无背景音乐的片段；不需要逐字稿。"
+    },
+    {
+      "key": "1::reference_text",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考音频文本（IndexTTS 2.5 不使用）",
+      "order": 0,
+      "type": "textarea"
+    },
+    {
+      "key": "1::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 1,
+      "type": "seed",
+      "min": 0,
+      "max": 2147483647
+    },
+    {
+      "key": "1::temperature",
+      "zone": "advanced",
+      "visible": true,
+      "label": "采样温度",
+      "order": 2,
+      "type": "number",
+      "step": 0.05,
+      "min": 0,
+      "max": 2
+    },
+    {
+      "key": "1::top_p",
+      "zone": "advanced",
+      "visible": true,
+      "label": "Top P",
+      "order": 3,
+      "type": "number",
+      "step": 0.01,
+      "min": 0.05,
+      "max": 1
+    },
+    {
+      "key": "1::speed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "语速 / 时长倍率",
+      "order": 4,
+      "type": "number",
+      "step": 0.05,
+      "min": 0.5,
+      "max": 2,
+      "hint": "官方 duration_factor：0.5 更快，1.0 正常，2.0 更慢。"
+    },
+    {
+      "key": "1::emotion_strength",
+      "zone": "advanced",
+      "visible": true,
+      "label": "情绪强度",
+      "order": 5,
+      "type": "number",
+      "step": 0.05,
+      "min": 0,
+      "max": 1,
+      "hint": "仅在选择具体情绪时生效；自然模式跟随参考音频。"
+    },
+    {
+      "key": "1::engine",
+      "zone": "hidden",
+      "visible": false,
+      "label": "TTS 引擎",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "1::service_url",
+      "zone": "hidden",
+      "visible": false,
+      "label": "TTS 服务地址",
+      "order": 1,
+      "type": "text"
+    },
+    {
+      "key": "2::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text"
+    }
+  ]
+}

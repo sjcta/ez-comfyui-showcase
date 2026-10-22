@@ -1,0 +1,102 @@
+{
+  "3": {
+    "inputs": {
+      "clip_name": "minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {"title": "MiniMax Music3 Text Encoder"}
+  },
+  "6": {
+    "inputs": {
+      "unet_name": "minimax_music3_dit_fp16.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {"title": "MiniMax Music3 DiT"}
+  },
+  "7": {
+    "inputs": {"vae_name": "minimax_music3_dav.safetensors"},
+    "class_type": "VAELoader",
+    "_meta": {"title": "MiniMax Music3 DAV VAE"}
+  },
+  "10": {
+    "inputs": {"conditioning": ["13", 0]},
+    "class_type": "ConditioningZeroOut",
+    "_meta": {"title": "Music3 Negative Conditioning"}
+  },
+  "13": {
+    "inputs": {
+      "clip": ["3", 0],
+      "caption": "",
+      "lyrics": "",
+      "seed": 7,
+      "max_duration": 30.0,
+      "cfg_scale": 1.7,
+      "top_k": 50
+    },
+    "class_type": "MiniMaxMusic3TextEncode",
+    "_meta": {"title": "MiniMax Music3 Text Encode"}
+  },
+  "15": {
+    "inputs": {
+      "seconds": ["13", 1],
+      "batch_size": 1
+    },
+    "class_type": "EmptyMiniMaxMusic3LatentAudio",
+    "_meta": {"title": "Music3 Latent Audio"}
+  },
+  "9": {
+    "inputs": {
+      "model": ["6", 0],
+      "positive": ["13", 0],
+      "negative": ["10", 0],
+      "latent_image": ["15", 0],
+      "seed": 7,
+      "steps": 30,
+      "cfg": 1.7,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "class_type": "KSampler",
+    "_meta": {"title": "Music3 Sampler"}
+  },
+  "12": {
+    "inputs": {
+      "samples": ["9", 0],
+      "vae": ["7", 0]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {"title": "Music3 Audio Decode"}
+  },
+  "42": {
+    "inputs": {
+      "samples": ["9", 0],
+      "vae": ["7", 0],
+      "tile_size": 1536,
+      "overlap": 64
+    },
+    "class_type": "VAEDecodeAudioTiled",
+    "_meta": {"title": "Music3 Tiled Audio Decode"}
+  },
+  "43": {
+    "inputs": {
+      "on_false": ["12", 0],
+      "on_true": ["42", 0],
+      "switch": false
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {"title": "Music3 Decode Switch"}
+  },
+  "35": {
+    "inputs": {
+      "audio": ["43", 0],
+      "filename_prefix": "audio/audio_minimax_music3",
+      "format": "flac"
+    },
+    "class_type": "SaveAudioAdvanced",
+    "_meta": {"title": "MiniMax Music3 Audio Output"}
+  }
+}

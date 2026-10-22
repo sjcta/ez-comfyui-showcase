@@ -1,0 +1,18 @@
+production_models:
+  base_path: /home/sjcta/software/ComfyUI-Project/ComfyUI
+  diffusion_models: |
+    models/diffusion_models
+    models/unet
+  text_encoders: |
+    models/text_encoders
+    models/clip
+  vae: models/vae
+
+benchmark_models:
+  base_path: /home/sjcta/software/Sol-Engine-H3/comfy_models
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+
+staging_custom_nodes:
+  base_path: /home/sjcta/software/ComfyUI-Project/ComfyUI-v030-runtime
+  custom_nodes: custom_nodes

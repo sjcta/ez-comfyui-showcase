@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "workflow": "mmx_h3_triple_accel_tir2v.json",
+  "fields": [
+    {
+      "key": "136::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考素材",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 5,
+      "hint": "可选；系统自动选择 T2V / I2V / R2V：无素材走 T2V，单图按提示词判断 I2V 或 R2V，多图或有参考视频/音频走 R2V。提示词支持 @图N、@视频1、@音频1。"
+    },
+    {
+      "key": "136::__reference_video",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考视频",
+      "order": 1,
+      "type": "video",
+      "value": "",
+      "required": false,
+      "hint": "可选；上传后自动进入 R2V，并使用视频画面与原音轨。"
+    },
+    {
+      "key": "136::__reference_audio",
+      "zone": "user_input",
+      "visible": true,
+      "label": "独立参考音频",
+      "order": 2,
+      "type": "audio",
+      "value": "",
+      "required": false,
+      "hint": "可选；需同时提供图片或视频，上传后自动进入 R2V。"
+    },
+    {
+      "key": "136::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 3,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "切换质量后，所有比例和当前宽高会自动更新为对应的官方 32 像素对齐尺寸。"
+    },
+    {
+      "key": "136::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 4,
+      "type": "textarea"
+    },
+    {
+      "key": "136::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 5,
+      "type": "number"
+    },
+    {
+      "key": "136::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "136::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数（由时长自动换算）",
+      "order": 7,
+      "type": "number",
+      "hint": "由「视频时长」自动换算为 17k+5 对齐帧数（官方 24fps）。"
+    },
+    {
+      "key": "136::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 7,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [
+        5,
+        10,
+        15
+      ],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "官方固定 24fps；可选 5/10/15 秒或自定义，模型时长上限约 15 秒。"
+    },
+    {
+      "key": "136::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 8,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ],
+      "hint": "原生音频含模型生成的配乐；「仅环境音」用 non_diegetic_music: N/A 关掉配乐；「静音」同时关掉环境声与配乐。"
+    },
+    {
+      "key": "129::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 9,
+      "type": "seed"
+    },
+    {
+      "key": "136::ref_image_size",
+      "zone": "advanced",
+      "visible": true,
+      "label": "参考图精度",
+      "order": 0,
+      "type": "select",
+      "options": [
+        "match",
+        "max"
+      ],
+      "hint": "match 更省显存且更快；max 最长边参考精度更高但显著变慢。",
+      "value": "max"
+    },
+    {
+      "key": "124::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "采样步数",
+      "order": 1,
+      "type": "number"
+    },
+    {
+      "key": "124::scheduler",
+      "zone": "advanced",
+      "visible": true,
+      "label": "调度器",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "simple",
+        "beta",
+        "normal"
+      ]
+    },
+    {
+      "key": "146::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "127::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "INT8 ConvRot 扩散模型",
+      "order": 0,
+      "type": "text",
+      "value": "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    },
+    {
+      "key": "128::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Heretic NVFP4 文本编码器",
+      "order": 1,
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    },
+    {
+      "key": "128::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "MiniMax CLIP 类型",
+      "order": 2,
+      "type": "text",
+      "value": "minimax"
+    },
+    {
+      "key": "119::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "120::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "音频 VAE",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "123::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "124::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "降噪强度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "145::fps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "帧率",
+      "order": 7,
+      "type": "number"
+    },
+    {
+      "key": "145::bit_depth",
+      "zone": "hidden",
+      "visible": false,
+      "label": "位深",
+      "order": 8,
+      "type": "number"
+    },
+    {
+      "key": "146::format",
+      "zone": "hidden",
+      "visible": false,
+      "label": "输出格式",
+      "order": 9,
+      "type": "text"
+    },
+    {
+      "key": "146::codec",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频编码",
+      "order": 10,
+      "type": "text"
+    }
+  ]
+}

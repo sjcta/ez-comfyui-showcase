@@ -1,0 +1,300 @@
+{
+  "46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {"title": "MiniMax-H3 Ref2VA FP8"}
+  },
+  "50": {
+    "class_type": "LoraLoaderBypassModelOnly",
+    "inputs": {
+      "model": ["46", 0],
+      "lora_name": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+      "strength_model": 0.75
+    },
+    "_meta": {"title": "LightX2V 8步 Turbo LoRA"}
+  },
+  "34": {
+    "class_type": "MiniMaxH3ScheduledSolAttentionPatch",
+    "inputs": {
+      "model": ["50", 0],
+      "enabled": false,
+      "tau_start": 1.3,
+      "tau_end": 0.8,
+      "curve": "linear",
+      "min_tokens": 4096,
+      "strict": false,
+      "dense_percent": 0.2,
+      "thresh_type": "diag",
+      "int8_qk": false,
+      "int8_pv": false,
+      "sink_conditioning": "exact_kv_and_rows",
+      "dense_blocks": ""
+    },
+    "_meta": {"title": "Scheduled Sol（默认关闭，隔离二采变量）"}
+  },
+  "160": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "_meta": {"title": "Qwen3-VL Heretic H3 Encoder"}
+  },
+  "156": {
+    "class_type": "VAELoader",
+    "inputs": {"vae_name": "minimax_h3_video_vae_fp16.safetensors"}
+  },
+  "158": {
+    "class_type": "VAELoader",
+    "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"}
+  },
+  "163": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {"value": 15.0},
+    "_meta": {"title": "视频时长（秒）"}
+  },
+  "164": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 0.4,
+      "multiple": 32
+    },
+    "_meta": {"title": "首阶段低分辨率画布"}
+  },
+  "165": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": ["163", 0]
+    },
+    "_meta": {"title": "H3 17k+5 帧数"}
+  },
+  "37": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "community-sample/reference_identity.png"},
+    "_meta": {"title": "参考图 1（提交时替换）"}
+  },
+  "600": {
+    "class_type": "EZ_H3_MultimodalPromptDirector",
+    "inputs": {
+      "creative_brief": "@图1定义主要人物，严格保持身份、脸部、发型、服装和身材比例。创作一段15秒写实电影文戏：安静的电影院走廊里，两名人物低声交谈，表情与视线反应自然，采用稳定的中景、近景和反应镜头，剪辑节奏服务对白。人物说普通话：<d>[Chinese]他们这是干嘛，急匆匆的？</d> 对方回答：<d>[Chinese]未来老板娘要求的，咖啡一定要半糖去冰。</d> 仅保留清晰人声、轻微脚步与室内环境声；无背景音乐，不出现字幕、文字、水印、Logo或真实UI。",
+      "task_mode": "Ref2VA",
+      "duration": 15.0,
+      "audio_mode": "native",
+      "creative_profile": "h3_prompt_writing",
+      "temperature": 0.0,
+      "max_tokens": 4096,
+      "image_1": ["37", 0]
+    },
+    "_meta": {"title": "EZ H3 文戏提示词导演"}
+  },
+  "7": {
+    "class_type": "MiniMaxH3AudioConditioningT8",
+    "inputs": {
+      "prompt": ["600", 0],
+      "width": ["164", 0],
+      "height": ["164", 1],
+      "length": ["165", 1],
+      "task_type": "Ref2VA",
+      "audio_mode": "native",
+      "audio_denoise_strength": 1.0,
+      "add_source_as_reference": false,
+      "prompt_primary_audio_ordinal": 0,
+      "strict_prompt_tags": true,
+      "ref_image_size": "max",
+      "reference_video_policy": "official_2_to_15s",
+      "allow_above_reference_area": false,
+      "clip": ["160", 0],
+      "video_vae": ["156", 0],
+      "audio_vae": ["158", 0],
+      "ref_images.ref_image_0": ["37", 0]
+    },
+    "_meta": {"title": "低分辨率 Ref2VA Conditioning"}
+  },
+  "8": {
+    "class_type": "MiniMaxH3DualClockSamplerT8",
+    "inputs": {
+      "model": ["34", 0],
+      "av_latent": ["7", 1],
+      "steps": 8,
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "sampler_name": "dual_clock_euler",
+      "scheduler": "native_flow"
+    },
+    "_meta": {"title": "H3 双时钟 8步基础计划"}
+  },
+  "9": {
+    "class_type": "MiniMaxH3LearnedTwoPassParityPlanT8Advanced",
+    "inputs": {
+      "model": ["8", 0],
+      "base_steps": 8,
+      "coarse_steps": 4,
+      "refine_steps": 4
+    },
+    "_meta": {"title": "Learned Two-Pass 4+4"}
+  },
+  "10": {
+    "class_type": "BasicGuider",
+    "inputs": {"model": ["8", 0], "conditioning": ["7", 0]}
+  },
+  "11": {
+    "class_type": "RandomNoise",
+    "inputs": {"noise_seed": 683072603085674}
+  },
+  "12": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["11", 0],
+      "guider": ["10", 0],
+      "sampler": ["8", 1],
+      "sigmas": ["9", 0],
+      "latent_image": ["7", 1]
+    },
+    "_meta": {"title": "第一阶段低分辨率粗采样"}
+  },
+  "13": {
+    "class_type": "MiniMaxH3LearnedLatentUpscaleT8Advanced",
+    "inputs": {
+      "av_latent": ["12", 1],
+      "model_name": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+      "size_mode": "scale_by",
+      "scale_by": 1.5,
+      "target_megapixels": 1.0,
+      "target_width": 1280,
+      "target_height": 704,
+      "aspect_policy": "preserve_source",
+      "max_anisotropy": 1.05,
+      "precision": "fp16",
+      "release_policy": "offload_after"
+    },
+    "_meta": {"title": "Learned 3D Latent 1.5x 放大"}
+  },
+  "14": {
+    "class_type": "MiniMaxH3AudioConditioningT8",
+    "inputs": {
+      "prompt": ["600", 0],
+      "width": ["13", 1],
+      "height": ["13", 2],
+      "length": ["165", 1],
+      "task_type": "Ref2VA",
+      "audio_mode": "native",
+      "audio_denoise_strength": 1.0,
+      "add_source_as_reference": false,
+      "prompt_primary_audio_ordinal": 0,
+      "strict_prompt_tags": true,
+      "ref_image_size": "max",
+      "reference_video_policy": "official_2_to_15s",
+      "allow_above_reference_area": false,
+      "clip": ["160", 0],
+      "video_vae": ["156", 0],
+      "audio_vae": ["158", 0],
+      "ref_images.ref_image_0": ["37", 0]
+    },
+    "_meta": {"title": "高分辨率 Ref2VA Conditioning"}
+  },
+  "15": {
+    "class_type": "MiniMaxH3TwoPassLatentReconcileT8Advanced",
+    "inputs": {
+      "learned_latent": ["13", 0],
+      "highres_template": ["14", 1],
+      "positive": ["14", 0],
+      "audio_policy": "auto",
+      "second_pass_audio_source": "legacy_policy",
+      "second_pass_audio_strength": 0.0
+    },
+    "_meta": {"title": "高分辨率模板对齐（完成联合音频轨迹）"}
+  },
+  "16": {
+    "class_type": "MiniMaxH3TwoPassDetailMixerT8Advanced",
+    "inputs": {
+      "model": ["34", 0],
+      "av_latent": ["15", 0],
+      "refine_sigmas": ["9", 1],
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "enable_tail": false,
+      "extra_tail_steps": 1,
+      "tail_spacing": "video_sigma_linear",
+      "enable_model_time_bias": false,
+      "bias": -0.025,
+      "bias_start_progress": 0.7,
+      "bias_end_progress": 0.95,
+      "bias_domain": "video_sigma",
+      "enable_stg": false,
+      "stg_scale": 0.35,
+      "stg_double_blocks": "25",
+      "stg_start_progress": 0.25,
+      "stg_end_progress": 0.85,
+      "enable_restart": false,
+      "restart_video_sigma": 0.15,
+      "restart_steps": 3,
+      "restart_seed": 651607394425258
+    },
+    "_meta": {"title": "第二阶段高分辨率细化（实验增强关闭）"}
+  },
+  "17": {
+    "class_type": "BasicGuider",
+    "inputs": {"model": ["16", 0], "conditioning": ["15", 1]}
+  },
+  "19": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["11", 0],
+      "guider": ["17", 0],
+      "sampler": ["16", 1],
+      "sigmas": ["16", 2],
+      "latent_image": ["15", 0]
+    },
+    "_meta": {"title": "第二阶段高分辨率细化采样"}
+  },
+  "20": {
+    "class_type": "MiniMaxH3AVDecodeT8",
+    "inputs": {
+      "av_latent": ["19", 0],
+      "video_vae": ["156", 0],
+      "audio_vae": ["158", 0]
+    }
+  },
+  "21": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": ["20", 0],
+      "audio": ["20", 1],
+      "fps": 24.0,
+      "bit_depth": 8
+    }
+  },
+  "22": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": ["21", 0],
+      "filename_prefix": "video/community/mmx-h3-ez-learned-twopass-dialogue",
+      "format": "mp4",
+      "codec": "h264"
+    }
+  },
+  "601": {
+    "class_type": "EZ_H3_FinalPromptCapture",
+    "inputs": {"prompt": ["600", 0]},
+    "_meta": {
+      "title": "第一阶段最终采样提示词",
+      "h3_prompt_capture": true,
+      "h3_prompt_source_node": "7"
+    }
+  },
+  "602": {
+    "class_type": "EZ_H3_FinalPromptCapture",
+    "inputs": {"prompt": ["600", 0]},
+    "_meta": {
+      "title": "第二阶段最终采样提示词",
+      "h3_prompt_capture": true,
+      "h3_prompt_source_node": "14"
+    }
+  }
+}

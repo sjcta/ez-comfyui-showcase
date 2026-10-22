@@ -1,0 +1,2071 @@
+{
+  "FlashVSR_SeedVR2_8K.json": {
+    "name": "[8K] FlashVSR + SeedVR2 图片放大",
+    "tags": [
+      "放大",
+      "图片",
+      "8K",
+      "FlashVSR",
+      "SeedVR2"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/FlashVSR_SeedVR2_8K.json",
+    "thumbnail": "",
+    "sort_order": 34,
+    "new_since": "2026-08-14 16:30:00"
+  },
+  "Flux2-Klein-Realistic.json": {
+    "name": "Flux2 Klein 写实",
+    "tags": [
+      "文生图",
+      "Flux2",
+      "LoRA",
+      "Realistic"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/Flux2-Klein-Realistic.json",
+    "thumbnail": "",
+    "sort_order": 42
+  },
+  "SeedVR2_upscale_2k.json": {
+    "name": "[2K] SeedVR2 图片放大",
+    "tags": [
+      "放大",
+      "图片",
+      "2k"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/SeedVR2_upscale_2k.json",
+    "thumbnail": "",
+    "sort_order": 31,
+    "new_since": "2026-08-14 16:29:07"
+  },
+  "SeedVR2_upscale_4k.json": {
+    "name": "[4K] SeedVR2 图片放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4k"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/SeedVR2_upscale_4k.json",
+    "thumbnail": "",
+    "sort_order": 32,
+    "new_since": "2026-08-14 16:29:23"
+  },
+  "SeedVR2_video_upscale_2k.json": {
+    "name": "[2K视频] SeedVR2 放大",
+    "tags": [
+      "视频（其他）",
+      "视频",
+      "视频放大"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/SeedVR2_video_upscale_2k.json",
+    "thumbnail": "",
+    "sort_order": 36,
+    "new_since": "2026-08-14 16:30:42"
+  },
+  "SeedVR2_video_upscale_4k.json": {
+    "name": "[4K视频] SeedVR2 放大",
+    "tags": [
+      "视频（其他）",
+      "视频",
+      "视频放大"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/SeedVR2_video_upscale_4k.json",
+    "thumbnail": "",
+    "sort_order": 37,
+    "new_since": "2026-08-14 16:30:59"
+  },
+  "character_card_fast_3shot_image.json": {
+    "name": "[实验] 快速角色卡 · 三阶段 + 道具 · 参考图",
+    "tags": [
+      "角色卡",
+      "图生图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/character_card_fast_3shot_image.json",
+    "sort_order": 7,
+    "new_since": "2026-08-29 01:33:01"
+  },
+  "character_card_fast_3shot_text.json": {
+    "name": "[实验] 快速角色卡 · 三阶段 + 道具 · 文字",
+    "tags": [
+      "角色卡"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/character_card_fast_3shot_text.json",
+    "sort_order": 8,
+    "new_since": "2026-08-29 01:32:39"
+  },
+  "character_card_multi_model_image.json": {
+    "name": "[实验] 角色卡 · 3视图 + 道具 · 参考图",
+    "tags": [
+      "角色卡",
+      "图生图",
+      "Qwen",
+      "角色三视图"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/character_card_multi_model_image.json",
+    "sort_order": -11
+  },
+  "character_card_multi_model_text.json": {
+    "name": "[测试] Qwen 角色卡 · 3视图 + 道具 · 文字",
+    "tags": [
+      "角色卡"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/character_card_multi_model_text.json",
+    "sort_order": 9,
+    "new_since": "2026-08-29 01:32:52"
+  },
+  "character_card_prompt_sheet_qwen.json": {
+    "name": "纯提示词角色设定图",
+    "tags": [
+      "角色卡"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/character_card_prompt_sheet_qwen.json",
+    "sort_order": 6,
+    "new_since": "2026-08-29 01:33:07"
+  },
+  "i2i-FireRed-Edit-8step.json": {
+    "name": "小红书(FireRed) 图片编辑 (8步)",
+    "tags": [
+      "图生图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/i2i-FireRed-Edit-8step.json",
+    "thumbnail": "",
+    "sort_order": 22
+  },
+  "i2i-Flux2-Klein-Realistic.json": {
+    "name": "Flux2 Klein 写实",
+    "tags": [
+      "图生图",
+      "Flux2",
+      "LoRA",
+      "Realistic"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i-Flux2-Klein-Realistic.json",
+    "thumbnail": "",
+    "sort_order": 26
+  },
+  "i2i-Qwen-Edit-v2511.json": {
+    "name": "千问图片编辑 2511版",
+    "tags": [
+      "图生图",
+      "多参考图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/i2i-Qwen-Edit-v2511.json",
+    "thumbnail": "",
+    "sort_order": 23
+  },
+  "i2i-Qwen-Rapid-Q2.json": {
+    "name": "千问 Rapid 极轻版 Q2",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "极轻",
+      "多参考图"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i-Qwen-Rapid-Q2.json",
+    "thumbnail": "",
+    "sort_order": 27
+  },
+  "i2i-Qwen-Rapid-seedVR2-4k.json": {
+    "name": "千问 Rapid 高质版",
+    "tags": [
+      "图生图"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/i2i-Qwen-Rapid-seedVR2-4k.json",
+    "thumbnail": "",
+    "sort_order": 28
+  },
+  "i2i-Qwen-Rapid.json": {
+    "name": "千问 Rapid 标准版",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "轻量",
+      "多参考图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i-Qwen-Rapid.json",
+    "thumbnail": "",
+    "sort_order": 21
+  },
+  "i2i-Qwen-SeedVR2.json": {
+    "name": "Qwen + SeedVR2 放大",
+    "tags": [
+      "图生图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/i2i-Qwen-SeedVR2.json",
+    "thumbnail": "",
+    "sort_order": 29
+  },
+  "i2i_boogu_image_edit_fp8_scaled.json": {
+    "name": "[测试] Boogu-Image Edit FP8 Scaled 图生图",
+    "tags": [
+      "图生图",
+      "Boogu",
+      "FP8",
+      "Native"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "User-tested Boogu Image Edit API workflow adapted to Comfy-Org Boogu-Image FP8 Scaled model files",
+    "source_path": "data/workflows/DGX Spark/i2i_boogu_image_edit_fp8_scaled.json",
+    "sort_order": 70
+  },
+  "i2i_boogu_image_edit_nvfp4.json": {
+    "name": "[测试] Boogu-Image Edit NVFP4 图生图",
+    "tags": [
+      "图生图",
+      "Boogu",
+      "NVFP4",
+      "Native"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "User-tested Boogu Image Edit API workflow adapted to Comfy-Org Boogu-Image NVFP4 model files",
+    "source_path": "data/workflows/DGX Spark/i2i_boogu_image_edit_nvfp4.json",
+    "sort_order": 69
+  },
+  "i2i_ernie_image.json": {
+    "name": "ERNIE-Image",
+    "tags": [
+      "图生图",
+      "ERNIE"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_ernie_image.json",
+    "sort_order": 59
+  },
+  "i2i_ernie_image_turbo.json": {
+    "name": "ERNIE-Image Turbo",
+    "tags": [
+      "图生图",
+      "ERNIE",
+      "Turbo"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_ernie_image_turbo.json",
+    "sort_order": 61
+  },
+  "i2i_flux2_dev_q5km.json": {
+    "name": "Flux2 Dev Q5_K_M 图生图",
+    "tags": [
+      "图生图",
+      "Flux2",
+      "Q5_K_M"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_flux2_dev_q5km.json",
+    "thumbnail": "",
+    "sort_order": 48
+  },
+  "i2i_flux2_dev_q6k.json": {
+    "name": "Flux2 Dev Q6_K 图生图",
+    "tags": [
+      "图生图",
+      "Flux2",
+      "Q6_K"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_flux2_dev_q6k.json",
+    "thumbnail": "",
+    "sort_order": 49
+  },
+  "i2i_flux2_dev_turbo_q4km.json": {
+    "name": "Flux2 Dev Turbo Q4",
+    "tags": [
+      "图生图",
+      "Flux2",
+      "多参考图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_flux2_dev_turbo_q4km.json",
+    "thumbnail": "",
+    "sort_order": 25
+  },
+  "i2i_flux2_klein.json": {
+    "name": "Flux2 Klein 9B 快速版",
+    "tags": [
+      "图生图",
+      "Flux2"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_flux2_klein.json",
+    "thumbnail": "",
+    "sort_order": 24
+  },
+  "i2i_klein_ttp_4k_upscale.json": {
+    "name": "[4K] Klein + TTP 放大",
+    "tags": [
+      "放大",
+      "4k",
+      "图片",
+      "Klein",
+      "TTP"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_klein_ttp_4k_upscale.json",
+    "thumbnail": "",
+    "sort_order": 35,
+    "new_since": "2026-08-14 16:30:15"
+  },
+  "i2i_krea2_ostris_detail_enhancer_test.json": {
+    "name": "[测试] Krea 2 Ostris Detail Enhancer 图生图",
+    "tags": [
+      "图生图",
+      "Krea2",
+      "LoRA",
+      "多参考图",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Rebuilt from reverentelusarca Hugging Face workflow using ostris/ComfyUI-Krea2-Ostris-Edit nodes and current EZ Krea2 Turbo MXFP8 model",
+    "source_path": "data/workflows/DGX Spark/i2i_krea2_ostris_detail_enhancer_test.json",
+    "sort_order": 77
+  },
+  "i2i_qwen_image_21_bf16.json": {
+    "name": "Qwen-Image 2.1 官方 BF16 图片编辑",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "官方",
+      "BF16"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Comfy-Org/Qwen-Image-2.1 official BF16 diffusion + Qwen3-VL 8B BF16 + official ComfyUI workflow contract",
+    "source_path": "data/workflows/DGX Spark/i2i_qwen_image_21_bf16.json",
+    "sort_order": -46,
+    "new_since": "2026-09-21 00:00:00"
+  },
+  "i2i_qwen_image_21_gguf.json": {
+    "name": "Qwen-Image 2.1 Uncensored Q8 图片编辑",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "GGUF",
+      "Uncensored",
+      "Q8"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "abenzerps/Qwen-Image-2.1-Uncensored-GGUF@3100d25 qwen-image-2.1-UC-Q8_0.gguf + Qwen3-VL BF16; official Qwen-Image 2.1 workflow contract",
+    "source_path": "data/workflows/DGX Spark/i2i_qwen_image_21_gguf.json",
+    "sort_order": -42,
+    "new_since": "2026-09-21 00:00:00"
+  },
+  "i2i_qwen_image_21_pdd_bf16.json": {
+    "name": "Qwen-Image 2.1 PDD 4步图片编辑（实验·非商用研究）",
+    "tags": [
+      "图生图",
+      "Qwen-Image 2.1",
+      "PDD",
+      "4步",
+      "BF16",
+      "非商用",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Alibaba PAI Fun-Acc PDD@f754523 + T8 metadata@98035ba; sampler@11bb4ba; Qwen Research License, non-commercial research/evaluation only",
+    "source_path": "data/workflows/DGX Spark/i2i_qwen_image_21_pdd_bf16.json",
+    "sort_order": -54,
+    "new_since": "2026-10-01 00:00:00"
+  },
+  "i2i_qwen_image_21_viggle_turbo_bf16.json": {
+    "name": "Qwen-Image 2.1 Viggle Turbo 6步图片编辑（非商用）",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "Viggle Turbo",
+      "6步",
+      "BF16",
+      "非商用"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Viggle/Qwen-Image-2.1-viggle-turbo@bb26a0f v0.2.1 rank-256 unmerged LoRA + Comfy-Org Qwen-Image 2.1 BF16; Qwen Research License, non-commercial only",
+    "source_path": "data/workflows/DGX Spark/i2i_qwen_image_21_viggle_turbo_bf16.json",
+    "sort_order": -48,
+    "new_since": "2026-09-24 00:00:00"
+  },
+  "i2i_qwen_image_21_viggle_turbo_text8_bf16.json": {
+    "name": "Qwen-Image 2.1 Viggle Turbo 8步文字编辑（非商用）",
+    "tags": [
+      "图生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "Viggle Turbo",
+      "8步",
+      "文字",
+      "非商用"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "Viggle/Qwen-Image-2.1-viggle-turbo@bb26a0f v0.2.1 rank-256 unmerged LoRA + Comfy-Org Qwen-Image 2.1 BF16; Qwen Research License, non-commercial only; upstream dense-text 8-step raw sigma recipe; existing weights and nodes",
+    "source_path": "data/workflows/DGX Spark/i2i_qwen_image_21_viggle_turbo_text8_bf16.json",
+    "sort_order": -51,
+    "new_since": "2026-09-30 00:00:00"
+  },
+  "i2i_z_image_tile_seedvr2_upscale_v2.json": {
+    "name": "[4K] Z-Image 分块图片放大",
+    "tags": [
+      "放大",
+      "4k",
+      "图片"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2i_z_image_tile_seedvr2_upscale_v2.json",
+    "thumbnail": "",
+    "sort_order": 33,
+    "new_since": "2026-08-14 16:29:46"
+  },
+  "i2v_ltx23_10eros.json": {
+    "name": "LTX2.3 10Eros",
+    "tags": [
+      "视频(LTX)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_10eros.json",
+    "thumbnail": "",
+    "sort_order": 53,
+    "active_version": "v1",
+    "versions": {}
+  },
+  "i2v_ltx23_10eros_antiflicker_audio_clean_test.json": {
+    "name": "LTX2.3 10Eros 修正版",
+    "tags": [
+      "视频(LTX)",
+      "图生视频",
+      "测试",
+      "音频"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_10eros_antiflicker_audio_clean_test.json",
+    "thumbnail": "",
+    "sort_order": 50
+  },
+  "i2v_ltx23_10eros_director.json": {
+    "name": "LTX2.3 10Eros 导演版",
+    "tags": [
+      "视频(LTX)",
+      "图生视频",
+      "导演版",
+      "LTX2.3"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_10eros_director.json",
+    "thumbnail": "",
+    "sort_order": 54
+  },
+  "i2v_ltx23_director_official.json": {
+    "name": "LTX2.3 官方导演版",
+    "tags": [
+      "视频(LTX)",
+      "图生视频",
+      "导演版",
+      "LTX2.3"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_director_official.json",
+    "thumbnail": "",
+    "sort_order": 55
+  },
+  "i2v_ltx23_msr_test.json": {
+    "name": "LTX2.3 MSR V2 多主体参考",
+    "tags": [
+      "视频(LTX)",
+      "图生视频",
+      "LTX2.3",
+      "MSR",
+      "V2",
+      "多参考图"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_msr_test.json",
+    "thumbnail": "",
+    "sort_order": 60
+  },
+  "i2v_ltx23_pinkcherry_v18.json": {
+    "name": "LTX2.3 PinkCherry v1.8 INT8",
+    "tags": [
+      "视频(LTX)",
+      "图生视频",
+      "LTX2.3",
+      "PinkCherry",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_pinkcherry_v18.json",
+    "thumbnail": "",
+    "sort_order": 57
+  },
+  "i2v_ltx23_singularity_omnicine.json": {
+    "name": "LTX2.3 Singularity OmniCine",
+    "tags": [
+      "视频(LTX)",
+      "LTX2.3",
+      "Singularity",
+      "OmniCine"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_singularity_omnicine.json",
+    "thumbnail": "",
+    "sort_order": 56
+  },
+  "i2v_ltx23_sulphur.json": {
+    "name": "LTX2.3 Sulphur 全量版",
+    "tags": [
+      "视频(LTX)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_sulphur.json",
+    "thumbnail": "",
+    "sort_order": 52,
+    "active_version": "v1",
+    "versions": {}
+  },
+  "i2v_ltx23_sulphur_dist.json": {
+    "name": "i2v_ltx23_sulphur_dist",
+    "tags": [
+      "视频(LTX)"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "ez-comfy",
+    "source_path": "data/workflows/ez-comfy/i2v_ltx23_sulphur_dist.json",
+    "sort_order": 67
+  },
+  "i2v_ltx23_sulphur_fp8.json": {
+    "name": "LTX2.3 Sulphur 蒸馏版",
+    "tags": [
+      "视频(LTX)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/i2v_ltx23_sulphur_fp8.json",
+    "thumbnail": "",
+    "sort_order": 51,
+    "active_version": "v1",
+    "versions": {}
+  },
+  "i2v_minimax_h3_promptor_allinone_ref2va_int8.json": {
+    "name": "MMX-H3 4步 急速全能参考",
+    "tags": [
+      "视频(MMX-H3)",
+      "Minimax-H3",
+      "多参考",
+      "Promptor",
+      "原生音频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "1038lab/ComfyUI-MiniMax-H3-Promptor@f9607ed2d4bb40498dc9157382ef52d40973ed98 + Comfy-Org MiniMax-H3 Ref2VA INT8 ConvRot",
+    "source_path": "data/workflows/DGX Spark/i2v_minimax_h3_promptor_allinone_ref2va_int8.json",
+    "thumbnail": "",
+    "sort_order": 13,
+    "new_since": "2026-08-16 13:16:50"
+  },
+  "i2v_minimax_h3_turbo_4step_dual_clock_int8.json": {
+    "name": "MMX-H3 Turbo 4步 单图模式",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "shuaixn/ComfyUI-MiniMaxH3DualClockSampler@3de6076b2174626d6cf3fc19b09a2aef93e90082 + larryvrh/MiniMax-H3-Turbo-Lora + Comfy-Org/MiniMax-H3 full FL2VA INT8 ConvRot",
+    "source_path": "data/workflows/DGX Spark/i2v_minimax_h3_turbo_4step_dual_clock_int8.json",
+    "thumbnail": "",
+    "sort_order": -8
+  },
+  "i2v_minimax_h3_turbo_4step_ref2va_dual_clock_int8.json": {
+    "name": "MMX-H3 Turbo 4步",
+    "tags": [
+      "视频(MMX-H3)",
+      "原生音频",
+      "Minimax-H3"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "shuaixn/ComfyUI-MiniMaxH3DualClockSampler@3de6076b2174626d6cf3fc19b09a2aef93e90082 + larryvrh/MiniMax-H3-Turbo-Lora + Comfy-Org/MiniMax-H3 full Ref2VA INT8 ConvRot; upstream Ref2VA + Turbo is technically possible but not formally verified",
+    "source_path": "data/workflows/DGX Spark/i2v_minimax_h3_turbo_4step_ref2va_dual_clock_int8.json",
+    "thumbnail": "",
+    "sort_order": -9
+  },
+  "i2v_minimax_h3_turbo_8step_t8_dual_clock_int8.json": {
+    "name": "MMX-H3 8步极速图生视频（T8 双时钟）",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "图生视频",
+      "双时钟",
+      "8步",
+      "AddGuide",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "T8 双时钟8步主链；15秒以内单段生成，20/25/30/40/60秒使用上一段末尾39帧与约1.625秒同轨音频串联 MiniMaxH3AddGuide",
+    "source_path": "",
+    "thumbnail": "",
+    "sort_order": 15
+  },
+  "i2v_minimax_h3_uncen_int8_convrot.json": {
+    "name": "MMX-H3 无审查（INT8 ConvRot）",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "Uncen",
+      "原生音频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "ethanfel/Qwen3-VL-32B-Ultra-Heretic-H3-ComfyUI-INT8-ConvRot@7ebbe3dcf9bc1cc2c1d08c344bd4390a6c7d261c uncensored H3 conditioning encoder + Comfy-Org MiniMax-H3 official Ref2VA diffusion and VAE models",
+    "source_path": "data/workflows/DGX Spark/i2v_minimax_h3_uncen_int8_convrot.json",
+    "thumbnail": "",
+    "sort_order": -5
+  },
+  "i2v_minimax_h3_uncen_te_speed_int8_convrot.json": {
+    "name": "Mmx-H3 无审 SA + TE 加速版（INT8 ConvRot）",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "Uncen",
+      "原生音频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "SageAttention (--use-sage-attention) + ethanfel/Qwen3-VL-32B-Ultra-Heretic-H3-ComfyUI-INT8-ConvRot@7ebbe3dcf9bc1cc2c1d08c344bd4390a6c7d261c uncensored text encoder + Comfy-Org MiniMax-H3 official Ref2VA models + HELPMEEADICE/TE-Speed-MiniMaxH3-OSS@c1dacf47bc02cb9326f7b93c69280529b93d391b",
+    "source_path": "data/workflows/DGX Spark/i2v_minimax_h3_uncen_te_speed_int8_convrot.json",
+    "thumbnail": "",
+    "sort_order": -6
+  },
+  "i2v_scail2_vantage_gguf_q4_audio_mux.json": {
+    "name": "SCAIL2 统一版",
+    "tags": [
+      "视频（其他）"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Comfy-Org/SCAIL-2 + realrebelai/SCAIL-2_GGUF + LHQAQ-Li SCAIL2 NVFP4 V2",
+    "source_path": "data/workflows/DGX Spark/i2v_scail2_vantage_gguf_q4_audio_mux.json",
+    "sort_order": 74
+  },
+  "i2v_scail2_vantage_gguf_q4_quality_test.json": {
+    "name": "i2v_scail2_vantage_gguf_q4_quality_test",
+    "tags": [
+      "视频（其他）"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "sort_order": 78
+  },
+  "ideogram4_uncen_test.json": {
+    "name": "[测试] Ideogram4 uncen test",
+    "tags": [
+      "测试",
+      "文生图",
+      "Ideogram4",
+      "NVFP4",
+      "uncen"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Derived from the official Ideogram4 NVFP4 workflow after reviewing the T8star-Aix video concept; isolates the unconditional negative branch for A/B testing.",
+    "source_path": "data/workflows/DGX Spark/ideogram4_uncen_test.json",
+    "sort_order": 66
+  },
+  "longcat_avatar15_q4_smoke.json": {
+    "name": "LongCat 数字人1.5",
+    "tags": [
+      "视频（其他）",
+      "数字人",
+      "视频"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/longcat_avatar15_q4_smoke.json",
+    "thumbnail": "",
+    "sort_order": 58
+  },
+  "minimax_music3_local.json": {
+    "name": "MiniMax-Music3 ComfyUI 音乐生成",
+    "tags": [
+      "音乐",
+      "音频",
+      "ComfyUI",
+      "MiniMax-Music3"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Comfy-Org official MiniMax Music 3 ComfyUI workflow template",
+    "source_path": "data/workflows/DGX Spark/minimax_music3_local.json",
+    "sort_order": 79,
+    "new_since": "2026-08-22 22:03:13"
+  },
+  "mmx-h3-add-T8-fl2va-ref2va-ess-20step.json": {
+    "name": "MMX-H3-Add · T8 · FL2VA/Ref2VA · ESS 20步",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "ESS 20步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "FL2VA/Ref2VA 权重；T8 双时钟 20步，模型链实际接入 Sage Attention + Sol Attention + EasyCache。15秒以内单段生成，20秒以上按15秒上限串联 AddGuide；最终按原生24fps输出并执行 T8 固定相位异常帧修正。",
+    "sort_order": -25,
+    "new_since": "2026-08-30 00:00:00"
+  },
+  "mmx-h3-add-T8-fl2va-ref2va-lora-4step.json": {
+    "name": "MMX-H3-Add · T8 · FL2VA/Ref2VA · LoRA 4步（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "LoRA 4步",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "FL2VA/Ref2VA 权重；T8 双时钟 4步 + LoRA 4步，不叠加 ESS。15秒以内单段生成，20秒以上按15秒上限串联 AddGuide；最终按原生24fps输出并执行 T8 固定相位异常帧修正。",
+    "sort_order": -24,
+    "new_since": "2026-08-30 00:00:00"
+  },
+  "mmx-h3-add-T8-fl2va-ref2va-lora-8step.json": {
+    "name": "MMX-H3-Add · T8 · FL2VA/Ref2VA · LoRA 8步（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "LoRA 8步",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "T8 双时钟 8步 + AddGuide 独立分支；含 RIFE 锚帧修正，必须与 EZ 节点分支单独实测。",
+    "sort_order": -17,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-T8-hybrid-ess-20step.json": {
+    "name": "MMX-H3-Add · T8 · Hybrid · ESS 20步",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "Hybrid",
+      "ESS 20步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Hybrid 权重；T8 双时钟 20步，模型链实际接入 Sage Attention + Sol Attention + EasyCache。15秒以内单段生成，20秒以上按15秒上限串联 AddGuide；最终按原生24fps输出并执行 T8 固定相位异常帧修正。",
+    "sort_order": -28,
+    "new_since": "2026-08-30 00:00:00"
+  },
+  "mmx-h3-add-T8-hybrid-lora-4step.json": {
+    "name": "MMX-H3-Add · T8 · Hybrid · LoRA 4步（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "Hybrid",
+      "LoRA 4步",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Hybrid 权重；T8 双时钟 4步 + LoRA 4步，不叠加 ESS。15秒以内单段生成，20秒以上按15秒上限串联 AddGuide；最终按原生24fps输出并执行 T8 固定相位异常帧修正。",
+    "sort_order": -26,
+    "new_since": "2026-08-30 00:00:00"
+  },
+  "mmx-h3-add-T8-hybrid-lora-8step.json": {
+    "name": "MMX-H3-Add · T8 · Hybrid · LoRA 8步（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "T8",
+      "AddGuide",
+      "Hybrid",
+      "LoRA 8步",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Hybrid 权重；T8 双时钟 8步 + LoRA 8步，不叠加 ESS。15秒以内单段生成，20秒以上按15秒上限串联 AddGuide；最终按原生24fps输出并执行 T8 固定相位异常帧修正。",
+    "sort_order": -27,
+    "new_since": "2026-08-30 00:00:00"
+  },
+  "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json": {
+    "name": "MMX-H3 全能原版 · ESS 20步 · 最长60秒",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "ESS",
+      "20步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "分离 FL2VA/Ref2VA 权重；原始20步 + Sage Attention + Sol Attention + EasyCache。",
+    "sort_order": -18,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-fl2va-ref2va-lora-4step.json": {
+    "name": "MMX-H3-Add · EZ · FL2VA/Ref2VA · LoRA 4步",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "LoRA 4步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "完整 FL2VA INT8 基座 + 官方4步 LoRA；不叠加 ESS。",
+    "sort_order": -19,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-fl2va-ref2va-lora-8step.json": {
+    "name": "MMX-H3-Add · EZ · FL2VA/Ref2VA · LoRA 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "FL2VA/Ref2VA",
+      "LoRA 8步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "完整 FL2VA INT8 基座 + 官方8步 LoRA；不叠加 ESS。",
+    "sort_order": -20,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-hybrid-ess-20step.json": {
+    "name": "MMX-H3-Add · EZ · Hybrid · ESS 20步",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "Hybrid",
+      "ESS",
+      "20步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Hybrid b25-49 INT8 单文件权重；原始20步 + Sage Attention + Sol Attention + EasyCache。",
+    "sort_order": -21,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-hybrid-lora-4step.json": {
+    "name": "MMX-H3 全能快速 · Hybrid 4步 · 最长60秒",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "Hybrid",
+      "LoRA 4步"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Hybrid b25-49 INT8 + 官方4步 FL2VA LoRA 的结构兼容实验；不叠加 ESS。",
+    "sort_order": -22,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-hybrid-lora-8step.json": {
+    "name": "MMX-H3-Add · EZ · Hybrid · LoRA 8步（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "EZ",
+      "AddGuide",
+      "Hybrid",
+      "LoRA 8步",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Hybrid b25-49 INT8 + 官方8步 FL2VA LoRA 的结构兼容实验；不叠加 ESS。",
+    "sort_order": -23,
+    "new_since": "2026-08-30 03:11:04"
+  },
+  "mmx-h3-add-ez-uncen-kijai-ex1-vsa-turbo-realism-8step.json": {
+    "name": "MMX-H3-Add · EZ Uncen · Kijai Ex1 VSA Turbo+Realism 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "AddGuide",
+      "EZ",
+      "Uncen NVFP4",
+      "Kijai Ex1",
+      "FastH3 VSA",
+      "8步 Turbo LoRA",
+      "Realism LoRA",
+      "长视频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Ex1 长视频分支：VSA INT8 + Turbo 8步 LoRA + Realism LoRA + Heretic Uncen encoder；后续段使用39帧及约1.625秒同轨音频 AddGuide。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-add-ez-uncen-kijai-ex1-vsa-turbo-realism-8step.json",
+    "sort_order": -40,
+    "new_since": "2026-08-31 00:00:00"
+  },
+  "mmx-h3-add-ez-uncen-kijai-ex2-ref2va-fp8-turbo-realism-8step.json": {
+    "name": "MMX-H3-Add · EZ Uncen · Kijai Ex2 Ref2VA FP8 Turbo+Realism 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "AddGuide",
+      "EZ",
+      "Uncen NVFP4",
+      "Kijai Ex2",
+      "Ref2VA FP8",
+      "8步 Turbo LoRA",
+      "Realism LoRA",
+      "长视频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Ex2 长视频分支：Ref2VA Pruned FP8 + Turbo 8步 LoRA + Realism LoRA + Heretic Uncen encoder，无VSA、无Sol。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-add-ez-uncen-kijai-ex2-ref2va-fp8-turbo-realism-8step.json",
+    "sort_order": -39,
+    "new_since": "2026-08-31 00:00:00"
+  },
+  "mmx-h3-add-ez-uncen-kijai-ex3-vsa-realism-8step.json": {
+    "name": "MMX-H3-Add · EZ Uncen · Kijai Ex3 VSA Realism 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "AddGuide",
+      "EZ",
+      "Uncen NVFP4",
+      "Kijai Ex3",
+      "FastH3 VSA",
+      "Realism LoRA",
+      "8步",
+      "长视频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Ex3 长视频分支：VSA INT8 + Realism LoRA + Heretic Uncen encoder，无Turbo、无Sol。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-add-ez-uncen-kijai-ex3-vsa-realism-8step.json",
+    "sort_order": -38,
+    "new_since": "2026-08-31 00:00:00"
+  },
+  "mmx-h3-fasth3-preview-v1.json": {
+    "name": "MMX-H3 FastH3 Preview v1 · 官方 BF16（高风险实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "视频",
+      "MiniMax H3",
+      "FastH3 v1",
+      "FastVideo",
+      "T2VA",
+      "实验",
+      "DGX Spark OOM"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "hao-ai-lab/FastVideo 官方 BF16 完整权重。2026-08-30 在 DGX Spark 单机 EZ 标准链路加载时触发主机级统一内存耗尽/失联，未生成结果；保留供未来量化或更大内存设备复测，当前禁止提交。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-preview-v1.json",
+    "sort_order": -11,
+    "new_since": "2026-08-29 00:00:00"
+  },
+  "mmx-h3-fasth3-v2-8step.json": {
+    "name": "MMX-H3 快速文生视频 · FastH3 V2 8步",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "sort_order": -44,
+    "new_since": "2026-10-12 15:26:32",
+    "is_new": true
+  },
+  "mmx-h3-fasth3-v2-i2v-8step.json": {
+    "name": "MMX-H3 快速首帧图生视频 · FastH3 V2 8步",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "sort_order": -45,
+    "new_since": "2026-10-12 15:26:31",
+    "is_new": true
+  },
+  "mmx-h3-fasth3-vsa-ez-learned-twopass-ref2va-test.json": {
+    "name": "MMX-H3 对白细节增强 · 两阶段1.5x",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "文戏",
+      "EZ H3 Director",
+      "Ref2VA",
+      "Learned Latent Upscale",
+      "Two-Pass 4+4",
+      "联合音频4+4",
+      "Sol默认关闭"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "基于 WorkFisher MiniMax 文戏 API 图做隔离适配：保留 learned latent 低/高分辨率二次采样主链，硬编码提示词替换为 EZ H3 Director 与最终采样提示词记录；EZ 确定性保留 <d> 对白，第二阶段继续完成剩余音频轨迹，Scheduled Sol 默认关闭。5秒联合视听样片已通过自动检查与用户完整播放验收：对白、音频听感和画面均正常；保持 shared=false，仅管理员可见。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-ez-learned-twopass-ref2va-test.json",
+    "sort_order": -38,
+    "new_since": "2026-10-12 15:26:34",
+    "is_new": true
+  },
+  "mmx-h3-fasth3-vsa-kijai-ex1-turbo-realism-8step-test.json": {
+    "name": "MMX-H3 FastH3 VSA · Kijai Ex1 Turbo+Realism 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "FastH3 VSA",
+      "Kijai Sample",
+      "Ref2VA",
+      "8步 Turbo LoRA",
+      "Realism LoRA",
+      "8步",
+      "无Sol",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "复现 pjecuacion/comfyui_workflows 的 Kijai FastH3 VSA Example 1 核心组合：VSA INT8 + LightX2V 8步 Turbo LoRA + Realism LoRA，res_multistep/simple 8步 Ref2VA。作者私有 story-studio 素材未公开，改用统一本地人物与声音参考。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-kijai-ex1-turbo-realism-8step-test.json",
+    "sort_order": -33,
+    "new_since": "2026-08-30 20:10:00"
+  },
+  "mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-8step-test.json": {
+    "name": "MMX-H3 FastH3 VSA · Kijai Ex2 FP8+Turbo+Realism 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "Kijai Sample",
+      "Ref2VA FP8",
+      "8步 Turbo LoRA",
+      "Realism LoRA",
+      "8步",
+      "无Sol",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "复现 pjecuacion/comfyui_workflows 的 Kijai FastH3 VSA Example 2 核心组合：Comfy MiniMax-H3 Ref2VA FP8 + LightX2V 8步 Turbo LoRA + Realism LoRA，res_multistep/simple 8步 Ref2VA。作者私有 story-studio 素材未公开，改用统一本地人物与声音参考。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-8step-test.json",
+    "sort_order": -34,
+    "new_since": "2026-08-30 20:10:00"
+  },
+  "mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-ez-8step-test.json": {
+    "name": "MMX-H3 Kijai Ex2 · Ref2VA FP8 + Turbo + Realism · EZ 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "Kijai Sample",
+      "EZ",
+      "官方H3编码器",
+      "Ref2VA FP8",
+      "8步 Turbo LoRA",
+      "Realism LoRA",
+      "远景细节测试",
+      "无VSA",
+      "无Sol",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "待测未启用：针对 Ex3 远景颗粒的 Kijai Ex2 Ref2VA FP8 + LightX2V Turbo 8步 + Realism 0.75 + EZ Director + 官方 MiniMax-H3 NVFP4 encoder。首次隔离探针在 DGX 重启后因 qwen38 尚在加载返回 Director HTTP 503，尚未完成标准 EZ 成片验收。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-kijai-ex2-fp8-turbo-realism-ez-8step-test.json",
+    "sort_order": -37,
+    "new_since": "2026-08-30 23:35:00"
+  },
+  "mmx-h3-fasth3-vsa-kijai-ex3-realism-ez-8step-test.json": {
+    "name": "MMX-H3 FastH3 VSA · Kijai Ex3 Realism · EZ 8步",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "FastH3 VSA",
+      "Kijai Sample",
+      "EZ",
+      "Ref2VA",
+      "Realism LoRA",
+      "8步",
+      "无Sol",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "Kijai FastH3 VSA Example 3 的 EZ A/B 分支：VSA INT8 + Realism LoRA 0.75，LoRA 保持模型侧加载但不把 r34l1sm 写入提示词；用户创作要求先由 EZ H3 Director 结合人物图和声音参考优化，再进入 res_multistep/simple 8步 Ref2VA 采样。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-kijai-ex3-realism-ez-8step-test.json",
+    "sort_order": -35,
+    "new_since": "2026-08-30 21:30:00"
+  },
+  "mmx-h3-fasth3-vsa-sol-ez-4step.json": {
+    "name": "mmx-h3-fasth3-vsa-sol-ez-4step",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "sort_order": -29,
+    "new_since": "2026-08-30 11:28:27"
+  },
+  "mmx-h3-fasth3-vsa-sol-t8-4step-exp.json": {
+    "name": "mmx-h3-fasth3-vsa-sol-t8-4step-exp",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "sort_order": -30,
+    "new_since": "2026-08-30 11:28:27"
+  },
+  "mmx-h3-fasth3-vsa-soloff-ez-4step-test.json": {
+    "name": "MMX-H3 FastH3 VSA · Sol Off · EZ 4步对照",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "FastH3 VSA",
+      "Dense Attention",
+      "Sol Off",
+      "EZ节点",
+      "INT8",
+      "4步",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "FastH3 VSA DataFree INT8 对照实验；保持 EZ 版本的权重、Euler/simple 采样合同、分辨率、时长和 seed 不变，只移除 Scheduled Sol Attention，使用密集 attention。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-soloff-ez-4step-test.json",
+    "sort_order": -31,
+    "new_since": "2026-08-30 19:30:00"
+  },
+  "mmx-h3-te-reverse-te-speed-ref2va-int8.json": {
+    "name": "MMX-H3 EZ Qwen3.6 API 反推 + TE-Speed Ref2VA（实验）",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "Qwen3.6 API",
+      "TE 反推",
+      "TE-Speed",
+      "Ref2VA",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "sort_order": -41,
+    "new_since": "2026-09-03 02:11:06"
+  },
+  "mmx_h3_add_guide_continuation_native20_baseline.json": {
+    "name": "MMX-H3 20步原生延长基线（隐藏）",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "EZ H3 Director",
+      "AddGuide",
+      "原生20步",
+      "对照基线",
+      "无放大"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "不接LoRA、SageAttention、Sol-Attn或EasyCache的原生20步AddGuide对照工作流，仅用于验证三重加速的速度与质量影响",
+    "source_path": "data/workflows/DGX Spark/mmx_h3_add_guide_continuation_native20_baseline.json",
+    "thumbnail": "",
+    "sort_order": 15,
+    "new_since": "2026-08-28 10:30:00"
+  },
+  "mmx_h3_fl2va_lightx2v_8step_official_addguide_test.json": {
+    "name": "mmx_h3_fl2va_lightx2v_8step_official_addguide_test",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "sort_order": -12,
+    "new_since": "2026-08-28 08:23:53"
+  },
+  "mmx_h3_fl2va_lightx2v_8step_official_baseline.json": {
+    "name": "mmx_h3_fl2va_lightx2v_8step_official_baseline",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "sort_order": -13,
+    "new_since": "2026-08-28 08:23:53"
+  },
+  "mmx_h3_fl2va_native20_official_addguide_test.json": {
+    "name": "mmx_h3_fl2va_native20_official_addguide_test",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "sort_order": -14,
+    "new_since": "2026-08-28 10:19:45"
+  },
+  "mmx_h3_fl2va_native20_official_baseline.json": {
+    "name": "mmx_h3_fl2va_native20_official_baseline",
+    "tags": [
+      "视频(MMX-H3)"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "sort_order": -15,
+    "new_since": "2026-08-28 10:19:45"
+  },
+  "mmx_h3_ltx25_upscale.json": {
+    "name": "LTX2.5 2x 视频放大",
+    "tags": [
+      "视频(LTX)"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/mmx_h3_ltx25_upscale.json",
+    "thumbnail": "",
+    "sort_order": 0,
+    "new_since": "2026-08-25 02:09:12"
+  },
+  "mmx_h3_triple_accel_ez_h3_director_ref2va.json": {
+    "name": "MMX-H3 EZ 全能版 · LBH 3D Latent 放大",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "多参考",
+      "EZ H3 Director",
+      "LBH 3D Latent Upscale",
+      "1.5x / 2x / 2.5x",
+      "Two-stage Sampling",
+      "原生音频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "MMX-H3 Ref2VA + ComfyUI-EZ-H3-PromptDirector + LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler@52a48afa6146b77aab738c26ec37b14998b6330f + LBH-123-AI/minimax_h3_latent_upscaler_3d@13ccf95d85d120bdbc92c05b1247a6e147bf54bf；按样本的 AV 分离、3D learned video-latent 放大、AV 重组和第二阶段采样结构接入，并改用同一 20-step simple sigma 序列的 12/8 连续切分，避免样本中手写三步 sigma 与额外重加噪",
+    "source_path": "data/workflows/DGX Spark/mmx_h3_triple_accel_ez_h3_director_ref2va.json",
+    "thumbnail": "",
+    "sort_order": 12,
+    "new_since": "2026-08-18 16:13:35"
+  },
+  "mmx_h3_triple_accel_tir2v.json": {
+    "name": "MMX-H3 三重加速版",
+    "tags": [
+      "视频(MMX-H3)",
+      "MiniMax H3",
+      "原生音频"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": false,
+    "source": "amao2001/ganloss-latent-space latest fast API T2V + I2V + R2V workflows; KJNodes SageAttention + SolAttn_triton + native EasyCache",
+    "source_path": "data/workflows/DGX Spark/mmx_h3_triple_accel_tir2v.json",
+    "thumbnail": "",
+    "sort_order": -10
+  },
+  "t2i-z-image-engineer-v6-nvfp4.json": {
+    "name": "Z-Image Engineer V6 NVFP4",
+    "tags": [
+      "文生图",
+      "Z-Image",
+      "Engineer V6",
+      "NVFP4",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i-z-image-engineer-v6-nvfp4.json",
+    "thumbnail": "",
+    "sort_order": 43
+  },
+  "t2i-z-image-seedvr4k.json": {
+    "name": "Z-Image + SeedVR2 放大",
+    "tags": [
+      "文生图",
+      "2K"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/t2i-z-image-seedvr4k.json",
+    "thumbnail": "",
+    "sort_order": 45
+  },
+  "t2i-z-image.json": {
+    "name": "Z-Image 快速出图",
+    "tags": [
+      "文生图",
+      "2K"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/t2i-z-image.json",
+    "thumbnail": "",
+    "sort_order": 38
+  },
+  "t2i_Qwen_Image_2512_4steps.json": {
+    "name": "千问(2512) 4步出图",
+    "tags": [
+      "文生图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/t2i_Qwen_Image_2512_4steps.json",
+    "thumbnail": "",
+    "sort_order": 40
+  },
+  "t2i_bernini_fp8.json": {
+    "name": "[测试] Bernini-R Q4_K_M GGUF 混合生成",
+    "tags": [
+      "测试",
+      "文生图",
+      "图生图",
+      "文生视频",
+      "视频编辑",
+      "参考图生视频",
+      "参考视频编辑",
+      "Bernini",
+      "Bernini-R",
+      "GGUF",
+      "Q4_K_M"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_bernini_fp8.json",
+    "sort_order": 65
+  },
+  "t2i_boogu_image_base_nvfp4.json": {
+    "name": "[测试] Boogu-Image Base NVFP4 文生图",
+    "tags": [
+      "文生图",
+      "Boogu",
+      "NVFP4"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Comfy-Org Boogu-Image repackaged model files",
+    "source_path": "data/workflows/DGX Spark/t2i_boogu_image_base_nvfp4.json",
+    "sort_order": 68
+  },
+  "t2i_boogu_image_turbo_nvfp4.json": {
+    "name": "Boogu-Image Turbo 快速",
+    "tags": [
+      "文生图",
+      "Boogu"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Comfy-Org Boogu-Image repackaged model files; parameters cross-checked against boogu-project/ComfyUI-Boogu",
+    "source_path": "data/workflows/DGX Spark/t2i_boogu_image_turbo_nvfp4.json",
+    "sort_order": 71
+  },
+  "t2i_ernie_image.json": {
+    "name": "[测试] ERNIE-Image 文生图",
+    "tags": [
+      "文生图",
+      "ERNIE"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_ernie_image.json",
+    "sort_order": 62
+  },
+  "t2i_ernie_image_turbo.json": {
+    "name": "写实风 ERNIE-Image Turbo 文生图",
+    "tags": [
+      "文生图",
+      "ERNIE",
+      "Turbo"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_ernie_image_turbo.json",
+    "thumbnail": "",
+    "sort_order": 39
+  },
+  "t2i_flux2_dev_q5km.json": {
+    "name": "Flux2 Dev Q5_K_M 文生图",
+    "tags": [
+      "文生图",
+      "Flux2",
+      "Q5_K_M"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_flux2_dev_q5km.json",
+    "thumbnail": "",
+    "sort_order": 46
+  },
+  "t2i_flux2_dev_q6k.json": {
+    "name": "Flux2 Dev Q6_K 文生图",
+    "tags": [
+      "文生图",
+      "Flux2",
+      "Q6_K"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_flux2_dev_q6k.json",
+    "thumbnail": "",
+    "sort_order": 47
+  },
+  "t2i_flux2_dev_turbo_q4km.json": {
+    "name": "[实验] Flux2 Dev Turbo Q4 高质量",
+    "tags": [
+      "文生图",
+      "Flux2"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_flux2_dev_turbo_q4km.json",
+    "thumbnail": "",
+    "sort_order": 44
+  },
+  "t2i_flux2_klein.json": {
+    "name": "Flux2 Klein 9B 快速版",
+    "tags": [
+      "文生图",
+      "Flux2"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2i_flux2_klein.json",
+    "thumbnail": "",
+    "sort_order": 41
+  },
+  "t2i_ideogram4_official_nvfp4.json": {
+    "name": "Ideogram4 （Json提示词专用）",
+    "tags": [
+      "文生图",
+      "Ideogram4",
+      "官方模板"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Comfy-Org official workflow template, flattened API graph; NVFP4 official weights",
+    "source_path": "data/workflows/DGX Spark/t2i_ideogram4_official_nvfp4.json",
+    "sort_order": 64
+  },
+  "t2i_krea2_base_fp8_scaled.json": {
+    "name": "[测试] Krea 2 Base FP8 Scaled 文生图",
+    "tags": [
+      "文生图",
+      "Krea2",
+      "FP8 Scaled",
+      "Base"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Comfy-Org/Krea-2 official ComfyUI model files; Raw/Base MXFP8 absent so scaled FP8 is used; Euler sampler follows official flow ODE",
+    "source_path": "data/workflows/DGX Spark/t2i_krea2_base_fp8_scaled.json",
+    "thumbnail": "",
+    "sort_order": 72
+  },
+  "t2i_krea2_turbo_detail_enhancer_lora_test.json": {
+    "name": "[测试] Krea 2 Turbo Detail Enhancer LoRA 文生图",
+    "tags": [
+      "文生图",
+      "Krea2",
+      "LoRA",
+      "测试"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Comfy-Org/Krea-2 Turbo MXFP8 plus reverentelusarca/krea2-detail-enhancer-edit-lora model-only LoRA for T2I A/B testing",
+    "source_path": "data/workflows/DGX Spark/t2i_krea2_turbo_detail_enhancer_lora_test.json",
+    "thumbnail": "",
+    "sort_order": 75
+  },
+  "t2i_krea2_turbo_mxfp8.json": {
+    "name": "[测试] Krea 2 Turbo MXFP8 文生图",
+    "tags": [
+      "文生图",
+      "Krea2",
+      "MXFP8",
+      "Turbo"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Comfy-Org/Krea-2 official ComfyUI model files; ComfyUI KSampler uses cfg=1 for official cfg-disabled cond-only behavior",
+    "source_path": "data/workflows/DGX Spark/t2i_krea2_turbo_mxfp8.json",
+    "thumbnail": "",
+    "sort_order": 73
+  },
+  "t2i_qwen_image_21_bf16.json": {
+    "name": "Qwen-Image 2.1 官方 BF16 文生图",
+    "tags": [
+      "文生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "官方",
+      "BF16"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Comfy-Org/Qwen-Image-2.1 official BF16 diffusion + Qwen3-VL 8B BF16 + official ComfyUI workflow contract",
+    "source_path": "data/workflows/DGX Spark/t2i_qwen_image_21_bf16.json",
+    "sort_order": -45,
+    "new_since": "2026-09-21 00:00:00"
+  },
+  "t2i_qwen_image_21_gguf.json": {
+    "name": "Qwen-Image 2.1 Uncensored Q8 文生图",
+    "tags": [
+      "文生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "GGUF",
+      "Uncensored",
+      "Q8"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "abenzerps/Qwen-Image-2.1-Uncensored-GGUF@3100d25 qwen-image-2.1-UC-Q8_0.gguf + Qwen3-VL BF16; official Qwen-Image 2.1 workflow contract",
+    "source_path": "data/workflows/DGX Spark/t2i_qwen_image_21_gguf.json",
+    "sort_order": -43,
+    "new_since": "2026-09-21 00:00:00"
+  },
+  "t2i_qwen_image_21_pdd_bf16.json": {
+    "name": "Qwen-Image 2.1 PDD 4步文生图（实验·非商用研究）",
+    "tags": [
+      "文生图",
+      "Qwen-Image 2.1",
+      "PDD",
+      "4步",
+      "BF16",
+      "非商用",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Alibaba PAI Fun-Acc PDD@f754523 + T8 metadata@98035ba; sampler@11bb4ba; Qwen Research License, non-commercial research/evaluation only",
+    "source_path": "data/workflows/DGX Spark/t2i_qwen_image_21_pdd_bf16.json",
+    "sort_order": -53,
+    "new_since": "2026-10-01 00:00:00"
+  },
+  "t2i_qwen_image_21_viggle_turbo_bf16.json": {
+    "name": "Qwen-Image 2.1 Viggle Turbo 6步文生图（非商用）",
+    "tags": [
+      "文生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "Viggle Turbo",
+      "6步",
+      "BF16",
+      "非商用"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "Viggle/Qwen-Image-2.1-viggle-turbo@bb26a0f v0.2.1 rank-256 unmerged LoRA + Comfy-Org Qwen-Image 2.1 BF16; Qwen Research License, non-commercial only",
+    "source_path": "data/workflows/DGX Spark/t2i_qwen_image_21_viggle_turbo_bf16.json",
+    "sort_order": -47,
+    "new_since": "2026-09-24 00:00:00"
+  },
+  "t2i_qwen_image_21_viggle_turbo_text8_bf16.json": {
+    "name": "Qwen-Image 2.1 Viggle Turbo 8步文字文生图（非商用）",
+    "tags": [
+      "文生图",
+      "Qwen",
+      "Qwen-Image 2.1",
+      "Viggle Turbo",
+      "8步",
+      "文字",
+      "非商用"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "Viggle/Qwen-Image-2.1-viggle-turbo@bb26a0f v0.2.1 rank-256 unmerged LoRA + Comfy-Org Qwen-Image 2.1 BF16; Qwen Research License, non-commercial only; upstream dense-text 8-step raw sigma recipe; existing weights and nodes",
+    "source_path": "data/workflows/DGX Spark/t2i_qwen_image_21_viggle_turbo_text8_bf16.json",
+    "sort_order": -50,
+    "new_since": "2026-09-30 00:00:00"
+  },
+  "t2i_z_image_AIO_8step.json": {
+    "name": "Z-Image AIO",
+    "tags": [
+      "文生图"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "ez-comfy",
+    "source_path": "data/workflows/ez-comfy/t2i_z_image_AIO_8step.json",
+    "thumbnail": "",
+    "sort_order": 30
+  },
+  "t2v_ltx25_distilled_nvfp4.json": {
+    "name": "LTX2.5 多模式 NVFP4",
+    "tags": [
+      "视频(LTX)",
+      "文生视频",
+      "图生视频",
+      "首尾帧",
+      "多关键帧",
+      "原生音频",
+      "LTX2.5",
+      "NVFP4"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/t2v_ltx25_distilled_nvfp4.json",
+    "thumbnail": "",
+    "sort_order": 20
+  },
+  "tts_fireredtts3_int8.json": {
+    "name": "FireRedTTS3 INT8",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "FireRedTTS3",
+      "INT8"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "FireRedTTS3 unified modes validated",
+    "source_path": "data/workflows/DGX Spark/tts_fireredtts3_int8.json",
+    "sort_order": -41
+  },
+  "tts_fireredtts3_int8_acoustic_edit.json": {
+    "name": "FireRedTTS3 INT8 · 声学编辑（实验）",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "FireRedTTS3",
+      "INT8",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "FireRedTTS3 INT8 DGX validated",
+    "source_path": "data/workflows/DGX Spark/tts_fireredtts3_int8_acoustic_edit.json",
+    "sort_order": -37
+  },
+  "tts_fireredtts3_int8_clone.json": {
+    "name": "FireRedTTS3 INT8 · 声音克隆",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "FireRedTTS3",
+      "INT8"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "FireRedTTS3 INT8 DGX validated",
+    "source_path": "data/workflows/DGX Spark/tts_fireredtts3_int8_clone.json",
+    "sort_order": -40
+  },
+  "tts_fireredtts3_int8_design.json": {
+    "name": "FireRedTTS3 INT8 · 音色设计",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "FireRedTTS3",
+      "INT8"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "FireRedTTS3 INT8 DGX validated",
+    "source_path": "data/workflows/DGX Spark/tts_fireredtts3_int8_design.json",
+    "sort_order": -39
+  },
+  "tts_fireredtts3_int8_semantic_edit.json": {
+    "name": "FireRedTTS3 INT8 · 语音改词（实验）",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "FireRedTTS3",
+      "INT8",
+      "实验"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": false,
+    "source": "FireRedTTS3 INT8 DGX validated",
+    "source_path": "data/workflows/DGX Spark/tts_fireredtts3_int8_semantic_edit.json",
+    "sort_order": -38
+  },
+  "tts_higgs_audio_v3.json": {
+    "name": "Higgs Audio v3 TTS",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "TTS",
+      "Higgs Audio"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "EZ Audio Bridge + dedicated local TTS services",
+    "source_path": "data/workflows/DGX Spark/tts_higgs_audio_v3.json",
+    "thumbnail": "",
+    "sort_order": 82
+  },
+  "tts_indextts2.json": {
+    "name": "IndexTTS 2.5",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "TTS",
+      "IndexTTS 2.5"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "EZ Audio Bridge + dedicated local TTS services",
+    "source_path": "data/workflows/DGX Spark/tts_indextts2.json",
+    "thumbnail": "",
+    "sort_order": 81
+  },
+  "tts_qwen_tts.json": {
+    "name": "千问3-TTS",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "TTS",
+      "Qwen"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "EZ Audio Bridge + dedicated local TTS services",
+    "source_path": "data/workflows/DGX Spark/tts_qwen_tts.json",
+    "thumbnail": "",
+    "sort_order": 76
+  },
+  "tts_voxcpm2.json": {
+    "name": "VoxCPM2 TTS",
+    "tags": [
+      "语音TTS",
+      "音频",
+      "TTS",
+      "VoxCPM2"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "EZ Audio Bridge + dedicated local TTS services",
+    "source_path": "data/workflows/DGX Spark/tts_voxcpm2.json",
+    "thumbnail": "",
+    "sort_order": 80
+  },
+  "upscale_4x_ultrasharp_v2.json": {
+    "name": "[快速] 4x-UltraSharp V2 放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4x",
+      "UltraSharp",
+      "DAT2",
+      "快速"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/upscale_4x_ultrasharp_v2.json",
+    "thumbnail": "",
+    "sort_order": 1,
+    "new_since": "2026-08-21 00:42:29"
+  },
+  "upscale_foolhardy_remacri.json": {
+    "name": "[纹理] Foolhardy Remacri 放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4x",
+      "ESRGAN",
+      "纹理"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/upscale_foolhardy_remacri.json",
+    "thumbnail": "",
+    "sort_order": 4,
+    "new_since": "2026-08-21 00:42:29"
+  },
+  "upscale_nomos8k_hat_l.json": {
+    "name": "[写实] Nomos8k HAT-L 放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4x",
+      "HAT",
+      "写实"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/upscale_nomos8k_hat_l.json",
+    "thumbnail": "",
+    "sort_order": 3,
+    "new_since": "2026-08-21 00:42:29"
+  },
+  "upscale_real_esrgan_x4plus.json": {
+    "name": "[经典] RealESRGAN x4plus 放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4x",
+      "RealESRGAN",
+      "经典"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/upscale_real_esrgan_x4plus.json",
+    "thumbnail": "",
+    "sort_order": 2,
+    "new_since": "2026-08-21 00:42:29"
+  },
+  "upscale_seedvr2_7b_fp8.json": {
+    "name": "[4K 慢速] SeedVR2 7B FP8 放大",
+    "tags": [
+      "放大",
+      "图片",
+      "4k",
+      "SeedVR2",
+      "FP8",
+      "扩散",
+      "高质"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/DGX Spark/upscale_seedvr2_7b_fp8.json",
+    "thumbnail": "",
+    "sort_order": 5,
+    "new_since": "2026-08-21 00:42:29"
+  },
+  "video_sfx_mmaudio.json": {
+    "name": "MMAudio 视频音效合成",
+    "tags": [
+      "视频（其他）",
+      "视频",
+      "音效"
+    ],
+    "owner_id": "",
+    "shared": false,
+    "enabled": true,
+    "source": "DGX Spark",
+    "source_path": "data/workflows/video_sfx_mmaudio.json",
+    "sort_order": 63
+  }
+}

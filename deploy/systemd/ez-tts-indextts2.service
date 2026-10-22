@@ -1,0 +1,13 @@
+[Unit]
+Description=EZ IndexTTS 2.5 HTTP service (port 18213)
+After=default.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+ExecStartPre=/usr/bin/docker start ez-tts-indextts2
+ExecStartPre=-/usr/bin/docker exec ez-tts-indextts2 bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"
+ExecStart=/usr/bin/docker exec -e EZ_TTS_PORT=18213 -e EZ_TTS_ENABLED_ENGINES=indextts2 -e EZ_TTS_VERSION=2.5 -e EZ_INDEXTTS_VERSION=2.5 -e EZ_INDEXTTS2_DIR=/workspace/tts/index-tts-2.5/checkpoints -e PYTHONPATH=/workspace/tts/index-tts-2.5 -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 ez-tts-indextts2 bash -lc "cd /workspace/tts/index-tts-2.5 && exec python /workspace/services/ez_tts_service.py >> /workspace/tts/ez_tts_indextts2.log 2>&1"
+ExecStop=-/usr/bin/docker exec ez-tts-indextts2 bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"

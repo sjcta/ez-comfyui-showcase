@@ -1,0 +1,184 @@
+.result-card,
+.format-card,
+.stats-card,
+.settings-group,
+.profile-menu,
+.history-item,
+.provider-card,
+.workflow-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(18, 31, 46, 0.82), rgba(7, 18, 29, 0.76));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.result-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 19px 18px 6px;
+}
+
+.result-card-head h3 {
+  font-size: 18px;
+}
+
+.result-card-head span {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  color: var(--muted);
+  padding: 6px 10px;
+  font-weight: 700;
+}
+
+.result-card textarea {
+  width: calc(100% - 36px);
+  margin: 0 18px;
+  min-height: 132px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  line-height: 1.8;
+}
+
+.result-page-card textarea {
+  min-height: 260px;
+  color: rgba(246, 251, 255, 0.86);
+}
+
+.result-page-card pre {
+  width: calc(100% - 36px);
+  min-height: 260px;
+  max-height: 430px;
+  overflow: auto;
+  margin: 0 18px;
+  padding: 0 0 10px;
+  color: rgba(246, 251, 255, 0.82);
+  background: transparent;
+  border: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 12px;
+}
+
+.result-card.is-pending {
+  border-color: rgba(24, 217, 239, 0.42);
+}
+
+.result-card.is-pending textarea {
+  color: var(--text);
+}
+
+.result-card.is-error {
+  border-color: rgba(255, 103, 74, 0.46);
+}
+
+.result-card.is-error .result-card-head span {
+  color: #ffb39f;
+}
+
+.result-tools {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid var(--line);
+  padding: 12px 10px;
+}
+
+.result-tools button,
+.more-button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.result-tools button:disabled,
+.more-button:disabled {
+  color: var(--muted);
+  opacity: 0.46;
+}
+
+.result-enhance-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 10px 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.result-enhance-row button {
+  min-height: 38px;
+  border: 1px solid rgba(24, 217, 239, 0.38);
+  border-radius: 9px;
+  background: rgba(12, 30, 46, 0.76);
+  color: var(--text);
+  font-weight: 850;
+}
+
+.result-enhance-row button[data-enhance-depth="expert"] {
+  border-color: rgba(169, 92, 255, 0.55);
+  background: linear-gradient(180deg, rgba(93, 36, 154, 0.35), rgba(13, 27, 42, 0.72));
+}
+
+.result-enhance-row button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.more-button {
+  width: 100%;
+  margin-top: 12px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: rgba(15, 26, 39, 0.66);
+}
+
+.empty-state {
+  margin: 28px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.provider-list,
+.workflow-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 16px;
+}
+
+.provider-card,
+.workflow-card {
+  width: 100%;
+  border-color: var(--line);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  padding: 12px;
+  text-align: left;
+}
+
+.provider-card.is-active {
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 1px rgba(24, 217, 239, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.provider-card span,
+.workflow-card span {
+  color: var(--cyan);
+  font-size: 12px;
+}
+
+.provider-card small,
+.provider-card em,
+.workflow-card small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}

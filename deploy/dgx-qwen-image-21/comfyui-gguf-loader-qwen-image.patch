@@ -1,0 +1,31 @@
+diff --git a/loader.py b/loader.py
+--- a/loader.py
++++ b/loader.py
+@@ -91,7 +91,26 @@ def gguf_sd_loader(path, handle_prefix="model.diffusion_model.", is_text_model=False):
+ 
+     # detect and verify architecture
+     compat = None
+     arch_str = get_field(reader, "general.architecture", str)
+     type_str = get_field(reader, "general.type", str)
++    # stable-diffusion.cpp writes the native Qwen-Image 2.1 architecture as
++    # qwen_image21, while ComfyUI-GGUF uses qwen_image internally.
++    if arch_str == "qwen_image21" and not is_text_model:
++        arch_str = "qwen_image"
++    # Some earlier Qwen-Image 2.1 GGUF exports omit general.architecture. The
++    # tensor contract is unambiguous, and the
++    # official ComfyUI model detector already supports both fused and
++    # unfused QwenImage21 MLP layouts.
++    if arch_str is None and not is_text_model:
++        tensor_names = {tensor.name for tensor in reader.tensors}
++        qwen_image21_markers = {
++            "txt_in.text_norm.weight",
++            "modulation.1.weight",
++            "transformer_blocks.0.attn.norm_q.weight",
++            "img_in.weight",
++            "proj_out.weight",
++        }
++        if qwen_image21_markers.issubset(tensor_names):
++            arch_str = "qwen_image"
+     if arch_str in [None, "pig", "cow"]:
+         if is_text_model:
+             raise ValueError(f"This gguf file is incompatible with llama.cpp!\nConsider using safetensors or a compatible gguf file\n({path})")

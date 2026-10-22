@@ -1,0 +1,244 @@
+{
+  "115": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 0.4,
+      "multiple": 32
+    }
+  },
+  "119": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    }
+  },
+  "120": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "121": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "125",
+        0
+      ],
+      "vae": [
+        "120",
+        0
+      ]
+    }
+  },
+  "122": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "125",
+        0
+      ],
+      "vae": [
+        "119",
+        0
+      ]
+    }
+  },
+  "123": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "res_multistep"
+    }
+  },
+  "124": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "138",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 8,
+      "denoise": 1.0
+    }
+  },
+  "125": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "129",
+        0
+      ],
+      "guider": [
+        "126",
+        0
+      ],
+      "sampler": [
+        "123",
+        0
+      ],
+      "sigmas": [
+        "124",
+        0
+      ],
+      "latent_image": [
+        "136",
+        1
+      ]
+    }
+  },
+  "126": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "138",
+        0
+      ],
+      "conditioning": [
+        "137",
+        0
+      ]
+    }
+  },
+  "127": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Kijai Uncen AddGuide model"
+    }
+  },
+  "128": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "MiniMax-H3 Heretic Uncen NVFP4"
+    }
+  },
+  "129": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 4242
+    }
+  },
+  "131": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": [
+        "132",
+        0
+      ]
+    }
+  },
+  "132": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 10
+    }
+  },
+  "136": {
+    "class_type": "MiniMaxH3ImageToVideo",
+    "inputs": {
+      "prompt": [
+        "600",
+        0
+      ],
+      "width": 864,
+      "height": 480,
+      "length": [
+        "131",
+        1
+      ],
+      "clip": [
+        "128",
+        0
+      ],
+      "vae": [
+        "119",
+        0
+      ]
+    }
+  },
+  "137": {
+    "class_type": "MiniMaxH3AddGuide",
+    "inputs": {
+      "positive": [
+        "136",
+        0
+      ],
+      "latent": [
+        "136",
+        1
+      ],
+      "vae": [
+        "119",
+        0
+      ],
+      "audio_vae": [
+        "120",
+        0
+      ],
+      "frame_idx": 0
+    }
+  },
+  "138": {
+    "inputs": {
+      "model": [
+        "127",
+        0
+      ],
+      "lora_name": "h3-realism-people-t2v-i2v-r2v.safetensors",
+      "strength_model": 0.75
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Realism People LoRA"
+    }
+  },
+  "145": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "122",
+        0
+      ],
+      "audio": [
+        "121",
+        0
+      ],
+      "fps": 24.0,
+      "bit_depth": 8
+    }
+  },
+  "146": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "145",
+        0
+      ],
+      "filename_prefix": "video/community/mmx-h3-add-ez-uncen-kijai-ex3-vsa-realism-8step",
+      "format": "mp4",
+      "codec": "h264"
+    }
+  },
+  "600": {
+    "class_type": "EZ_H3_MultimodalPromptDirector",
+    "inputs": {
+      "creative_brief": "@图1定义唯一出镜人物 S1，严格保持她的身份、脸部、身材比例、发型和白色针织连衣裙。@音频1仅用于 S1 的音色与说话方式参考，不复述参考音频中的任何词句。一个连续的 20 秒写实手持自拍 Vlog 镜头：早晨繁忙的城市街道上，S1 手持相机快步向前，步伐带来自然的上半身起伏，头发和针织面料随运动响应，行人和店铺在背景中形成清晰视差；相机在跟随运动的同时平稳缓慢推近。保持自然手部、清晰脸部细节、连续行走，不切镜，不出现字幕或可见文字。\n\n[0–4秒｜S1现场开口对白]\nS1 看向镜头，以清晰自然的普通话逐字说出：「快速看懂优势、劣势、机会和威胁。」\n\n[4–15秒｜首段连续动作]\nS1 说完后继续快步向前，保持自然呼吸、手持步态和稳定面部；背景行人、店铺边缘与道路纹理随视差连续移动，不新增对白。\n\n[15–20秒｜AddGuide续接]\n沿用上一段末尾的身体运动、运镜方向、光线与音乐节拍继续前进，逐渐减速并以清晰稳定的正面构图结束；不切镜，不新增对白。\n\n环境声为轻微车流、脚步与远处模糊人声，均低于对白；加入克制、轻快的打击乐律动并压在对白下方。只有以上引号内的句子允许成为可听语音，人物不得朗读模型名、LoRA 名、控制词、标签、元数据或制作指令。",
+      "task_mode": "Ref2VA",
+      "duration": 15.0,
+      "audio_mode": "native",
+      "temperature": 0.0,
+      "max_tokens": 1800
+    }
+  }
+}

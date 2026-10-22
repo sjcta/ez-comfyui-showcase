@@ -1,0 +1,223 @@
+{
+  "55": {
+    "inputs": {
+      "unet_name": "krea2_turbo_mxfp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Krea 2 Turbo MXFP8"
+    }
+  },
+  "110": {
+    "inputs": {
+      "model": [
+        "55",
+        0
+      ]
+    },
+    "class_type": "Krea2OstrisEditModelPatch",
+    "_meta": {
+      "title": "Krea 2 Ostris Edit Model Patch"
+    }
+  },
+  "105": {
+    "inputs": {
+      "model": [
+        "110",
+        0
+      ],
+      "lora_name": "krea-detail-enhancer-exp.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Load Krea2 Detail Enhancer Edit LoRA"
+    }
+  },
+  "81": {
+    "inputs": {
+      "seed": 0,
+      "steps": 10,
+      "cfg": 1,
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "105",
+        0
+      ],
+      "positive": [
+        "111",
+        0
+      ],
+      "negative": [
+        "112",
+        0
+      ],
+      "latent_image": [
+        "52",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "56": {
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load Qwen3-VL 4B Krea2 Text Encoder"
+    }
+  },
+  "57": {
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load Wan 2.1 VAE"
+    }
+  },
+  "106": {
+    "inputs": {
+      "image": "example.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Reference Image"
+    }
+  },
+  "122": {
+    "inputs": {
+      "image": [
+        "106",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Get Reference Image Size"
+    }
+  },
+  "52": {
+    "inputs": {
+      "width": [
+        "122",
+        0
+      ],
+      "height": [
+        "122",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Target Latent From Reference Size"
+    }
+  },
+  "109": {
+    "inputs": {
+      "clip": [
+        "56",
+        0
+      ],
+      "prompt": "Enhance this image to high resolution with rich fine details. Sharpen all textures and surfaces, add microdetails and natural grain. Increase clarity and definition across all elements while preserving the original composition, lighting, and atmosphere. Image can be illustration or real photo, keep the original input style.",
+      "vae": [
+        "57",
+        0
+      ],
+      "image1": [
+        "106",
+        0
+      ]
+    },
+    "class_type": "TextEncodeKrea2OstrisEdit",
+    "_meta": {
+      "title": "Positive Edit Prompt"
+    }
+  },
+  "108": {
+    "inputs": {
+      "clip": [
+        "56",
+        0
+      ],
+      "prompt": "",
+      "vae": [
+        "57",
+        0
+      ],
+      "image1": [
+        "106",
+        0
+      ]
+    },
+    "class_type": "TextEncodeKrea2OstrisEdit",
+    "_meta": {
+      "title": "Negative Edit Prompt"
+    }
+  },
+  "111": {
+    "inputs": {
+      "conditioning": [
+        "109",
+        0
+      ],
+      "reference_latents_method": "index_timestep_zero"
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Positive Reference Method"
+    }
+  },
+  "112": {
+    "inputs": {
+      "conditioning": [
+        "108",
+        0
+      ],
+      "reference_latents_method": "index_timestep_zero"
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Negative Reference Method"
+    }
+  },
+  "54": {
+    "inputs": {
+      "samples": [
+        "81",
+        0
+      ],
+      "vae": [
+        "57",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "119": {
+    "inputs": {
+      "filename_prefix": "krea2-ostris-detail-enhancer-i2i-test",
+      "images": [
+        "54",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  }
+}

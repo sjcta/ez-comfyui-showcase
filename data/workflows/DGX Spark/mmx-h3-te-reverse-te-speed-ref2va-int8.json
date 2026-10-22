@@ -1,0 +1,275 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "MiniMax-H3 Ref2VA INT8 ConvRot 扩散模型"
+    }
+  },
+  "2": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "当前 EZ H3 Heretic NVFP4 文本编码器"
+    }
+  },
+  "3": {
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "MiniMax-H3 视频 VAE"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "MiniMax-H3 音频 VAE"
+    }
+  },
+  "5": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "processing_control_value": 0.12,
+      "processing_percent_1": 0.1,
+      "processing_percent_2": 0.9,
+      "mcs": 2,
+      "device": "auto",
+      "cache_depth": 0.75
+    },
+    "class_type": "TESpeedMiniMaxH3",
+    "_meta": {
+      "title": "TE-Speed MiniMax-H3 残差缓存加速"
+    }
+  },
+  "7": {
+    "inputs": {
+      "creative_brief": "让参考图中的主体在自然光下做一个连续、真实、适度的动作；保留主体身份、外观、服装和关键环境特征；不要添加用户没有要求的对白、字幕或可见文字。",
+      "task_mode": "Ref2VA",
+      "duration": 5.0,
+      "audio_mode": "native",
+      "temperature": 0.0,
+      "max_tokens": 2400,
+      "creative_profile": "h3_prompt_writing",
+      "image_1": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "EZ_H3_MultimodalPromptDirector",
+    "_meta": {
+      "title": "EZ Director 调用 8000 Qwen3.6 反推 H3 提示词"
+    }
+  },
+  "10": {
+    "inputs": {
+      "image": "example.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "H3 与 TE 共用参考图"
+    }
+  },
+  "20": {
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "prompt": [
+        "7",
+        0
+      ],
+      "width": 864,
+      "height": 480,
+      "length": 124,
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "_meta": {
+      "title": "MiniMax-H3 Ref2VA（TE 反推提示词）"
+    }
+  },
+  "30": {
+    "inputs": {
+      "noise_seed": 424242
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "H3 随机种子"
+    }
+  },
+  "31": {
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "conditioning": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "TE-Speed 基础引导器"
+    }
+  },
+  "32": {
+    "inputs": {
+      "sampler_name": "res_multistep"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "H3 Res Multistep 采样器"
+    }
+  },
+  "33": {
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1.0
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "TE-Speed H3 调度器"
+    }
+  },
+  "34": {
+    "inputs": {
+      "noise": [
+        "30",
+        0
+      ],
+      "guider": [
+        "31",
+        0
+      ],
+      "sampler": [
+        "32",
+        0
+      ],
+      "sigmas": [
+        "33",
+        0
+      ],
+      "latent_image": [
+        "20",
+        1
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "H3 TE-Speed 高级采样"
+    }
+  },
+  "40": {
+    "inputs": {
+      "samples": [
+        "34",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "解码视频"
+    }
+  },
+  "41": {
+    "inputs": {
+      "samples": [
+        "34",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "解码原生音频"
+    }
+  },
+  "42": {
+    "inputs": {
+      "images": [
+        "40",
+        0
+      ],
+      "audio": [
+        "41",
+        0
+      ],
+      "fps": 24.0,
+      "bit_depth": 8
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "合成音视频"
+    }
+  },
+  "43": {
+    "inputs": {
+      "video": [
+        "42",
+        0
+      ],
+      "filename_prefix": "video/MiniMax_H3_TE_Reverse_TE_Speed_Ref2VA_INT8",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "保存 TE 反推 + TE-Speed H3 MP4"
+    }
+  },
+  "44": {
+    "inputs": {
+      "prompt": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "EZ_H3_FinalPromptCapture",
+    "_meta": {
+      "title": "捕获实际送入 H3 的最终提示词（8000 Qwen3.6）",
+      "h3_prompt_capture": true,
+      "h3_prompt_source_node": "20"
+    }
+  }
+}

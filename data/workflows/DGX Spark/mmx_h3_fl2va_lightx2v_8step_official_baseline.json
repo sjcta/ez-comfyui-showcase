@@ -1,0 +1,134 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {"title": "Official LightX2V FL2VA pruned INT8 base"}
+  },
+  "2": {
+    "inputs": {
+      "model": ["1", 0],
+      "lora_name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {"title": "Official LightX2V FL2VA Turbo 8-step v1.0"}
+  },
+  "3": {
+    "inputs": {
+      "model": ["2", 0],
+      "shift_video": 12.0,
+      "shift_audio": 3.0
+    },
+    "class_type": "MiniMaxH3SigmaShift",
+    "_meta": {"title": "Official MiniMax H3 video/audio shifts 12/3"}
+  },
+  "4": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {"title": "Official MiniMax H3 text encoder"}
+  },
+  "5": {
+    "inputs": {"vae_name": "minimax_h3_video_vae_fp16.safetensors"},
+    "class_type": "VAELoader",
+    "_meta": {"title": "Official MiniMax H3 video VAE"}
+  },
+  "6": {
+    "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"},
+    "class_type": "VAELoader",
+    "_meta": {"title": "Official MiniMax H3 audio VAE"}
+  },
+  "7": {
+    "inputs": {"image": "h3_official8_baseline_first.png"},
+    "class_type": "LoadImage",
+    "_meta": {"title": "Baseline first frame"}
+  },
+  "8": {
+    "inputs": {
+      "clip": ["4", 0],
+      "vae": ["5", 0],
+      "prompt": "integrated_multimodal_description: For the target video, at 0.00 seconds into the target video, <Picture 1> is fully referenced. In one stable continuous shot, preserve the single red paper boat, muddy rain channel, courtyard, camera height, daylight and motion direction from <Picture 1>. The boat drifts slowly forward toward the courtyard. Keep exactly one boat and avoid duplicated objects.\n\noverall_soundscape: Quiet natural rain and flowing water ambience, soft room tone from the courtyard, no harsh hiss, no clipping and no electronic noise.\n\nnon_diegetic_music: N/A",
+      "width": 480,
+      "height": 864,
+      "length": 124,
+      "first_frame": ["7", 0]
+    },
+    "class_type": "MiniMaxH3ImageToVideo",
+    "_meta": {"title": "Official MiniMax H3 FL2VA conditioning"}
+  },
+  "9": {
+    "inputs": {"noise_seed": 20260840},
+    "class_type": "RandomNoise",
+    "_meta": {"title": "Baseline seed"}
+  },
+  "10": {
+    "inputs": {
+      "model": ["3", 0],
+      "conditioning": ["8", 0]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {"title": "Official basic guider"}
+  },
+  "11": {
+    "inputs": {"sampler_name": "euler"},
+    "class_type": "KSamplerSelect",
+    "_meta": {"title": "Official Euler sampler"}
+  },
+  "12": {
+    "inputs": {
+      "model": ["3", 0],
+      "scheduler": "simple",
+      "steps": 8,
+      "denoise": 1.0
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {"title": "Official simple 8-step scheduler"}
+  },
+  "13": {
+    "inputs": {
+      "noise": ["9", 0],
+      "guider": ["10", 0],
+      "sampler": ["11", 0],
+      "sigmas": ["12", 0],
+      "latent_image": ["8", 1]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {"title": "Official LightX2V 8-step sample"}
+  },
+  "14": {
+    "inputs": {"samples": ["13", 0], "vae": ["5", 0]},
+    "class_type": "VAEDecode",
+    "_meta": {"title": "Decode video"}
+  },
+  "15": {
+    "inputs": {"samples": ["13", 0], "vae": ["6", 0]},
+    "class_type": "VAEDecodeAudio",
+    "_meta": {"title": "Decode audio"}
+  },
+  "16": {
+    "inputs": {
+      "images": ["14", 0],
+      "audio": ["15", 0],
+      "fps": 24.0,
+      "bit_depth": 8
+    },
+    "class_type": "CreateVideo",
+    "_meta": {"title": "Create official baseline video"}
+  },
+  "17": {
+    "inputs": {
+      "video": ["16", 0],
+      "filename_prefix": "video/h3_lightx2v_official8_baseline",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {"title": "Save official 8-step baseline"}
+  }
+}

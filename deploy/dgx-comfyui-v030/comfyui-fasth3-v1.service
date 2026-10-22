@@ -1,0 +1,18 @@
+[Unit]
+Description=ComfyUI FastH3 v1 dedicated instance on port 8197
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/sjcta/software/ComfyUI-Project/ComfyUI-fasth3-v1
+ExecStart=/home/sjcta/software/ComfyUI-Project/ComfyUI-fasth3-v1/start_comfy_fasth3_v1.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStartSec=300
+TimeoutStopSec=30
+MemoryHigh=100G
+MemoryMax=115G
+
+[Install]
+WantedBy=default.target

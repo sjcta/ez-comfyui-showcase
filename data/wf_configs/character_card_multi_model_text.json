@@ -1,0 +1,3179 @@
+{
+  "version": 1,
+  "workflow": "character_card_multi_model_text.json",
+  "fields": [
+    {
+      "key": "1::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色描述",
+      "order": 0,
+      "type": "textarea",
+      "value": "A distinctive character with a clear silhouette, memorable facial features and a coherent outfit"
+    },
+    {
+      "key": "1::style",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视觉风格",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "realistic",
+        "anime",
+        "3d",
+        "painterly",
+        "chibi"
+      ],
+      "value": "realistic"
+    },
+    {
+      "key": "1::negative_prompt",
+      "zone": "advanced",
+      "visible": true,
+      "label": "反向提示词",
+      "order": 1,
+      "type": "textarea",
+      "value": "low quality, blurry, cropped feet, cropped head, extra person, duplicate character, different outfit, inconsistent colors, inconsistent hairstyle, asymmetrical face, bad anatomy, different hair length, alternate hairstyle, new hair accessories, extra hair clips, extra limbs, missing limbs, malformed hands, extra fingers, split composition, inset image, picture in picture, collage, character sheet, gray background, colored background, gradient background, textured background, vignette, cast shadow, text, letters, labels, watermark, logo"
+    },
+    {
+      "key": "2::model_family",
+      "zone": "user_input",
+      "visible": true,
+      "label": "一致性引擎 / 多角度模型",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "Qwen Image Edit 2511"
+      ],
+      "value": "Qwen Image Edit 2511"
+    },
+    {
+      "key": "3::value",
+      "zone": "advanced",
+      "visible": true,
+      "label": "锁定 Seed",
+      "order": 0,
+      "type": "number",
+      "min": 0,
+      "max": 18446744073709551615,
+      "value": 42
+    },
+    {
+      "key": "4::hero_model",
+      "zone": "user_input",
+      "visible": true,
+      "label": "Hero 生成模型",
+      "order": 1,
+      "type": "select",
+      "options": [
+        "Qwen Image 2512",
+        "Flux2 Klein 9B",
+        "Flux2 Dev Turbo Q4_K_M",
+        "Flux2 Dev Q5_K_M",
+        "Flux2 Dev Q6_K",
+        "Boogu-Image Base NVFP4",
+        "Boogu-Image Turbo NVFP4",
+        "Krea2 Base FP8 Scaled",
+        "Krea2 Turbo MXFP8",
+        "ERNIE-Image",
+        "ERNIE-Image Turbo",
+        "Z-Image Turbo NVFP4",
+        "Z-Image Engineer V6 NVFP4",
+        "Ideogram4 NVFP4",
+        "Bernini-R Q4_K_M"
+      ],
+      "value": "Qwen Image 2512"
+    },
+    {
+      "key": "5::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 0,
+      "type": "text",
+      "value": "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "5::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 1,
+      "type": "text",
+      "value": "qwen_image"
+    },
+    {
+      "key": "5::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 2,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "6::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 3,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "7::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 4,
+      "type": "text",
+      "value": "qwen_image_2512_fp8_e4m3fn.safetensors"
+    },
+    {
+      "key": "7::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 5,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "8::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 6,
+      "type": "text",
+      "value": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-bf16.safetensors"
+    },
+    {
+      "key": "8::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 7,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "9::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 8,
+      "type": "number",
+      "value": 3.1
+    },
+    {
+      "key": "12::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 9,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "12::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 10,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "12::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 11,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "13::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 12,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "13::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 13,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "13::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 14,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "13::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 15,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "13::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 16,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "15::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 17,
+      "type": "text",
+      "value": "qwen_3_8b_fp8mixed.safetensors"
+    },
+    {
+      "key": "15::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 18,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "15::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 19,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "16::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 20,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "17::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 21,
+      "type": "text",
+      "value": "gguf/Flux-2-Klein-9B-KV-Q4_K_M.gguf"
+    },
+    {
+      "key": "20::guidance",
+      "zone": "hidden",
+      "visible": false,
+      "label": "guidance",
+      "order": 22,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "23::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 23,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "24::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 24,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "24::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 25,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "24::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 26,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "25::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 27,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "25::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 28,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "25::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 29,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "28::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 30,
+      "type": "text",
+      "value": "mistral_3_small_flux2_bf16.safetensors"
+    },
+    {
+      "key": "28::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 31,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "28::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 32,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "29::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 33,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "30::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 34,
+      "type": "text",
+      "value": "gguf/flux2-dev-city96-Q4_K_M.gguf"
+    },
+    {
+      "key": "32::guidance",
+      "zone": "hidden",
+      "visible": false,
+      "label": "guidance",
+      "order": 35,
+      "type": "number",
+      "value": 1.2
+    },
+    {
+      "key": "35::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 36,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "36::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 37,
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "36::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 38,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "36::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 39,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "37::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 40,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "37::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 41,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "37::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 42,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "40::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 43,
+      "type": "text",
+      "value": "mistral_3_small_flux2_bf16.safetensors"
+    },
+    {
+      "key": "40::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 44,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "40::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 45,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "41::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 46,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "42::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 47,
+      "type": "text",
+      "value": "gguf/flux2-dev-Q5_K_M.gguf"
+    },
+    {
+      "key": "44::guidance",
+      "zone": "hidden",
+      "visible": false,
+      "label": "guidance",
+      "order": 48,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "47::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 49,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "48::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 50,
+      "type": "number",
+      "value": 28
+    },
+    {
+      "key": "48::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 51,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "48::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 52,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "49::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 53,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "49::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 54,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "49::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 55,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "52::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 56,
+      "type": "text",
+      "value": "mistral_3_small_flux2_bf16.safetensors"
+    },
+    {
+      "key": "52::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 57,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "52::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 58,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "53::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 59,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "54::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 60,
+      "type": "text",
+      "value": "gguf/flux2-dev-Q6_K.gguf"
+    },
+    {
+      "key": "56::guidance",
+      "zone": "hidden",
+      "visible": false,
+      "label": "guidance",
+      "order": 61,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "59::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 62,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "60::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 63,
+      "type": "number",
+      "value": 28
+    },
+    {
+      "key": "60::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 64,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "60::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 65,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "61::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 66,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "61::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 67,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "61::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 68,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "64::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 69,
+      "type": "text",
+      "value": "boogu_image_base_nvfp4.safetensors"
+    },
+    {
+      "key": "64::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 70,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "65::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 71,
+      "type": "number",
+      "value": 3.16
+    },
+    {
+      "key": "66::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 72,
+      "type": "text",
+      "value": "qwen3vl_8b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "66::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 73,
+      "type": "text",
+      "value": "boogu"
+    },
+    {
+      "key": "66::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 74,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "67::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 75,
+      "type": "text",
+      "value": "flux1_vae_bf16.safetensors"
+    },
+    {
+      "key": "70::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 76,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "70::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 77,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "70::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 78,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "71::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 79,
+      "type": "number",
+      "value": 40
+    },
+    {
+      "key": "71::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 80,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "71::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 81,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "71::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 82,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "71::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 83,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "73::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 84,
+      "type": "text",
+      "value": "boogu_image_turbo_nvfp4.safetensors"
+    },
+    {
+      "key": "73::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 85,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "74::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 86,
+      "type": "number",
+      "value": 3.16
+    },
+    {
+      "key": "75::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 87,
+      "type": "text",
+      "value": "qwen3vl_8b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "75::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 88,
+      "type": "text",
+      "value": "boogu"
+    },
+    {
+      "key": "75::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 89,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "76::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 90,
+      "type": "text",
+      "value": "flux1_vae_bf16.safetensors"
+    },
+    {
+      "key": "79::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 91,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "79::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 92,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "79::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 93,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "80::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 94,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "80::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 95,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "80::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 96,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "80::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 97,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "80::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 98,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "82::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 99,
+      "type": "text",
+      "value": "krea2_raw_fp8_scaled.safetensors"
+    },
+    {
+      "key": "82::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 100,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "83::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 101,
+      "type": "text",
+      "value": "qwen3vl_4b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "83::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 102,
+      "type": "text",
+      "value": "krea2"
+    },
+    {
+      "key": "83::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 103,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "84::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 104,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "86::text",
+      "zone": "hidden",
+      "visible": false,
+      "label": "text",
+      "order": 105,
+      "type": "text",
+      "value": ""
+    },
+    {
+      "key": "87::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 106,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "87::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 107,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "87::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 108,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "88::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 109,
+      "type": "number",
+      "value": 52
+    },
+    {
+      "key": "88::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 110,
+      "type": "number",
+      "value": 3.5
+    },
+    {
+      "key": "88::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 111,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "88::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 112,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "88::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 113,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "90::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 114,
+      "type": "text",
+      "value": "krea2_turbo_mxfp8.safetensors"
+    },
+    {
+      "key": "90::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 115,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "91::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 116,
+      "type": "text",
+      "value": "qwen3vl_4b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "91::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 117,
+      "type": "text",
+      "value": "krea2"
+    },
+    {
+      "key": "91::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 118,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "92::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 119,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "94::text",
+      "zone": "hidden",
+      "visible": false,
+      "label": "text",
+      "order": 120,
+      "type": "text",
+      "value": ""
+    },
+    {
+      "key": "95::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 121,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "95::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 122,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "95::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 123,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "96::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 124,
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "96::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 125,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "96::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 126,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "96::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 127,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "96::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 128,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "98::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 129,
+      "type": "text",
+      "value": "ernie-image.safetensors"
+    },
+    {
+      "key": "98::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 130,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "99::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 131,
+      "type": "text",
+      "value": "ministral-3-3b.safetensors"
+    },
+    {
+      "key": "99::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 132,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "99::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 133,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "100::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 134,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "103::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 135,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "103::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 136,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "103::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 137,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "104::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 138,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "key": "104::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 139,
+      "type": "number",
+      "value": 4.0
+    },
+    {
+      "key": "104::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 140,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "104::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 141,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "104::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 142,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "106::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 143,
+      "type": "text",
+      "value": "ernie-image-turbo.safetensors"
+    },
+    {
+      "key": "106::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 144,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "107::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 145,
+      "type": "text",
+      "value": "ministral-3-3b.safetensors"
+    },
+    {
+      "key": "107::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 146,
+      "type": "text",
+      "value": "flux2"
+    },
+    {
+      "key": "107::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 147,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "108::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 148,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "111::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 149,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "111::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 150,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "111::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 151,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "112::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 152,
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "112::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 153,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "112::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 154,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "112::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 155,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "112::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 156,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "114::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 157,
+      "type": "text",
+      "value": "z_image_turbo_nvfp4.safetensors"
+    },
+    {
+      "key": "114::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 158,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "115::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 159,
+      "type": "number",
+      "value": 3.0
+    },
+    {
+      "key": "116::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 160,
+      "type": "text",
+      "value": "qwen_3_4b.safetensors"
+    },
+    {
+      "key": "116::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 161,
+      "type": "text",
+      "value": "lumina2"
+    },
+    {
+      "key": "116::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 162,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "117::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 163,
+      "type": "text",
+      "value": "ae.safetensors"
+    },
+    {
+      "key": "120::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 164,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "120::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 165,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "120::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 166,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "121::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 167,
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "121::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 168,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "121::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 169,
+      "type": "text",
+      "value": "res_multistep"
+    },
+    {
+      "key": "121::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 170,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "121::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 171,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "123::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 172,
+      "type": "text",
+      "value": "z_image_turbo_nvfp4.safetensors"
+    },
+    {
+      "key": "123::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 173,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "124::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 174,
+      "type": "number",
+      "value": 3.0
+    },
+    {
+      "key": "125::gguf_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "gguf_name",
+      "order": 175,
+      "type": "text",
+      "value": "Z-Image-Engineer-V6-Q4_K_M.gguf"
+    },
+    {
+      "key": "125::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 176,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "126::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 177,
+      "type": "text",
+      "value": "ae.safetensors"
+    },
+    {
+      "key": "129::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 178,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "129::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 179,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "129::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 180,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "130::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 181,
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "130::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 182,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "130::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 183,
+      "type": "text",
+      "value": "res_multistep"
+    },
+    {
+      "key": "130::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 184,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "130::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 185,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "132::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 186,
+      "type": "text",
+      "value": "qwen3vl_8b_nvfp4.safetensors"
+    },
+    {
+      "key": "132::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 187,
+      "type": "text",
+      "value": "ideogram4"
+    },
+    {
+      "key": "132::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 188,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "133::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 189,
+      "type": "text",
+      "value": "flux2-vae.safetensors"
+    },
+    {
+      "key": "136::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 190,
+      "type": "text",
+      "value": "ideogram4_nvfp4_mixed.safetensors"
+    },
+    {
+      "key": "136::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 191,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "137::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 192,
+      "type": "text",
+      "value": "ideogram4_unconditional_nvfp4_mixed.safetensors"
+    },
+    {
+      "key": "137::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 193,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "138::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 194,
+      "type": "number",
+      "value": 3.0
+    },
+    {
+      "key": "138::start_percent",
+      "zone": "hidden",
+      "visible": false,
+      "label": "start_percent",
+      "order": 195,
+      "type": "number",
+      "value": 0.7
+    },
+    {
+      "key": "138::end_percent",
+      "zone": "hidden",
+      "visible": false,
+      "label": "end_percent",
+      "order": 196,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "139::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 197,
+      "type": "number",
+      "value": 7.0
+    },
+    {
+      "key": "141::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 198,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "142::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 199,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "key": "142::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 200,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "142::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 201,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "142::mu",
+      "zone": "hidden",
+      "visible": false,
+      "label": "mu",
+      "order": 202,
+      "type": "number",
+      "value": 0.0
+    },
+    {
+      "key": "142::std",
+      "zone": "hidden",
+      "visible": false,
+      "label": "std",
+      "order": 203,
+      "type": "number",
+      "value": 1.75
+    },
+    {
+      "key": "143::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 204,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "143::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 205,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "143::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 206,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "146::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 207,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "146::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 208,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "146::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 209,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "146::quality_preset",
+      "zone": "hidden",
+      "visible": false,
+      "label": "quality_preset",
+      "order": 210,
+      "type": "text",
+      "value": "standard"
+    },
+    {
+      "key": "146::acceleration",
+      "zone": "hidden",
+      "visible": false,
+      "label": "acceleration",
+      "order": 211,
+      "type": "text",
+      "value": "none"
+    },
+    {
+      "key": "146::memory_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "memory_mode",
+      "order": 212,
+      "type": "text",
+      "value": "low_vram_unload"
+    },
+    {
+      "key": "148::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 213,
+      "type": "text",
+      "value": "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "148::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 214,
+      "type": "text",
+      "value": "qwen_image"
+    },
+    {
+      "key": "148::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 215,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "149::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 216,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "151::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 217,
+      "type": "text",
+      "value": "gguf/qwen-image-edit-2511-Q8_0.gguf"
+    },
+    {
+      "key": "152::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 218,
+      "type": "number",
+      "value": 3.1
+    },
+    {
+      "key": "153::strength",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength",
+      "order": 219,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "154::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 220,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    },
+    {
+      "key": "154::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 221,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "155::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 222,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Multiple-Angles-LoRA.safetensors"
+    },
+    {
+      "key": "155::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 223,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "157::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 224,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "159::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 225,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "161::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 226,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "161::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 227,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "161::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 228,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "163::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 229,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "164::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 230,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "164::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 231,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "164::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 232,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "164::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 233,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "164::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 234,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "166::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 235,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "166::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 236,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "166::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 237,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "168::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 238,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "169::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 239,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "169::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 240,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "169::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 241,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "169::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 242,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "169::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 243,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "171::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 244,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "171::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 245,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "171::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 246,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "172::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 247,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "172::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 248,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "172::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 249,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "172::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 250,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "175::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 251,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "176::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 252,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "176::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 253,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "176::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 254,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "176::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 255,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "176::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 256,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "178::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 257,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "178::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 258,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "178::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 259,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "179::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 260,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "179::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 261,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "179::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 262,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "179::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 263,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "182::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 264,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "183::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 265,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "183::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 266,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "183::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 267,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "183::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 268,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "183::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 269,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "185::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 270,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "185::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 271,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "185::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 272,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "186::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 273,
+      "type": "number",
+      "value": 576
+    },
+    {
+      "key": "186::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 274,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "186::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 275,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "186::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 276,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "189::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 277,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "190::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 278,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "190::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 279,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "190::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 280,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "190::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 281,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "190::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 282,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "192::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 283,
+      "type": "number",
+      "value": 1536
+    },
+    {
+      "key": "192::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 284,
+      "type": "number",
+      "value": 2048
+    },
+    {
+      "key": "192::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 285,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "194::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 286,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "195::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 287,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "195::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 288,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "195::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 289,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "195::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 290,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "195::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 291,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "197::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 292,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "197::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 293,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "197::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 294,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "197::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 295,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "198::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 296,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "198::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 297,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "198::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 298,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "198::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 299,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "199::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 300,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "199::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 301,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "199::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 302,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "199::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 303,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "200::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 304,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "200::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 305,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "200::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 306,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "200::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 307,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "210::strict",
+      "zone": "advanced",
+      "visible": true,
+      "label": "严格几何质量门",
+      "order": 3,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "210::body_height_tolerance",
+      "zone": "advanced",
+      "visible": true,
+      "label": "三视图身高容差",
+      "order": 4,
+      "type": "number",
+      "min": 0.05,
+      "max": 0.4,
+      "step": 0.01,
+      "value": 0.15
+    },
+    {
+      "key": "211::title",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色卡标题（留空自动生成）",
+      "order": 4,
+      "type": "text",
+      "value": ""
+    },
+    {
+      "key": "211::notes",
+      "zone": "advanced",
+      "visible": true,
+      "label": "角色备注",
+      "order": 2,
+      "type": "textarea",
+      "value": "Generated from one identity anchor. Review unseen back-side details before production use."
+    },
+    {
+      "key": "211::layout_json",
+      "zone": "hidden",
+      "visible": false,
+      "label": "layout_json",
+      "order": 308,
+      "type": "textarea",
+      "value": "{\n  \"title\": \"CHARACTER DESIGN SHEET\",\n  \"subtitle\": \"HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES\",\n  \"canvas\": {\n    \"width\": 2048,\n    \"height\": 2960,\n    \"auto_height\": true,\n    \"background\": \"#FFFFFF\",\n    \"text\": \"#111827\",\n    \"muted\": \"#6B7280\",\n    \"border\": \"#D1D5DB\",\n    \"placeholder\": \"#FFFFFF\",\n    \"accent\": \"#111827\"\n  },\n  \"slots\": [\n    {\"name\": \"face_front\", \"label\": \"HEAD · FRONT\", \"x\": 25, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_45\", \"label\": \"HEAD · SIDE 45°\", \"x\": 699, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_90\", \"label\": \"HEAD · SIDE 90°\", \"x\": 1373, \"y\": 150, \"w\": 650, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"hero\", \"label\": \"BODY · FRONT\", \"x\": 25, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_45\", \"label\": \"BODY · SIDE 45°\", \"x\": 699, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_90\", \"label\": \"BODY · SIDE 90°\", \"x\": 1373, \"y\": 1065, \"w\": 650, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_1\", \"label\": \"PROP DETAIL 1\", \"x\": 25, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_2\", \"label\": \"PROP DETAIL 2\", \"x\": 530, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_3\", \"label\": \"PROP DETAIL 3\", \"x\": 1035, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_4\", \"label\": \"PROP DETAIL 4\", \"x\": 1540, \"y\": 2260, \"w\": 483, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"palette\", \"kind\": \"palette\", \"label\": \"COLOR PALETTE + MATERIAL CARDS\", \"auto_height\": true, \"x\": 25, \"y\": 2620, \"w\": 1998, \"h\": 300}\n  ],\n  \"output\": \"character_card_base.png\"\n}\n"
+    },
+    {
+      "key": "212::model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "model",
+      "order": 309,
+      "type": "text",
+      "value": "seedvr2_ema_7b_sharp-Q4_K_M.gguf"
+    },
+    {
+      "key": "212::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 310,
+      "type": "text",
+      "value": "cuda:0"
+    },
+    {
+      "key": "212::blocks_to_swap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "blocks_to_swap",
+      "order": 311,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "212::swap_io_components",
+      "zone": "hidden",
+      "visible": false,
+      "label": "swap_io_components",
+      "order": 312,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "212::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 313,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "212::cache_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cache_model",
+      "order": 314,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "212::attention_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "attention_mode",
+      "order": 315,
+      "type": "text",
+      "value": "sageattn_3"
+    },
+    {
+      "key": "213::model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "model",
+      "order": 316,
+      "type": "text",
+      "value": "ema_vae_fp16.safetensors"
+    },
+    {
+      "key": "213::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 317,
+      "type": "text",
+      "value": "cuda:0"
+    },
+    {
+      "key": "213::encode_tiled",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tiled",
+      "order": 318,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "213::encode_tile_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tile_size",
+      "order": 319,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "213::encode_tile_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "encode_tile_overlap",
+      "order": 320,
+      "type": "number",
+      "value": 128
+    },
+    {
+      "key": "213::decode_tiled",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tiled",
+      "order": 321,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "213::decode_tile_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tile_size",
+      "order": 322,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "213::decode_tile_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "decode_tile_overlap",
+      "order": 323,
+      "type": "number",
+      "value": 128
+    },
+    {
+      "key": "213::tile_debug",
+      "zone": "hidden",
+      "visible": false,
+      "label": "tile_debug",
+      "order": 324,
+      "type": "text",
+      "value": "false"
+    },
+    {
+      "key": "213::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 325,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "213::cache_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cache_model",
+      "order": 326,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "214::resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "resolution",
+      "order": 327,
+      "type": "number",
+      "value": 4096
+    },
+    {
+      "key": "214::max_resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "max_resolution",
+      "order": 328,
+      "type": "number",
+      "value": 4096
+    },
+    {
+      "key": "214::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 329,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "214::uniform_batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "uniform_batch_size",
+      "order": 330,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "214::color_correction",
+      "zone": "hidden",
+      "visible": false,
+      "label": "color_correction",
+      "order": 331,
+      "type": "text",
+      "value": "lab"
+    },
+    {
+      "key": "214::temporal_overlap",
+      "zone": "hidden",
+      "visible": false,
+      "label": "temporal_overlap",
+      "order": 332,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "214::prepend_frames",
+      "zone": "hidden",
+      "visible": false,
+      "label": "prepend_frames",
+      "order": 333,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "214::input_noise_scale",
+      "zone": "hidden",
+      "visible": false,
+      "label": "input_noise_scale",
+      "order": 334,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "214::latent_noise_scale",
+      "zone": "hidden",
+      "visible": false,
+      "label": "latent_noise_scale",
+      "order": 335,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "214::offload_device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "offload_device",
+      "order": 336,
+      "type": "text",
+      "value": "cpu"
+    },
+    {
+      "key": "214::enable_debug",
+      "zone": "hidden",
+      "visible": false,
+      "label": "enable_debug",
+      "order": 337,
+      "type": "toggle",
+      "value": false
+    },
+    {
+      "key": "215::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text",
+      "value": "character-card/text"
+    }
+  ]
+}
