@@ -7,7 +7,7 @@
   'use strict';
 
   var base = 'static/js';
-  var version = '1783354076';
+  var version = '1791200000';
   var runtimeApiBase = (location.protocol === 'file:')
     ? 'http://localhost:18000'
     : '';
@@ -17,9 +17,11 @@
     base + '/modules/status.js?v=' + version,
     base + '/modules/ui.js?v=' + version,
     base + '/modules/workflows.js?v=' + version,
+    base + '/modules/cloud.js?v=' + version,
     base + '/modules/history.js?v=' + version,
     base + '/modules/generate.js?v=' + version,
     base + '/modules/auth.js?v=' + version,
+    base + '/modules/assets.js?v=' + version,
     base + '/modules/card_manager.js?v=' + version,
     base + '/modules/poll_manager.js?v=' + version
   ];
@@ -133,7 +135,13 @@
     });
     authReady.then(function(user) {
       if (window.CW.loadWorkflows) window.CW.loadWorkflows();
-      if (window.CW.loadHistory) window.CW.loadHistory();
+      var historyReady = window.CW.loadHistory ? window.CW.loadHistory() : Promise.resolve();
+      Promise.resolve(historyReady).finally(function() {
+        if (!user || !window.__EZ_PENDING_PUSH__ || !window.CW.openNativePushTarget) return;
+        var pendingPush = window.__EZ_PENDING_PUSH__;
+        delete window.__EZ_PENDING_PUSH__;
+        window.CW.openNativePushTarget(pendingPush);
+      });
       if (user && user.role) {
         return loadLoggedInModules(user).catch(function(err) {
           console.warn('logged-in modules failed:', err && err.message ? err.message : err);

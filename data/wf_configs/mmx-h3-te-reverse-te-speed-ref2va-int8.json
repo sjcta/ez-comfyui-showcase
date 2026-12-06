@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-te-reverse-te-speed-ref2va-int8.json",
+  "fields": [
+    {
+      "key": "20::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 1,
+      "max": 2,
+      "hint": "必填；最多 2 张，按顺序同时交给 TE 反推、8000 Qwen3.6 Director 和 H3 Ref2VA。"
+    },
+    {
+      "key": "7::creative_brief",
+      "zone": "user_input",
+      "visible": true,
+      "label": "创作要求",
+      "order": 1,
+      "type": "textarea",
+      "hint": "TE 会读取参考图，并把这里的创作要求扩写为 H3 Ref2VA 六段英文提示词。"
+    },
+    {
+      "key": "20::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 2,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "按当前 EZ H3 的 32 像素对齐尺寸运行。首轮建议 0.4MP。"
+    },
+    {
+      "key": "20::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 3,
+      "type": "number"
+    },
+    {
+      "key": "20::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 4,
+      "type": "number"
+    },
+    {
+      "key": "20::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 5,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [
+        5,
+        10,
+        15
+      ],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "当前实验先按单段 H3 Ref2VA，24fps，最长 15 秒。"
+    },
+    {
+      "key": "20::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 6,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ]
+    },
+    {
+      "key": "30::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 7,
+      "type": "seed"
+    },
+    {
+      "key": "20::ref_image_size",
+      "zone": "advanced",
+      "visible": true,
+      "label": "参考图精度",
+      "order": 0,
+      "type": "select",
+      "options": [
+        "match",
+        "max"
+      ],
+      "hint": "match 更快；max 参考图精度更高但更慢。"
+    },
+    {
+      "key": "5::cache_depth",
+      "zone": "advanced",
+      "visible": true,
+      "label": "TE-Speed 缓存深度",
+      "order": 1,
+      "type": "number",
+      "value": 0.75,
+      "min": 0,
+      "max": 0.95,
+      "step": 0.05,
+      "hint": "越高越快但近似误差越大；0 关闭 TE-Speed 缓存。"
+    },
+    {
+      "key": "5::processing_control_value",
+      "zone": "advanced",
+      "visible": true,
+      "label": "缓存步阈值",
+      "order": 2,
+      "type": "number",
+      "value": 0.12,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "5::mcs",
+      "zone": "advanced",
+      "visible": true,
+      "label": "最大连续缓存步",
+      "order": 3,
+      "type": "number",
+      "value": 2,
+      "min": 0,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "key": "33::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "采样步数",
+      "order": 4,
+      "type": "number",
+      "value": 20,
+      "min": 1,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "43::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text",
+      "value": "video/MiniMax_H3_TE_Reverse_TE_Speed_Ref2VA_INT8"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "当前 H3 Ref2VA INT8 ConvRot 扩散模型",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "2::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "当前 H3 Heretic NVFP4 文本编码器",
+      "order": 1,
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    },
+    {
+      "key": "2::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "MiniMax H3 CLIP 类型",
+      "order": 2,
+      "type": "text"
+    },
+    {
+      "key": "3::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "4::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "音频 VAE",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "5::processing_percent_1",
+      "zone": "hidden",
+      "visible": false,
+      "label": "缓存起始比例",
+      "order": 5,
+      "type": "number"
+    },
+    {
+      "key": "5::processing_percent_2",
+      "zone": "hidden",
+      "visible": false,
+      "label": "缓存结束比例",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "5::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "缓存设备",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "32::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "order": 8,
+      "type": "text"
+    },
+    {
+      "key": "33::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "降噪强度",
+      "order": 9,
+      "type": "number"
+    },
+    {
+      "key": "42::fps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "帧率",
+      "order": 10,
+      "type": "number"
+    },
+    {
+      "key": "42::bit_depth",
+      "zone": "hidden",
+      "visible": false,
+      "label": "位深",
+      "order": 11,
+      "type": "number"
+    },
+    {
+      "key": "43::format",
+      "zone": "hidden",
+      "visible": false,
+      "label": "输出格式",
+      "order": 12,
+      "type": "text"
+    },
+    {
+      "key": "43::codec",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频编码",
+      "order": 13,
+      "type": "text"
+    }
+  ],
+  "notes": "基于 MiniMax-AI/awesome-minimax-h3-integration 索引的融合实验：EZ H3 PromptDirector 调用 8000 端口常驻 Qwen3.6 进行单图反推/提示词扩写 -> 官方 H3 Ref2VA -> TE-Speed 残差缓存。使用当前 EZ H3 Ref2VA INT8 ConvRot + Heretic NVFP4 TE + 双 VAE；单图必填，避免在 ComfyUI 内重复加载 Qwen3.6。"
+}

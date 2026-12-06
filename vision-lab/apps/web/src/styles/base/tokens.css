@@ -1,0 +1,29 @@
+:root {
+  color-scheme: dark;
+  --bg: #030914;
+  --panel: rgba(14, 25, 38, 0.78);
+  --panel-strong: rgba(18, 31, 46, 0.92);
+  --line: rgba(255, 255, 255, 0.095);
+  --line-strong: rgba(34, 229, 255, 0.72);
+  --text: #f6fbff;
+  --muted: rgba(230, 240, 250, 0.62);
+  --subtle: rgba(230, 240, 250, 0.38);
+  --cyan: #18d9ef;
+  --blue: #0f86ff;
+  --violet: #8a28ea;
+  --magenta: #df2d94;
+  --orange: #ff9f1a;
+  --danger: #ff503f;
+  --radius: 12px;
+  --control-radius: 9px;
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body.theme-contrast {
+  --bg: #000;
+  --panel: rgba(13, 24, 35, 0.94);
+  --panel-strong: rgba(18, 36, 52, 0.98);
+  --line: rgba(255, 255, 255, 0.18);
+  --muted: rgba(241, 246, 255, 0.74);
+  --subtle: rgba(241, 246, 255, 0.5);
+}

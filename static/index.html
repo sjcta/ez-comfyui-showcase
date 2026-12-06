@@ -8,13 +8,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ez ComfyUI Showcase</title>
 <link rel="icon" type="image/png" href="static/icons/ez-site-logo-64.png">
-<link id="cwStyleLink" rel="stylesheet" href="static/css/style.css?v=1783354076">
+<link id="cwStyleLink" rel="stylesheet" href="static/css/style.css?v=1791200000">
 <script>
 if (location.protocol === 'file:') {
   location.replace('http://localhost:18000/');
 }
 </script>
-<script src="static/js/module_loader.js?v=1783354076"></script>
+<script src="static/js/module_loader.js?v=1791200000"></script>
 </head>
 <body data-theme="crypto">
 <div id="cw-sprite-slot"></div>
@@ -25,6 +25,7 @@ if (location.protocol === 'file:') {
 <header class="titlebar">
   <div class="logo"><span class="site-logo-wrap"><img class="site-logo-image" src="static/icons/ez-site-logo-64.png" alt="EZ ComfyUI logo"></span><span class="site-logo-text">Ez ComfyUI</span><span class="site-version-badge" id="siteVersionBadge" aria-label="当前版本"></span></div>
   <div class="titlebar-right">
+    <button class="tb-wf-mgr-btn tb-assets-btn" id="tbAssetsBtn" onclick="if(window.CW&&CW.toggleAssetLibrary)CW.toggleAssetLibrary()" title="资源库" aria-label="资源库"><svg class="cw-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-library"/></svg><span class="tb-nav-label">资源库</span></button>
     <button class="tb-wf-mgr-btn" id="tbDeviceBtn" onclick="if(window.CW&&CW.openDeviceMgr)CW.openDeviceMgr()" title="设备管理"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-monitor-cog"/></svg>设备管理</button>
     <button class="tb-wf-mgr-btn" id="tbWfMgrBtn" onclick="if(window.CW&&CW.openWfMgr)CW.openWfMgr()" title="工作流管理"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-workflow"/></svg>工作流管理</button>
     <button class="tb-log-btn" id="tbLogBtn" onclick="CW.toggleLog()" title="日志"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>日志</button>
@@ -101,21 +102,124 @@ if (location.protocol === 'file:') {
     <div class="device-mgr-layout">
 
       <!-- 右侧：设备卡片网格 -->
-      <div class="device-mgr-main" id="devicePane">
+      <div class="device-mgr-main" id="devicePane" data-access-point-tab="all">
         <div class="device-mgr-toolbar">
           <div class="dmt-left">
-            <span class="dmt-label">已注册设备</span>
+            <div class="device-mgr-tabs" role="tablist" aria-label="接入点类型">
+              <button type="button" class="device-mgr-tab active" id="deviceMgrTabAll" onclick="CW.switchAccessPointTab('all')">全部</button>
+              <button type="button" class="device-mgr-tab" id="deviceMgrTabDevice" onclick="CW.switchAccessPointTab('device')">计算设备</button>
+              <button type="button" class="device-mgr-tab" id="deviceMgrTabApi" onclick="CW.switchAccessPointTab('api')">API 服务</button>
+            </div>
           </div>
           <div class="dmt-right">
             <button class="wf-mgr-gold-btn" onclick="CW.openDeviceEditor('')"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#icon-plus"/></svg> 添加设备</button>
+            <button class="wf-mgr-gold-btn api-add-point-btn" onclick="CW.openProviderConnectionEditor()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#icon-lock"/></svg> 添加 API</button>
             <button class="wf-mgr-btn" onclick="CW.refreshAllDevices()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#icon-refresh-cw"/></svg> 刷新</button>
           </div>
         </div>
-        <div class="device-list" id="deviceListContainer"></div>
+        <div class="access-point-scroll" id="accessPointListContainer">
+          <section class="access-point-section" id="deviceAccessPointSection" aria-label="计算设备">
+            <div class="access-point-section-title">计算设备 <small>本地与局域网算力</small></div>
+            <div class="device-list" id="deviceListContainer"></div>
+          </section>
+          <section class="access-point-section" id="providerAccessPointSection" aria-label="API 服务">
+            <div class="access-point-section-title">API 服务 <small>云端模型接入点</small></div>
+            <div class="provider-list" id="providerListContainer"></div>
+          </section>
+        </div>
       </div>
       <div id="deviceToast" class="device-toast"></div>
     </div>
 
+  </div>
+</div>
+
+<!-- ═══ API 接入点编辑弹窗 ═══ -->
+<div class="v4-overlay" id="providerConnectionModal">
+  <div class="v4-card narrow provider-connection-card">
+    <div class="v4-header modal-hero-header">
+      <div class="modal-hero-copy">
+        <span class="v4-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-lock"/></svg> <span id="providerConnectionModalTitle">添加 MiniMax API</span></span>
+        <p class="modal-hero-subtitle">Key 只提交到 EZ 后端并加密保存，不会回显到浏览器或历史记录。</p>
+      </div>
+      <button class="v4-close" onclick="CW.closeProviderConnectionEditor()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-x"/></svg></button>
+    </div>
+    <form id="providerConnectionForm" class="v4-body compact" onsubmit="event.preventDefault(); CW.saveProviderConnection()">
+      <div class="de-glass-section">
+        <div class="de-glass-section-title"><svg class="cw-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-file-text"/></svg> 连接身份</div>
+        <div class="de-glass-body de-field-grid provider-identity-fields">
+          <div class="de-field-block de-field-block-span">
+            <label class="de-field-label" for="providerConnectionName">连接名称</label>
+            <input id="providerConnectionName" name="display_name" class="de-field-input" placeholder="例如：我的 MiniMax 主账号" required maxlength="80">
+          </div>
+          <div class="de-field-block de-field-block-span">
+            <label class="de-field-label" for="providerConnectionKey">MiniMax API Key</label>
+            <input id="providerConnectionKey" name="api_key" class="de-field-input" type="password" autocomplete="new-password" placeholder="粘贴 API Key（sk-api... 或 sk-cp...）" minlength="8" oninput="CW.previewProviderKeyKind(this.value)">
+            <small id="providerKeyDetection" class="provider-key-detection">保存后会自动识别 Key 类型，并探测国内/海外连接地址。</small>
+            <small class="provider-endpoint-hint">一个 API 卡片只保存一组 Key。需要普通 API 和 Token Plan 时，请分别添加两张卡片。</small>
+          </div>
+        </div>
+        <label class="provider-consent-box">
+          <input type="checkbox" name="asset_consent" required>
+          <span class="provider-consent-copy"><strong>允许发送参考素材</strong><small>图片或视频任务选择参考图时，素材会发送给 MiniMax；纯文生图和语音任务不会上传素材。</small></span>
+        </label>
+        <div class="provider-capability-note">
+          <span class="provider-capability-label">自动匹配</span>
+          <span>普通 API → H3 / Hailuo / 图片 / 语音</span><i>·</i><span>Token Plan（原 Coding Plan）→ 图片 / 语音，Hailuo 以视频权益为准</span>
+          <small>H3 不在 Token Plan 覆盖范围；Music 仅限 2026-08-20 前已有付费 API 权限的账号。M3 / M2.7 属于文本 API，当前不生成创作卡片。</small>
+        </div>
+      </div>
+      <div id="providerConnectionFormMessage" class="provider-form-message" role="status"></div>
+    </form>
+    <div class="de-glass-footer">
+      <button class="btn" onclick="CW.closeProviderConnectionEditor()">取消</button>
+      <button class="btn btn-primary" type="button" onclick="CW.saveProviderConnection()">保存并测试</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 云端生成卡片弹窗 ═══ -->
+<div class="v4-overlay" id="cloudGenerationModal">
+  <div class="v4-card narrow cloud-generation-card">
+    <div class="v4-header modal-hero-header">
+      <div class="modal-hero-copy">
+        <span class="v4-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-zap"/></svg> <span id="cloudGenerationTitle">MiniMax 云端生成</span></span>
+        <p class="modal-hero-subtitle" id="cloudGenerationSubtitle">按卡片能力填写参数，由独立 Worker 提交到 MiniMax。额度查询失败不阻止提交。</p>
+      </div>
+      <button class="v4-close" type="button" onclick="CW.closeCloudGeneration()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-x"/></svg></button>
+    </div>
+    <form id="cloudGenerationForm" class="v4-body compact" onsubmit="event.preventDefault(); CW.submitCloudGeneration()">
+      <div class="de-glass-section" id="cloudReferenceSection">
+        <div class="de-glass-section-title"><svg class="cw-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-image"/></svg> 参考素材</div>
+        <div class="de-glass-body cloud-upload-body" id="cloudSingleReference">
+          <input id="cloudReferenceImage" type="file" accept="image/*" class="cloud-file-input">
+          <label class="cloud-upload-drop" for="cloudReferenceImage"><span id="cloudImagePreview" class="cloud-image-preview"><svg class="cw-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#icon-upload"/></svg></span><span><strong id="cloudReferenceTitle">选择 1 张参考图</strong><small id="cloudImageStatus">支持 PNG / JPG / WebP，最大 20MB</small></span></label>
+        </div>
+        <div class="de-glass-body cloud-h3-reference-grid" id="cloudH3References" hidden>
+          <div class="cloud-h3-upload" data-h3-role="first_frame"><input id="cloudH3FirstFrame" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="cloud-file-input"><label for="cloudH3FirstFrame"><strong>首帧图片</strong><small id="cloudH3FirstFrameStatus">JPG / PNG / WebP，≤30MB</small></label></div>
+          <div class="cloud-h3-upload" data-h3-role="last_frame"><input id="cloudH3LastFrame" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="cloud-file-input"><label for="cloudH3LastFrame"><strong>尾帧图片</strong><small id="cloudH3LastFrameStatus">与首帧成对使用</small></label></div>
+          <div class="cloud-h3-upload" data-h3-role="reference_image"><input id="cloudH3ReferenceImage" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="cloud-file-input"><label for="cloudH3ReferenceImage"><strong>参考图片</strong><small id="cloudH3ReferenceImageStatus">角色 / 场景参考，≤30MB</small></label></div>
+          <div class="cloud-h3-upload" data-h3-role="reference_video"><input id="cloudH3ReferenceVideo" type="file" accept="video/mp4,video/quicktime" class="cloud-file-input"><label for="cloudH3ReferenceVideo"><strong>参考视频</strong><small id="cloudH3ReferenceVideoStatus">MP4 / MOV，本地直传≤45MB</small></label></div>
+          <div class="cloud-h3-upload" data-h3-role="reference_audio"><input id="cloudH3ReferenceAudio" type="file" accept="audio/wav,audio/mpeg" class="cloud-file-input"><label for="cloudH3ReferenceAudio"><strong>参考音频</strong><small id="cloudH3ReferenceAudioStatus">WAV / MP3，≤15MB</small></label></div>
+        </div>
+      </div>
+      <div class="de-glass-section">
+        <div class="de-glass-section-title"><svg class="cw-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-send"/></svg> 生成参数</div>
+        <div class="de-glass-body de-field-grid">
+          <div class="de-field-block de-field-block-span"><label class="de-field-label" for="cloudPrompt" id="cloudPromptLabel">提示词</label><textarea id="cloudPrompt" class="de-field-input cloud-prompt-input" rows="4" maxlength="2000" placeholder="描述希望生成的内容" required></textarea></div>
+          <div class="cloud-param-group" id="cloudVideoParams"><div class="de-field-block de-field-block-span" id="cloudVideoModeBlock" hidden><label class="de-field-label" for="cloudVideoMode">输入模式</label><select id="cloudVideoMode" class="de-field-input"><option value="text">文生视频</option><option value="first_frame">首帧图生视频</option><option value="first_last">首尾帧生成</option><option value="reference">多模态参考生成</option></select></div><div class="de-field-block"><label class="de-field-label" for="cloudDuration">时长</label><select id="cloudDuration" class="de-field-input"><option value="6">6 秒</option><option value="10">10 秒</option></select></div><div class="de-field-block"><label class="de-field-label" for="cloudResolution">分辨率</label><select id="cloudResolution" class="de-field-input"><option value="768P">768P</option><option value="1080P">1080P</option></select></div><div class="de-field-block de-field-block-span" id="cloudRatioBlock" hidden><label class="de-field-label" for="cloudRatio">画面比例</label><select id="cloudRatio" class="de-field-input"><option value="16:9">16:9 横屏</option><option value="9:16">9:16 竖屏</option><option value="1:1">1:1 方形</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="21:9">21:9 超宽</option><option value="adaptive">跟随参考素材</option></select></div></div>
+          <div class="cloud-param-group" id="cloudImageParams" hidden><div class="de-field-block de-field-block-span"><label class="de-field-label" for="cloudAspectRatio">图片比例</label><select id="cloudAspectRatio" class="de-field-input"><option value="1:1">1:1 方形</option><option value="16:9">16:9 横屏</option><option value="9:16">9:16 竖屏</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9 超宽</option></select></div></div>
+          <div class="cloud-param-group" id="cloudSpeechParams" hidden><div class="de-field-block"><label class="de-field-label" for="cloudVoiceId">音色</label><select id="cloudVoiceId" class="de-field-input"><option value="male-qn-qingse">青涩男声</option><option value="female-shaonv">少女音</option><option value="female-yujie">御姐音</option><option value="presenter_male">男主持</option></select></div><div class="de-field-block"><label class="de-field-label" for="cloudEmotion">情绪</label><select id="cloudEmotion" class="de-field-input"><option value="neutral">自然</option><option value="happy">开心</option><option value="sad">悲伤</option><option value="angry">生气</option><option value="surprised">惊讶</option></select></div><div class="de-field-block de-field-block-span"><label class="de-field-label" for="cloudSpeed">语速 <output id="cloudSpeedValue">1.0×</output></label><input id="cloudSpeed" class="de-field-input cloud-range" type="range" min="0.5" max="2" step="0.1" value="1"></div></div>
+          <div class="cloud-param-group" id="cloudMusicParams" hidden><div class="de-field-block de-field-block-span"><label class="de-field-label" for="cloudLyrics">歌词（可选）</label><textarea id="cloudLyrics" class="de-field-input cloud-prompt-input" rows="6" maxlength="3500" placeholder="支持 [Verse]、[Chorus] 等段落标签；留空时可自动作词"></textarea></div><label class="cloud-toggle-option"><input id="cloudLyricsOptimizer" type="checkbox" checked><span><strong>自动作词</strong><small>歌词留空时根据音乐描述生成歌词</small></span></label><label class="cloud-toggle-option"><input id="cloudInstrumental" type="checkbox"><span><strong>纯音乐</strong><small>不生成人声，忽略歌词</small></span></label></div>
+        </div>
+      </div>
+      <div id="cloudEstimate" class="cloud-estimate-note">费用/积分仅作预估提示，最终以 MiniMax 远端返回为准。</div>
+      <div id="cloudGenerationMessage" class="provider-form-message" role="status"></div>
+    </form>
+    <div class="de-glass-footer">
+      <button class="btn" type="button" onclick="CW.closeCloudGeneration()">取消</button>
+      <button class="btn btn-primary" type="button" id="cloudGenerationSubmit" onclick="CW.submitCloudGeneration()">提交云端任务</button>
+    </div>
   </div>
 </div>
 
@@ -157,7 +261,7 @@ if (location.protocol === 'file:') {
                 </div>
                 <div class="wf-edit-row">
                   <label>标签</label>
-                  <div class="wf-edit-tags" id="wfEditTags"></div>
+                  <div class="wf-edit-tags" id="wfEditTags" role="list" aria-label="工作流标签，可拖动调整顺序"></div>
                   <div class="wf-edit-tag-add">
                     <input type="text" id="wfEditTagInput" list="v4WfEditTagSuggest" class="wf-edit-tag-input" placeholder="输入或选择标签，回车添加">
                     <datalist id="wfEditTagSuggest">
@@ -281,10 +385,16 @@ if (location.protocol === 'file:') {
   </div>
   <div class="sb-spacer"></div>
   <div class="sb-services">
-    <button class="svc-btn on" id="svcComfyUI" title="ComfyUI 实例管理">
-      <span class="svc-led" id="comfyLed"></span>
-      <span class="svc-label">ComfyUI</span>
-      <span class="svc-state" id="comfyState">ON</span>
+    <button class="svc-btn" id="svcComfyUI" title="VLM / P / A / V 资源实例；绿色常驻，黄色待机，红色忙碌">
+      <span class="svc-state" id="comfyState" role="status" aria-live="polite">
+        <span class="svc-inst resident"><span class="svc-inst-label">VLM:</span><span class="svc-inst-dot"></span></span>
+        <span class="svc-inst-sep" aria-hidden="true">｜</span>
+        <span class="svc-inst standby"><span class="svc-inst-label">P:</span><span class="svc-inst-dot"></span></span>
+        <span class="svc-inst-sep" aria-hidden="true">｜</span>
+        <span class="svc-inst standby"><span class="svc-inst-label">A:</span><span class="svc-inst-dot"></span></span>
+        <span class="svc-inst-sep" aria-hidden="true">｜</span>
+        <span class="svc-inst standby"><span class="svc-inst-label">V:</span><span class="svc-inst-dot"></span></span>
+      </span>
     </button>
   </div>
 </div>
@@ -298,12 +408,6 @@ if (location.protocol === 'file:') {
     <div class="col-section-header">
       <svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-workflow"/></svg><span>工作流选择</span>
     </div>
-    <div class="lab-entry-row hidden" id="labEntryRow" data-admin-only="true">
-      <a class="lab-entry-btn" href="labs" title="打开 Bernini、JoyAI-Echo 与 HY-World 2.0 官方案例测试页">
-        <svg class="cw-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-zap"/></svg>
-        <span>测试实验室</span>
-      </a>
-    </div>
     <div class="wf-tabs" id="wfTabs"></div>
     <div class="wf-grid" id="wfGrid"></div>
 
@@ -315,8 +419,8 @@ if (location.protocol === 'file:') {
       <div class="adv-body" id="advBody"><div id="advFields"></div></div>
     </div>
     
-</div><div class="gen-footer" style="display:none">
-      <button class="btn btn-primary" id="btnGenerate"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><use href="#icon-play"/></svg> 开始生成</button>
+</div><div class="gen-footer" style="display:none" role="group" aria-label="生成操作">
+      <button class="btn btn-primary gen-direct-btn" id="btnGenerate" type="button" title="使用当前提示词直接提交任务"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><use href="#icon-play"/></svg> 直接生成</button>
     </div>
   </div>
 
@@ -326,19 +430,19 @@ if (location.protocol === 'file:') {
   <!-- 中列：出图中 + 任务列表（瀑布流） -->
   <div class="col-center" id="colCenter">
     <div class="col-header">
-      <span class="col-title history-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><use href="#icon-image"/></svg> 出图任务列表</span>
+      <span class="col-title history-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><use href="#icon-image"/></svg> 任务列表</span>
       <span class="ch-count" id="histCount"></span>
       <input class="gf-search" id="gfStyle" type="text" placeholder="搜索..." oninput="CW.applyFilters()">
     </div>
     <div class="gallery-filters" id="galleryFilters">
-      <div class="gf-segment" role="group" aria-label="图片归属筛选">
-        <button class="gf-segment-btn active" type="button" data-owner-filter="all" onclick="CW.setHistoryOwnerFilter('all')">所有图片</button>
-        <button class="gf-segment-btn" type="button" data-owner-filter="mine" onclick="CW.setHistoryOwnerFilter('mine')">我的图片</button>
+      <div class="gf-segment" role="group" aria-label="任务归属筛选">
+        <button class="gf-segment-btn active" type="button" data-owner-filter="all" onclick="CW.setHistoryOwnerFilter('all')">所有任务</button>
+        <button class="gf-segment-btn" type="button" data-owner-filter="mine" onclick="CW.setHistoryOwnerFilter('mine')">我的任务</button>
         <button class="gf-segment-btn" type="button" data-owner-filter="favorite" onclick="CW.setHistoryOwnerFilter('favorite')">我的收藏</button>
         <button class="gf-segment-btn" type="button" data-owner-filter="other" onclick="CW.setHistoryOwnerFilter('other')">其他</button>
       </div>
       <span class="gf-sep"></span>
-      <div class="gf-segment gf-type-segment" role="group" aria-label="图片类型筛选">
+      <div class="gf-segment gf-type-segment" role="group" aria-label="任务类型筛选">
         <button class="gf-segment-btn active" type="button" data-type-filter="" onclick="CW.setHistoryTypeFilter('')">全部类型</button>
       </div>
     </div>
@@ -371,11 +475,17 @@ if (location.protocol === 'file:') {
       <svg class="cw-icon lb-protection-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-shield"/></svg>
     </button>
   </div>
+  <button class="lb-action-btn lb-h3-prompt-info" id="lbH3PromptInfoBtn" type="button" title="查看最终采样提示词" aria-label="查看最终采样提示词" style="display:none" onclick="if(window.CW&&CW.openLBH3PromptInfo)CW.openLBH3PromptInfo(event)">
+    <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><path d="M12 7.2h.01"/></svg>
+  </button>
   <div class="lb-image-export-wrap">
     <button class="lb-action-btn lb-share lb-image-export-toggle" id="lbShareBtn" type="button" title="导出" aria-label="导出" aria-expanded="false" onclick="if(window.CW&&CW.toggleLBImageExportMenu) CW.toggleLBImageExportMenu(event)">
       <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-upload"/></svg>
     </button>
     <div class="lb-image-export-menu" id="lbImageExportMenu" hidden>
+      <button class="lb-action-btn lb-image-export-item" id="lbCopyMediaUrlBtn" type="button" title="复制当前素材 URL" aria-label="复制当前素材 URL" onclick="if(window.CW&&CW.copyLBMediaUrl)CW.copyLBMediaUrl(event)">
+        <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-link"/></svg>
+      </button>
       <button class="lb-action-btn lb-image-export-item" type="button" title="导出到图生图" aria-label="导出到图生图" onclick="if(window.CW&&CW.importLBImage)CW.importLBImage('图生图', event)">
         <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-edit"/></svg>
       </button>
@@ -384,6 +494,17 @@ if (location.protocol === 'file:') {
       </button>
       <button class="lb-action-btn lb-image-export-item" type="button" title="导出到放大" aria-label="导出到放大" onclick="if(window.CW&&CW.importLBImage)CW.importLBImage('放大', event)">
         <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-scaleup"/></svg>
+      </button>
+      <button class="lb-action-btn lb-image-export-item" type="button" title="导出到素材库" aria-label="导出到素材库" onclick="if(window.CW&&CW.saveLBMediaToAssetLibrary)CW.saveLBMediaToAssetLibrary(event)">
+        <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-library"/></svg>
+      </button>
+    </div>
+    <div class="lb-audio-export-menu" id="lbAudioExportMenu" hidden>
+      <button class="lb-action-btn lb-image-export-item" id="lbCopyAudioUrlBtn" type="button" title="复制音频 URL" aria-label="复制音频 URL" onclick="if(window.CW&&CW.copyLBAudioLink)CW.copyLBAudioLink(event)">
+        <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-link"/></svg>
+      </button>
+      <button class="lb-action-btn lb-image-export-item" type="button" title="导出到素材库" aria-label="导出到素材库" onclick="if(window.CW&&CW.saveLBMediaToAssetLibrary)CW.saveLBMediaToAssetLibrary(event)">
+        <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-library"/></svg>
       </button>
     </div>
   </div>
@@ -401,6 +522,7 @@ if (location.protocol === 'file:') {
     <img id="lbImg" src="" alt="">
     <img id="lbFullImg" src="" alt="" aria-hidden="true">
     <video id="lbVideo" controls playsinline preload="metadata"></video>
+    <audio id="lbAudio" controls preload="metadata"></audio>
   </div>
   <div class="lb-zoom-controls" id="lbZoomControls" hidden aria-label="图片缩放控制">
     <button class="lb-zoom-btn" id="lbZoomOut" type="button" title="缩小图片" aria-label="缩小图片" onclick="if(window.CW&&CW.adjustLBImageZoom)CW.adjustLBImageZoom(-0.25,event)">
@@ -433,6 +555,9 @@ if (location.protocol === 'file:') {
           <button class="lb-video-btn lb-video-icon-btn" type="button" title="导出到放大" aria-label="导出到放大" onclick="if(window.CW&&CW.importLBVideoFrame)CW.importLBVideoFrame('放大', event)">
             <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-scaleup"/></svg>
           </button>
+          <button class="lb-video-btn lb-video-icon-btn" type="button" title="导出到素材库" aria-label="导出到素材库" onclick="if(window.CW&&CW.saveLBMediaToAssetLibrary)CW.saveLBMediaToAssetLibrary(event)">
+            <svg class="cw-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-library"/></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -451,13 +576,32 @@ if (location.protocol === 'file:') {
   <div class="lb-info" id="lbInfo" role="button" tabindex="0" title="点击复制提示词" aria-label="复制提示词" onclick="if(window.CW&&CW.copyLBPrompt)CW.copyLBPrompt(event)" onkeydown="if((event.key==='Enter'||event.key===' ')&&window.CW&&CW.copyLBPrompt)CW.copyLBPrompt(event)"></div>
 </div>
 
+<div class="v4-overlay h3-prompt-info-modal" id="h3PromptInfoModal" aria-hidden="true" onclick="if(event.target===this&&window.CW&&CW.closeLBH3PromptInfo)CW.closeLBH3PromptInfo()">
+  <div class="h3-prompt-info-modal-inner" role="dialog" aria-modal="true" aria-labelledby="h3PromptInfoTitle">
+    <div class="v4-header modal-hero-header">
+      <div class="modal-hero-copy">
+        <span class="v4-title" id="h3PromptInfoTitle"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><path d="M12 7.2h.01"/></svg>最终采样提示词</span>
+        <p class="modal-hero-subtitle" id="h3PromptInfoMeta">MiniMax-H3 采样节点实际收到的字符串</p>
+      </div>
+      <button class="v4-close" type="button" title="关闭" aria-label="关闭" onclick="if(window.CW&&CW.closeLBH3PromptInfo)CW.closeLBH3PromptInfo()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-x"/></svg></button>
+    </div>
+    <div class="h3-prompt-info-body">
+      <div id="h3PromptInfoStages" class="h3-prompt-info-stages"><pre id="h3PromptInfoText" class="h3-prompt-info-text"></pre></div>
+      <div class="h3-prompt-info-footer">
+        <span class="h3-prompt-info-note">此内容来自渲染前的 Promptor / EZ H3 Director 输出；分段任务按采样阶段分别展示。</span>
+        <button class="wf-mgr-gold-btn" type="button" id="h3PromptInfoCopyBtn" onclick="if(window.CW&&CW.copyLBH3Prompt)CW.copyLBH3Prompt(event)"><svg class="cw-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-copy"/></svg>复制提示词</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="wfFileInput" accept=".json" style="display:none">
 
 
 <div class="v4-overlay" id="instPopup" onclick="if(event.target===this)CW.closeInstPopup()">
   <div class="inst-popup wf-overlay-inner">
     <div class="v4-header device-grad-header">
-      <span class="v4-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-server"/></svg><span id="v4InstPopupTitle">ComfyUI 实例管理</span></span>
+      <span class="v4-title"><svg class="cw-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-server"/></svg><span id="v4InstPopupTitle">VLM / P / A / V 资源实例</span></span>
       <button class="v4-close" onclick="CW.closeInstPopup()"><svg class="cw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><use href="#icon-x"/></svg></button>
     </div>
     <div class="inst-popup-body">

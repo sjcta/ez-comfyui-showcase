@@ -1,0 +1,639 @@
+{
+  "FireRedTTS3LoadModel": {
+    "input": {
+      "required": {
+        "repo": [
+          [
+            "FireRedTTS3-bf16",
+            "FireRedTTS3-int8",
+            "FireRedTTS3-fp32"
+          ],
+          {
+            "default": "FireRedTTS3-bf16",
+            "tooltip": "Weight source. bf16 keeps the flow head/decoder in fp32 and matches official mixed-precision compute (recommended). int8 ConvRot quantizes the transformer linears (smallest, experimental). fp32 is the official full-precision repo. Missing files download when download_if_missing is on; otherwise the error tells you where to place them."
+          }
+        ],
+        "variant": [
+          [
+            "fireredtts3_base",
+            "fireredtts3_instruct"
+          ],
+          {
+            "default": "fireredtts3_instruct",
+            "tooltip": "base: zero-shot cloning in 24 languages + 21 Chinese dialects using language tags. instruct: voice design (Chinese/English only) + speech editing; its cloning inherits the language from the reference audio (no language tags)."
+          }
+        ],
+        "dtype": [
+          [
+            "auto",
+            "bf16",
+            "fp32"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "bf16 stores the backbone LLM and RedAE encoder in bf16 (same compute as the official autocast path) and keeps the flow head/decoder fp32. fp32 is full precision. auto picks bf16 on supported GPUs."
+          }
+        ],
+        "device": [
+          [
+            "auto",
+            "cuda",
+            "cpu"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Device for inference. auto follows ComfyUI's current torch device; cpu is a slow fallback."
+          }
+        ],
+        "attention": [
+          [
+            "auto",
+            "sdpa",
+            "flash_attention",
+            "sageattention"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Attention backend for the Qwen3 transformers. auto uses flash_attention when flash_attn is installed and compatible (CUDA + bf16 compute), else sdpa. The fp32 RedAE decoder always uses sdpa."
+          }
+        ],
+        "download_if_missing": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Download the selected weights, RedAE codec, tokenizer, CAM++ and FastText language-ID files into ComfyUI/models/fireredtts3 when missing."
+          }
+        ]
+      }
+    },
+    "output": [
+      "FIREREDTTS3_MODEL"
+    ]
+  },
+  "FireRedTTS3VoiceClone": {
+    "input": {
+      "required": {
+        "firered_model": [
+          "FIREREDTTS3_MODEL"
+        ],
+        "text": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "Hello! This is FireRedTTS3 running natively inside ComfyUI.",
+            "tooltip": "Text to synthesize. Long text is split into sentences automatically when do_split is on."
+          }
+        ],
+        "prompt_audio": [
+          "AUDIO",
+          {
+            "tooltip": "Reference voice clip for zero-shot cloning. Clean speech with little noise works best."
+          }
+        ],
+        "prompt_text": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "",
+            "tooltip": "Exact transcript of the reference clip. Strongly improves cloning quality."
+          }
+        ],
+        "language": [
+          [
+            "auto",
+            "Chinese",
+            "English",
+            "Cantonese",
+            "Japanese",
+            "Korean",
+            "Spanish",
+            "French",
+            "Russian",
+            "Arabic",
+            "Turkish",
+            "Indonesian",
+            "Portuguese",
+            "Italian",
+            "Dutch",
+            "Vietnamese",
+            "German",
+            "Ukrainian",
+            "Thai",
+            "Polish",
+            "Romanian",
+            "Greek",
+            "Czech",
+            "Finnish",
+            "Hindi",
+            "ZH_Anhui",
+            "ZH_Fujian",
+            "ZH_Gansu",
+            "ZH_Guizhou",
+            "ZH_Hebei",
+            "ZH_Henan",
+            "ZH_Hubei",
+            "ZH_Hunan",
+            "ZH_Jiangxi",
+            "ZH_Liaoning",
+            "ZH_Minnan",
+            "ZH_Ningxia",
+            "ZH_Shaanxi",
+            "ZH_Shandong",
+            "ZH_Shanghai",
+            "ZH_Shanxi",
+            "ZH_Sichuan",
+            "ZH_Tianjin",
+            "ZH_Wenzhou",
+            "ZH_Wu",
+            "ZH_Yunnan"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Language or Chinese dialect tag. auto uses FastText (24 languages) with zh/ja/en heuristic fallback. For best cloning, match the prompt audio language."
+          }
+        ],
+        "n_timesteps": [
+          "INT",
+          {
+            "default": 10,
+            "min": 1,
+            "max": 50,
+            "step": 1,
+            "tooltip": "Flow-matching steps per generated audio patch. 10 is the official default; more is slower with diminishing returns."
+          }
+        ],
+        "inference_cfg": [
+          "FLOAT",
+          {
+            "default": 2.0,
+            "min": 0.0,
+            "max": 4.0,
+            "step": 0.05,
+            "tooltip": "Classifier-free guidance strength for the flow head. 0 disables CFG. Official defaults: 2.0 for cloning, 1.2 for design/edits."
+          }
+        ],
+        "stop_threshold": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.05,
+            "max": 0.95,
+            "step": 0.05,
+            "tooltip": "Stop-token probability threshold that ends generation. Higher values allow longer audio."
+          }
+        ],
+        "seed": [
+          "INT",
+          {
+            "default": 42,
+            "min": 0,
+            "max": 2147483647,
+            "tooltip": "0 uses the current random state. A positive value is repeatable."
+          }
+        ],
+        "max_audio_seconds": [
+          "FLOAT",
+          {
+            "default": 64.0,
+            "min": 4.0,
+            "max": 160.0,
+            "step": 1.0,
+            "tooltip": "Hard cap on generated audio length per sentence (64s is the official maximum)."
+          }
+        ],
+        "do_tn": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Run text normalization (numbers, dates, units to spoken form). Chinese/English use local wetext; other languages get basic cleaning."
+          }
+        ],
+        "do_split": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Split long text into sentences and generate them one by one (cross-faded together)."
+          }
+        ],
+        "cross_fade_ms": [
+          "FLOAT",
+          {
+            "default": 50.0,
+            "min": 0.0,
+            "max": 500.0,
+            "step": 10.0,
+            "tooltip": "Cross-fade between sentence segments in milliseconds."
+          }
+        ]
+      }
+    },
+    "output": [
+      "AUDIO"
+    ]
+  },
+  "FireRedTTS3VoiceDesign": {
+    "input": {
+      "required": {
+        "firered_model": [
+          "FIREREDTTS3_MODEL"
+        ],
+        "instruction": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "A gentle young female voice, speaking a little slowly, with a playful touch.",
+            "tooltip": "Natural-language voice description (gender, age, timbre, emotion, pace, accent). Any language works; the model card's Chinese examples are also good templates. No reference audio needed."
+          }
+        ],
+        "text": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "Hello! This is FireRedTTS3 running natively inside ComfyUI.",
+            "tooltip": "Text to synthesize with the designed voice."
+          }
+        ],
+        "language": [
+          [
+            "auto",
+            "Chinese",
+            "English"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Language of the text; used for text normalization and sentence splitting only. Voice design synthesis itself only works reliably in Chinese/English (upstream limitation: no language conditioning without a reference clip); other languages produce accented/garbled speech. For other languages, design the voice in English/Chinese, then clone the result with the base model and a language tag."
+          }
+        ],
+        "text_temperature": [
+          "FLOAT",
+          {
+            "default": 0.7,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "tooltip": "Sampling temperature for the model's voice-plan text (Chain-of-Thought)."
+          }
+        ],
+        "text_top_p": [
+          "FLOAT",
+          {
+            "default": 0.8,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "tooltip": "Top-p for the voice-plan text."
+          }
+        ],
+        "text_top_k": [
+          "INT",
+          {
+            "default": 20,
+            "min": 0,
+            "max": 500,
+            "step": 1,
+            "tooltip": "Top-k for the voice-plan text. 0 disables."
+          }
+        ],
+        "text_repetition_penalty": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 1.0,
+            "max": 2.0,
+            "step": 0.05,
+            "tooltip": "Repetition penalty for the voice-plan text. 1.0 is the official default."
+          }
+        ],
+        "n_timesteps": [
+          "INT",
+          {
+            "default": 10,
+            "min": 1,
+            "max": 50,
+            "step": 1,
+            "tooltip": "Flow-matching steps per generated audio patch. 10 is the official default; more is slower with diminishing returns."
+          }
+        ],
+        "inference_cfg": [
+          "FLOAT",
+          {
+            "default": 1.2,
+            "min": 0.0,
+            "max": 4.0,
+            "step": 0.05,
+            "tooltip": "Classifier-free guidance strength for the flow head. 0 disables CFG. Official defaults: 2.0 for cloning, 1.2 for design/edits."
+          }
+        ],
+        "seed": [
+          "INT",
+          {
+            "default": 42,
+            "min": 0,
+            "max": 2147483647,
+            "tooltip": "0 uses the current random state. A positive value is repeatable."
+          }
+        ],
+        "max_audio_seconds": [
+          "FLOAT",
+          {
+            "default": 64.0,
+            "min": 4.0,
+            "max": 160.0,
+            "step": 1.0,
+            "tooltip": "Hard cap on generated audio length per sentence (64s is the official maximum)."
+          }
+        ],
+        "do_tn": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Run text normalization (numbers, dates, units to spoken form). Chinese/English use local wetext; other languages get basic cleaning."
+          }
+        ],
+        "do_split": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Split long text into sentences and generate them one by one (cross-faded together)."
+          }
+        ],
+        "cross_fade_ms": [
+          "FLOAT",
+          {
+            "default": 50.0,
+            "min": 0.0,
+            "max": 500.0,
+            "step": 10.0,
+            "tooltip": "Cross-fade between sentence segments in milliseconds."
+          }
+        ]
+      }
+    },
+    "output": [
+      "AUDIO",
+      "STRING"
+    ]
+  },
+  "FireRedTTS3SemanticEdit": {
+    "input": {
+      "required": {
+        "firered_model": [
+          "FIREREDTTS3_MODEL"
+        ],
+        "audio": [
+          "AUDIO",
+          {
+            "tooltip": "Input speech to edit."
+          }
+        ],
+        "instruction": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "Replace 'cats' with 'dogs'.",
+            "tooltip": "Content edit instruction: insertion, deletion or substitution, e.g. \"insert 'really' after the word at index 8.\""
+          }
+        ],
+        "n_timesteps": [
+          "INT",
+          {
+            "default": 10,
+            "min": 1,
+            "max": 50,
+            "step": 1,
+            "tooltip": "Flow-matching steps per generated audio patch. 10 is the official default; more is slower with diminishing returns."
+          }
+        ],
+        "inference_cfg": [
+          "FLOAT",
+          {
+            "default": 1.2,
+            "min": 0.0,
+            "max": 4.0,
+            "step": 0.05,
+            "tooltip": "Classifier-free guidance strength for the flow head. 0 disables CFG. Official defaults: 2.0 for cloning, 1.2 for design/edits."
+          }
+        ],
+        "stop_threshold": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.05,
+            "max": 0.95,
+            "step": 0.05,
+            "tooltip": "Stop-token probability threshold that ends generation. Higher values allow longer audio."
+          }
+        ],
+        "seed": [
+          "INT",
+          {
+            "default": 42,
+            "min": 0,
+            "max": 2147483647,
+            "tooltip": "0 uses the current random state. A positive value is repeatable."
+          }
+        ],
+        "max_audio_seconds": [
+          "FLOAT",
+          {
+            "default": 64.0,
+            "min": 4.0,
+            "max": 160.0,
+            "step": 1.0,
+            "tooltip": "Hard cap on generated audio length per sentence (64s is the official maximum)."
+          }
+        ]
+      }
+    },
+    "output": [
+      "AUDIO",
+      "STRING"
+    ]
+  },
+  "FireRedTTS3AcousticEdit": {
+    "input": {
+      "required": {
+        "firered_model": [
+          "FIREREDTTS3_MODEL"
+        ],
+        "audio": [
+          "AUDIO",
+          {
+            "tooltip": "Input speech to transform."
+          }
+        ],
+        "mode": [
+          [
+            "speed",
+            "pitch",
+            "volume"
+          ],
+          {
+            "default": "speed",
+            "tooltip": "Acoustic attribute to edit. Uses the model's trained instruction templates."
+          }
+        ],
+        "value": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": -6.0,
+            "max": 6.0,
+            "step": 0.1,
+            "tooltip": "speed: 0.5-2.0 (rate multiplier). volume: 0.3-2.0 (gain multiplier). pitch: -6 to +6 semitone-like steps (rounded to an integer, not 0)."
+          }
+        ],
+        "n_timesteps": [
+          "INT",
+          {
+            "default": 10,
+            "min": 1,
+            "max": 50,
+            "step": 1,
+            "tooltip": "Flow-matching steps per generated audio patch. 10 is the official default; more is slower with diminishing returns."
+          }
+        ],
+        "inference_cfg": [
+          "FLOAT",
+          {
+            "default": 1.2,
+            "min": 0.0,
+            "max": 4.0,
+            "step": 0.05,
+            "tooltip": "Classifier-free guidance strength for the flow head. 0 disables CFG. Official defaults: 2.0 for cloning, 1.2 for design/edits."
+          }
+        ],
+        "stop_threshold": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.05,
+            "max": 0.95,
+            "step": 0.05,
+            "tooltip": "Stop-token probability threshold that ends generation. Higher values allow longer audio."
+          }
+        ],
+        "seed": [
+          "INT",
+          {
+            "default": 42,
+            "min": 0,
+            "max": 2147483647,
+            "tooltip": "0 uses the current random state. A positive value is repeatable."
+          }
+        ],
+        "max_audio_seconds": [
+          "FLOAT",
+          {
+            "default": 64.0,
+            "min": 4.0,
+            "max": 160.0,
+            "step": 1.0,
+            "tooltip": "Hard cap on generated audio length per sentence (64s is the official maximum)."
+          }
+        ]
+      },
+      "optional": {
+        "custom_instruction": [
+          "STRING",
+          {
+            "multiline": true,
+            "default": "",
+            "tooltip": "Optional raw instruction override (e.g. 'adjust the speed to 0.5x'). Leave empty to build it from mode + value."
+          }
+        ]
+      }
+    },
+    "output": [
+      "AUDIO"
+    ]
+  },
+  "FireRedTTS3WhisperTranscribe": {
+    "input": {
+      "required": {
+        "audio": [
+          "AUDIO",
+          {
+            "tooltip": "Reference audio to transcribe for the FireRedTTS3 prompt_text input."
+          }
+        ],
+        "model": [
+          [
+            "whisper-large-v3-turbo",
+            "whisper-large-v3",
+            "whisper-medium",
+            "whisper-small",
+            "whisper-tiny"
+          ],
+          {
+            "default": "whisper-large-v3-turbo",
+            "tooltip": "Whisper ASR model. Turbo is fast and usually accurate enough for reference transcripts. Downloads into ComfyUI/models/audio_encoders when missing."
+          }
+        ],
+        "dtype": [
+          [
+            "auto",
+            "bf16",
+            "fp32"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Whisper precision. auto uses bf16 on supported CUDA/XPU and fp32 otherwise."
+          }
+        ],
+        "language": [
+          [
+            "auto",
+            "english",
+            "chinese",
+            "japanese",
+            "korean",
+            "french",
+            "german",
+            "spanish",
+            "portuguese",
+            "russian",
+            "italian",
+            "hindi",
+            "arabic"
+          ],
+          {
+            "default": "auto",
+            "tooltip": "Reference audio language. auto detects it; setting it can improve transcript accuracy."
+          }
+        ],
+        "task": [
+          [
+            "transcribe",
+            "translate"
+          ],
+          {
+            "default": "transcribe",
+            "tooltip": "transcribe keeps the original language; translate outputs English."
+          }
+        ],
+        "chunk_length_s": [
+          "INT",
+          {
+            "default": 30,
+            "min": 0,
+            "max": 120,
+            "step": 1,
+            "tooltip": "Whisper chunk length for longer reference clips. 0 lets Transformers choose."
+          }
+        ],
+        "download_if_missing": [
+          "BOOLEAN",
+          {
+            "default": true,
+            "tooltip": "Download the selected Whisper model into ComfyUI/models/audio_encoders if it is missing."
+          }
+        ]
+      }
+    },
+    "output": [
+      "AUDIO",
+      "STRING"
+    ]
+  }
+}

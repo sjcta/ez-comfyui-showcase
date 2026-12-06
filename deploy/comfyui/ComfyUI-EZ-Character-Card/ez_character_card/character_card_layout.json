@@ -1,0 +1,29 @@
+{
+  "title": "CHARACTER DESIGN SHEET",
+  "subtitle": "HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES",
+  "canvas": {
+    "width": 4096,
+    "height": 5900,
+    "auto_height": true,
+    "background": "#FFFFFF",
+    "text": "#111827",
+    "muted": "#6B7280",
+    "border": "#D1D5DB",
+    "placeholder": "#FFFFFF",
+    "accent": "#111827"
+  },
+  "slots": [
+    {"name": "face_front", "label": "HEAD · FRONT", "x": 50, "y": 300, "w": 1296, "h": 1728, "fit": "face_closeup", "padding": 0.04, "margin_px": 0},
+    {"name": "face_45", "label": "HEAD · SIDE 45°", "x": 1398, "y": 300, "w": 1296, "h": 1728, "fit": "face_closeup", "padding": 0.04, "margin_px": 0},
+    {"name": "face_90", "label": "HEAD · SIDE 90°", "x": 2746, "y": 300, "w": 1296, "h": 1728, "fit": "face_closeup", "padding": 0.04, "margin_px": 0},
+    {"name": "hero", "label": "BODY · FRONT", "x": 50, "y": 2130, "w": 1296, "h": 2304, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "body_45", "label": "BODY · SIDE 45°", "x": 1398, "y": 2130, "w": 1296, "h": 2304, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "body_90", "label": "BODY · SIDE 90°", "x": 2746, "y": 2130, "w": 1296, "h": 2304, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "prop_1", "label": "PROP DETAIL 1", "x": 50, "y": 4520, "w": 963, "h": 620, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "prop_2", "label": "PROP DETAIL 2", "x": 1061, "y": 4520, "w": 963, "h": 620, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "prop_3", "label": "PROP DETAIL 3", "x": 2072, "y": 4520, "w": 963, "h": 620, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "prop_4", "label": "PROP DETAIL 4", "x": 3083, "y": 4520, "w": 963, "h": 620, "fit": "subject_contain", "padding": 0.04, "margin_px": 0},
+    {"name": "palette", "kind": "palette", "label": "COLOR PALETTE + MATERIAL CARDS", "auto_height": true, "x": 50, "y": 5220, "w": 3996, "h": 600}
+  ],
+  "output": "character_card.png"
+}

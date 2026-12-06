@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json",
+  "display_name": "MMX-H3 全能 · Comfy INT8 20步",
+  "description": "分离 FL2VA/Ref2VA 权重的原始 20 步 AddGuide 长视频版本，叠加 Sage Attention、Sol Attention 与 EasyCache。",
+  "fields": [
+    {
+      "key": "136::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考素材",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 9,
+      "hint": "可不上传素材，也可上传最多9张图、3个参考视频和3段参考音频。素材只决定首段，后续段由 AddGuide 自动续接。"
+    },
+    {
+      "key": "136::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "外部参考视频",
+      "order": 1,
+      "type": "multi_video_refs",
+      "value": "[]",
+      "max": 3
+    },
+    {
+      "key": "136::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "独立参考音频",
+      "order": 2,
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "max": 3
+    },
+    {
+      "key": "136::__h3_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "H3 续接模式",
+      "order": 3,
+      "type": "h3_mode",
+      "value": "reference",
+      "options": [
+        {
+          "value": "reference",
+          "label": "关键帧续接"
+        }
+      ]
+    },
+    {
+      "key": "136::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 4,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "20步三重加速延长版建议先用 0.4MP；质量越高，显存和耗时越高。"
+    },
+    {
+      "key": "600::creative_brief",
+      "zone": "user_input",
+      "visible": true,
+      "label": "长视频脚本",
+      "order": 5,
+      "type": "textarea",
+      "hint": "描述当前故事段落；最终时长不超过60秒，优先在场景边界结束，系统按每段最多15秒串联AddGuide。"
+    },
+    {
+      "key": "136::__h3_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "首段生成模式",
+      "order": 6,
+      "type": "h3_mode",
+      "value": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "自动判断"
+        },
+        {
+          "value": "t2v",
+          "label": "文生视频"
+        },
+        {
+          "value": "i2v",
+          "label": "单图首帧"
+        },
+        {
+          "value": "reference",
+          "label": "多模态参考"
+        }
+      ],
+      "hint": "自动：无素材走文生视频，有素材走多模态参考；如需把单图锁定为第一帧，请选“单图首帧”。"
+    },
+    {
+      "key": "136::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "136::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 7,
+      "type": "number"
+    },
+    {
+      "key": "136::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数",
+      "order": 8,
+      "type": "number"
+    },
+    {
+      "key": "136::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "目标视频时长",
+      "order": 9,
+      "type": "h3_duration",
+      "value": "15",
+      "presets": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60
+      ],
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "hint": "这是当前故事段落的实际时长，不要求凑满60秒；优先在场景边界结束，单个AddGuide阶段最长15秒。"
+    },
+    {
+      "key": "136::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "生成音频",
+      "order": 10,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ],
+      "hint": "每段使用 H3 原生同步音频；续接时使用上一段末尾39帧（约1.625秒）的同轨音频锁定节拍和曲调，拼接前自动裁掉重叠；Sol-Attn 使用 exact_kv_and_rows 保护生成音频行。"
+    },
+    {
+      "key": "129::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 11,
+      "type": "seed"
+    },
+    {
+      "key": "137::frame_idx",
+      "zone": "hidden",
+      "visible": false,
+      "label": "AddGuide 锚定帧",
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "124::steps",
+      "zone": "advanced",
+      "visible": false,
+      "label": "原生采样步数",
+      "type": "number",
+      "value": 20
+    },
+    {
+      "key": "124::scheduler",
+      "zone": "advanced",
+      "visible": false,
+      "label": "调度器",
+      "type": "select",
+      "options": [
+        "simple"
+      ],
+      "value": "simple"
+    },
+    {
+      "key": "123::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "type": "text",
+      "value": "res_multistep"
+    },
+    {
+      "key": "146::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "127::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "完整 FL2VA INT8 ConvRot 模型",
+      "type": "text",
+      "value": "minimax_h3_fl2va_int8_convrot.safetensors"
+    },
+    {
+      "key": "128::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Heretic NVFP4 文本编码器",
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    }
+  ]
+}

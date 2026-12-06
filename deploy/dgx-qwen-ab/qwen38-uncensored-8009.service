@@ -1,0 +1,13 @@
+[Unit]
+Description=Qwen3.8-27B Uncensored llama.cpp service on port 8009
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/sjcta/bin/start_qwen38_uncensored_8009.sh
+ExecStop=-/usr/bin/docker stop -t 20 qwen38-uncensored-llm
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=default.target

@@ -57,7 +57,14 @@ function initResizeHandle() {
 
 function clearPrompt() {
   var inp = $('#promptInput');
-  if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.focus(); }
+  var editor = $('#promptInputEditor');
+  if (editor) editor.innerHTML = '';
+  if (inp) {
+    inp.value = '';
+    inp.dispatchEvent(new Event('input'));
+    (editor || inp).focus();
+  }
+  if (window.CW && CW.syncClearPromptButton) CW.syncClearPromptButton();
   if (window.CW && typeof CW.clearPromptOptimizationVariants === 'function') CW.clearPromptOptimizationVariants();
 }
 
@@ -89,7 +96,7 @@ function syncClearPromptButton() {
     strategyOptimizeBtn.classList.toggle('is-compact-disabled', !hasText);
     strategyOptimizeBtn.disabled = !hasText;
   }
-  var anchor = clearBtn || optimizeBtn;
+  var anchor = optimizeBtn || strategyOptimizeBtn || clearBtn;
   var actions = anchor && anchor.closest ? anchor.closest('.prompt-actions') : null;
   if (actions) actions.classList.toggle('has-content', hasText);
 }
@@ -460,10 +467,19 @@ function showPromptResultToast(prompt, meta) {
       value = String(CW.preparePromptForQwenAngle(value) || '').trim();
     }
     if (!value) return false;
-    input.value = value;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (input.id === 'promptInput' && window.CW && typeof CW.setPromptInputValue === 'function') {
+      input = CW.setPromptInputValue(value) || input;
+    } else {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     input.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
+  }
+  function focusPromptControl(input) {
+    var editor = $('#promptInputEditor');
+    var target = input && input.id === 'promptInput' && editor ? editor : input;
+    if (target && target.focus) target.focus();
   }
   function _fieldTextForControl(el) {
     if (!el) return '';
@@ -499,11 +515,8 @@ function showPromptResultToast(prompt, meta) {
       if (window.CW && CW.showToast) CW.showToast('没有可复刻的提示词', 'info');
       return;
     }
-    if (window.CW && typeof CW.registerPromptTranslationPair === 'function') {
-      CW.registerPromptTranslationPair(promptZh, promptEn);
-    }
     if (window.CW && CW.syncClearPromptButton) CW.syncClearPromptButton();
-    if (mainInput && mainInput.focus) mainInput.focus();
+    focusPromptControl(mainInput);
     t.classList.add('is-copied');
     closePromptResultToast();
   }
@@ -513,17 +526,8 @@ function showPromptResultToast(prompt, meta) {
   });
   if (copyBtn) copyBtn.addEventListener('click', function () {
     var input = findMainPromptInput();
-    if (window.CW && typeof CW.registerPromptTranslationPair === 'function') {
-      CW.registerPromptTranslationPair(promptZh, promptEn);
-    }
-    if (input) {
-      var preparedText = (window.CW && typeof CW.preparePromptForQwenAngle === 'function')
-        ? CW.preparePromptForQwenAngle(currentText)
-        : currentText;
-      input.value = String(preparedText || '').trim();
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus();
-    }
+    setPromptControlValue(input, currentText);
+    focusPromptControl(input);
     if (window.CW && CW.syncClearPromptButton) CW.syncClearPromptButton();
     t.classList.add('is-copied');
     closePromptResultToast();

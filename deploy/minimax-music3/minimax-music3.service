@@ -1,0 +1,27 @@
+[Unit]
+Description=MiniMax-Music3 audio.cpp BF16 local inference worker
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/sjcta/software/minimax-music3-audiocpp
+Environment=PYTHONUNBUFFERED=1
+Environment=LD_LIBRARY_PATH=/usr/local/cuda-13.0/targets/sbsa-linux/lib:/usr/local/cuda-13.0/lib64
+Environment=MINIMAX_MUSIC3_MODEL_PATH=/home/sjcta/software/minimax-music3-audiocpp/models/MiniMax-Music3-GGUF
+Environment=MINIMAX_MUSIC3_MODEL_REVISION=2a19a42dd84d9ab9411316977ff3c9fd143ab214
+Environment=MINIMAX_MUSIC3_RUNTIME_REVISION=26dcb5c4cf5aa016ae6285096a7b45f2671e5d17
+Environment=MINIMAX_MUSIC3_RUNTIME_BINARY=/home/sjcta/software/minimax-music3-audiocpp/audio.cpp/build/linux-cuda-release/bin/audiocpp_server
+Environment=MINIMAX_MUSIC3_RUNTIME_CONFIG=/home/sjcta/software/minimax-music3-audiocpp/server-bf16.json
+Environment=MINIMAX_MUSIC3_PORT=18215
+Environment=MINIMAX_MUSIC3_RUNTIME_PORT=18216
+ExecStartPre=/bin/cp -f /home/sjcta/software/minimax-music3-audiocpp/model-spec-bf16.json /home/sjcta/software/minimax-music3-audiocpp/audio.cpp/model_specs/minimax_music3.json
+ExecStartPre=/bin/ln -sfn language_model_bf16.gguf /home/sjcta/software/minimax-music3-audiocpp/models/MiniMax-Music3-GGUF/language_model_q4_0.gguf
+ExecStartPre=/bin/ln -sfn rvq_depth_decoder_bf16.gguf /home/sjcta/software/minimax-music3-audiocpp/models/MiniMax-Music3-GGUF/rvq_depth_decoder_q8_0.gguf
+ExecStartPre=/bin/ln -sfn transformer_bf16.gguf /home/sjcta/software/minimax-music3-audiocpp/models/MiniMax-Music3-GGUF/transformer_q4_0.gguf
+ExecStart=/home/sjcta/software/minimax-music3/venv/bin/python /home/sjcta/software/minimax-music3-audiocpp/worker.py
+Restart=no
+TimeoutStopSec=60
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

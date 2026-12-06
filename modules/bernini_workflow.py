@@ -15,6 +15,10 @@ from typing import Any
 BERNINI_WORKFLOW_NAMES = {"t2i_bernini_fp8.json"}
 BERNINI_CONDITIONING_CLASS = "BerniniConditioning"
 BERNINI_FULL_CLASS_PREFIX = "RHBerniniFull"
+CHARACTER_CARD_SELECTOR_CLASSES = {
+    "EZ_CharacterHeroModelSelector",
+    "EZ_CharacterLazyHeroSwitch",
+}
 
 FULL_NODE_ID = "1"
 SAVE_NODE_ID = "2"
@@ -86,9 +90,26 @@ def _has_legacy_node(workflow: dict[str, Any]) -> bool:
     )
 
 
+def _is_multi_model_character_card(workflow: dict[str, Any]) -> bool:
+    """Keep Bernini's virtual-mode adapter away from model-choice graphs.
+
+    The character-card workflow intentionally contains a Bernini branch so it
+    can be selected as a Hero model.  That branch must not make the whole
+    workflow look like the standalone Bernini workflow; otherwise the mixed
+    mode adapter replaces the complete character-card graph before submit.
+    """
+    return any(
+        isinstance(node, dict)
+        and node.get("class_type") in CHARACTER_CARD_SELECTOR_CLASSES
+        for node in (workflow or {}).values()
+    )
+
+
 def is_bernini_workflow(workflow: dict[str, Any], workflow_name: str = "") -> bool:
     if _basename(workflow_name) in BERNINI_WORKFLOW_NAMES:
         return True
+    if _is_multi_model_character_card(workflow):
+        return False
     return _has_full_node(workflow) or _has_legacy_node(workflow)
 
 

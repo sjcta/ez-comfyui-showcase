@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "workflow": "t2i_qwen_image_21_gguf.json",
+  "fields": [
+    {
+      "key": "5::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 0,
+      "type": "number",
+      "value": 1024,
+      "min": 512,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "5::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 1,
+      "type": "number",
+      "value": 1024,
+      "min": 512,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "4::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 2,
+      "type": "textarea"
+    },
+    {
+      "key": "6::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "6::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "步数",
+      "order": 1,
+      "type": "number",
+      "value": 25,
+      "min": 4,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "6::cfg",
+      "zone": "advanced",
+      "visible": true,
+      "label": "CFG",
+      "order": 2,
+      "type": "number",
+      "value": 1,
+      "min": 0,
+      "max": 4,
+      "step": 0.1
+    },
+    {
+      "key": "4::negative_prompt",
+      "zone": "advanced",
+      "visible": true,
+      "label": "负面提示词",
+      "order": 3,
+      "type": "textarea",
+      "value": "low quality, blurry, distorted, watermark, logo, text artifacts"
+    },
+    {
+      "key": "6::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "order": 0,
+      "type": "select",
+      "options": ["euler", "euler_ancestral", "heun", "dpmpp_2m", "ddim", "uni_pc"]
+    },
+    {
+      "key": "6::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "调度器",
+      "order": 1,
+      "type": "select",
+      "options": ["normal", "karras", "exponential", "sgm_uniform", "simple", "ddim_uniform", "beta"]
+    },
+    {
+      "key": "4::resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "编码分辨率",
+      "order": 3,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "2::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "2::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器类型",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "2::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器设备",
+      "order": 6,
+      "type": "text"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "GGUF 模型",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "3::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "VAE",
+      "order": 8,
+      "type": "text"
+    },
+    {
+      "key": "5::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "批次大小",
+      "order": 9,
+      "type": "number",
+      "value": 1
+    }
+  ]
+}

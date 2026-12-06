@@ -1,0 +1,329 @@
+{
+  "115": {
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 1,
+      "multiple": 32
+    },
+    "class_type": "ResolutionSelector",
+    "_meta": {
+      "title": "Resolution Selector (Size)"
+    }
+  },
+  "119": {
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "120": {
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "121": {
+    "inputs": {
+      "samples": [
+        "125",
+        0
+      ],
+      "vae": [
+        "120",
+        0
+      ]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "VAE Decode Audio"
+    }
+  },
+  "122": {
+    "inputs": {
+      "samples": [
+        "125",
+        0
+      ],
+      "vae": [
+        "119",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "123": {
+    "inputs": {
+      "sampler_name": "res_multistep"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "124": {
+    "inputs": {
+      "scheduler": "simple",
+      "steps": 20,
+      "denoise": 1,
+      "model": [
+        "144",
+        0
+      ]
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "BasicScheduler"
+    }
+  },
+  "125": {
+    "inputs": {
+      "noise": [
+        "129",
+        0
+      ],
+      "guider": [
+        "126",
+        0
+      ],
+      "sampler": [
+        "123",
+        0
+      ],
+      "sigmas": [
+        "124",
+        0
+      ],
+      "latent_image": [
+        "136",
+        1
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "126": {
+    "inputs": {
+      "model": [
+        "144",
+        0
+      ],
+      "conditioning": [
+        "136",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Basic Guider"
+    }
+  },
+  "127": {
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "128": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "129": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "131": {
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": [
+        "132",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Math Expression"
+    }
+  },
+  "132": {
+    "inputs": {
+      "value": 5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float (Duration)"
+    }
+  },
+  "136": {
+    "inputs": {
+      "prompt": [
+        "138",
+        0
+      ],
+      "width": [
+        "115",
+        0
+      ],
+      "height": [
+        "115",
+        1
+      ],
+      "length": [
+        "131",
+        1
+      ],
+      "ref_image_size": "max",
+      "clip": [
+        "128",
+        0
+      ],
+      "vae": [
+        "119",
+        0
+      ],
+      "audio_vae": [
+        "120",
+        0
+      ],
+      "ref_images.ref_image_0": [
+        "137",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "_meta": {
+      "title": "MiniMax H3 Reference to Video"
+    }
+  },
+  "137": {
+    "inputs": {
+      "image": "40a34f15d5e27adca6dbc2a05e641b294386256c16ab8202fb5f54e70fa64bab.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "138": {
+    "inputs": {
+      "value": "subject_definitions:\n\n<Subject 1>: The same 25-year-old East Asian woman defined by <Picture 1>. Treat all four panels in <Picture 1> as different views of one person, not four people. Fully preserve her facial identity, warm natural skin, dark brown eyes, long dark hair styled half-up with braided sections, small pink floral hair ornaments, delicate hanging hair accessories, slim adult body proportions, and gentle natural smile. Fully preserve her complete outfit: a pale blush-pink traditional East Asian hanfu-inspired dress with a crossed collar, translucent long sleeves, layered flowing skirt, pink sash belt, embroidered pale-pink floral branches, and light embroidered cloth shoes.\n\n<Subject 2>: A bright open white-stone water courtyard and covered corridor with shallow reflective water, pale wooden columns, soft cream curtains, clean architectural lines, and abundant morning light. Use this as the new environment only. Do not reproduce the Character Sheet background or panel layout.\n\nsummary:\n\nreference generation\n\nretention_analysis:\n\nVisual:\n- <Picture 1>: fully_preserved for the woman's identity, hairstyle, hair ornaments, facial features, body proportions, garment construction, embroidery, sash, and shoes.\n- <Picture 1>: attribute_transfer for placing the same woman into the bright white-stone water courtyard.\n- <Picture 1>: weak_reference for the original white studio background and Character Sheet panel layout; do not reproduce either.\n\nAudio:\n- No Audio reference is provided. Generate a new natural courtyard soundscape and restrained non-diegetic music.\n\ndetailed_description:\n\nPhotorealistic live-action cinematic style in a bright, elegant white-stone water courtyard during a clear morning. Use <Subject 1> as the single visible woman and <Subject 2> as the environment. Preserve her identity, pink hanfu-inspired dress, embroidered floral details, half-up braided hairstyle, pink hair ornaments, and delicate accessories. The Character Sheet panels must never appear in the generated video. Only one instance of the woman may appear.\n\nThe video lasts exactly five seconds and uses one continuous stabilized shot.\n\n[Shot 1] Begin with a 40mm medium-wide frontal three-quarter view of <Subject 1> walking slowly along the covered corridor beside the shallow reflective water. Her full body, face, pale-pink dress, long sleeves, sash, hair ornaments, and embroidered shoes remain clearly visible. Morning light enters from the right and creates soft reflections on the water and translucent fabric.\n\n[0s-1.3s] She takes two small, natural steps toward the center of the corridor. Her skirt and translucent sleeves respond with restrained realistic movement. Her arms remain relaxed at her sides, and the embroidery stays fixed to the same garment panels.\n\n[1.3s-3.5s] She reaches a light cream curtain hanging at the end of the corridor and lifts it gently with her right hand. The curtain moves only from her contact and the mild morning air. She turns her upper body slightly toward the open courtyard, revealing her face in a soft three-quarter profile. Her long hair and hanging ornaments sway with small delayed motion and never change length, color, or structure.\n\n[3.5s-4.5s] She steps through the curtain and pauses beside the white-stone water edge. The camera performs one slow, low-amplitude lateral track of approximately 60 degrees from her frontal three-quarter view toward her right profile, maintaining a similar distance and height. The water, columns, curtain, dress, face, and hair remain spatially consistent.\n\n[4.5s-5s] She releases the curtain, turns her gaze toward the bright courtyard, and holds a calm, gentle expression. The curtain settles naturally behind her. Hold the final composition for the last half-second with her face, complete outfit, hair ornaments, reflective water, and white architecture clearly readable.\n\nCamera and transitions: one continuous stabilized shot with one slow lateral track. No cuts, dissolves, zoom jumps, handheld shake, sudden focus changes, duplicated body parts, identity changes, outfit changes, or impossible movement.\n\nConstraints: exactly one woman, one corridor, one cream curtain, one water courtyard, and one continuous pink outfit. No Character Sheet panels, four-panel layout, duplicated woman, second face, extra limbs, extra fingers, missing hair ornaments, changed hairstyle, changed embroidery, transparent body, floating fabric, fantasy glow, subtitles, logos, watermarks, or readable text.\n\noverall_soundscape:\n\nQuiet open courtyard ambience continues throughout. Soft water movement, faint morning birds, restrained footsteps on pale stone, and gentle fabric friction remain spatially natural. The curtain produces one light cloth sound when her hand lifts it and settles with a soft rustle after she releases it. No dialogue, speech, or unrelated sound effects.\n\nnon_diegetic_music:\n\nSoft restrained music uses sparse guqin-like plucked strings, warm bamboo flute, and a very light sustained pad at a slow tempo. The music remains beneath the courtyard ambience, becomes slightly fuller as she steps into the open courtyard, and resolves with one delicate warm chord during the final half-second hold."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Input Text (Prompt)"
+    }
+  },
+  "145": {
+    "inputs": {
+      "images": [
+        "122",
+        0
+      ],
+      "audio": [
+        "121",
+        0
+      ],
+      "fps": 24.0,
+      "bit_depth": 8
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "MMX-H3 合成音视频"
+    }
+  },
+  "146": {
+    "inputs": {
+      "video": [
+        "145",
+        0
+      ],
+      "filename_prefix": "video/MMX_H3_Triple_Accel",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "MMX-H3 三重加速版 MP4"
+    }
+  },
+  "142": {
+    "inputs": {
+      "tau": 1.2,
+      "start_percent": 0.2,
+      "end_percent": 0.9,
+      "min_tokens": 4096,
+      "int8_qk": false,
+      "sink_conditioning": "exact_kv",
+      "morton": true,
+      "morton_curve": "3d",
+      "int8_pv": false,
+      "verbose": false,
+      "use_tma": false,
+      "dense_blocks": "",
+      "model": [
+        "143",
+        0
+      ]
+    },
+    "class_type": "SolAttnPatch",
+    "_meta": {
+      "title": "MMX-H3 Sol-Attn Patch"
+    }
+  },
+  "143": {
+    "inputs": {
+        "sage_attention": "sageattn3",
+      "allow_compile": false,
+      "model": [
+        "127",
+        0
+      ]
+    },
+    "class_type": "PathchSageAttentionKJ",
+    "_meta": {
+        "title": "MMX-H3 SageAttention3（GB10）"
+    }
+  },
+  "144": {
+    "inputs": {
+      "reuse_threshold": 0.3,
+      "start_percent": 0.2,
+      "end_percent": 0.9,
+      "verbose": false,
+      "model": [
+        "142",
+        0
+      ]
+    },
+    "class_type": "EasyCache",
+    "_meta": {
+      "title": "MMX-H3 EasyCache"
+    }
+  }
+}

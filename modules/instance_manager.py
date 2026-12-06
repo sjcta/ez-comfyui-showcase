@@ -14,7 +14,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable
 
 
@@ -50,13 +50,16 @@ class InstanceManager:
 
     # ── 常量 ─────────────────────────────────────────────────────────────
     START_TIMEOUT: int = 300          # 冷启动超时（秒）
-    FORCE_RESTART_AFTER: float = 30.0  # 冷启动未就绪时先强制清一次旧进程
+    FORCE_RESTART_AFTER: float = 30.0  # 冷启动未就绪时执行一次 stop → start
+    H3_FORCE_RESTART_AFTER: float = 120.0  # H3 节点导入较慢，避免过早恢复重启
     HEALTH_CACHE_SECS: float = 15.0   # health() 缓存有效期
     GRACE_SECS: float = 90.0          # 启动后防御期（不死检测）
     IDLE_TIMEOUT: float = 900.0       # 空闲超时（秒，15 分钟）
     DEAD_CHECK_INTERVAL: float = 60.0  # 死实例检测间隔
     IDLE_REAP_INTERVAL: float = 60.0   # 空闲回收间隔
     HEALTH_TIMEOUT: float = 5.0        # 健康检查 HTTP 超时
+    READY_POLL_SECONDS: float = 2.0     # 启动后就绪探测间隔
+    RESTART_SETTLE_SECONDS: float = 2.0 # stop 后等待再 start
 
     def __init__(self, nodes_provider: Callable[[], list[dict]]) -> None:
         """初始化实例管理器。
@@ -90,7 +93,12 @@ class InstanceManager:
 
     # ── 公共 API ─────────────────────────────────────────────────────────
 
-    async def ensure_running(self, instance: dict, timeout: int = 300) -> bool:
+    async def ensure_running(
+        self,
+        instance: dict,
+        timeout: int = 300,
+        ready_check: Callable[[dict], bool] | None = None,
+    ) -> bool:
         """确保实例正在运行。如果未运行则启动它。
 
         幂等：同实例的并发调用共享同一个启动锁，仅启动一次。
@@ -98,6 +106,8 @@ class InstanceManager:
         Args:
             instance: 实例字典（含 url/name/service/_node_id 等字段）。
             timeout: 等待就绪的超时秒数。
+            ready_check: 可选的实例专属就绪检查。返回 False 时，实例仍会
+                         等待；超过重启阈值后执行 stop → start。
 
         Returns:
             True 表示实例已就绪。
@@ -106,10 +116,19 @@ class InstanceManager:
             TimeoutError: 在超时内实例仍不可用。
         """
         name = instance.get("name", "unknown")
-        url = instance.get("url", "")
+
+        async def is_ready(force: bool = False) -> bool:
+            if not await self.health(instance, force=force):
+                return False
+            if ready_check is None:
+                return True
+            try:
+                return bool(ready_check(instance))
+            except Exception:
+                return False
 
         # 快速路径：已经 running
-        if await self.health(instance):
+        if await is_ready(force=True):
             return True
 
         # 冷启动去重锁
@@ -118,7 +137,7 @@ class InstanceManager:
 
         async with self._start_locks[name]:
             # 双重检查：拿到锁后可能已经被其他协程启动
-            if await self.health(instance):
+            if await is_ready(force=True):
                 return True
 
             # 记录开始时间
@@ -126,28 +145,55 @@ class InstanceManager:
 
             # 执行启动
             started = await self.start(instance)
+            restarted = False
             if not started:
-                raise TimeoutError(f"实例 {name} 启动命令失败")
+                started = await self._stop_then_start(instance)
+                restarted = True
+            if not started:
+                raise TimeoutError(f"实例 {name} 启动命令失败，stop → start 仍未成功")
 
             # 等待实例就绪
             deadline = time.time() + timeout
             started_at = time.time()
-            forced_restart = False
+            recovery_restart = restarted
             while time.time() < deadline:
-                await asyncio.sleep(2)
-                if await self.health(instance, force=True):
+                await asyncio.sleep(self.READY_POLL_SECONDS)
+                if await is_ready(force=True):
                     self._last_active[name] = time.time()
                     return True
-                if not forced_restart and time.time() - started_at >= self.FORCE_RESTART_AFTER:
-                    forced_restart = True
-                    if not await self.force_restart(instance):
-                        raise TimeoutError(f"实例 {name} 强制重启命令失败")
+                if (
+                    not recovery_restart
+                    and time.time() - started_at >= self._force_restart_after(instance)
+                ):
+                    recovery_restart = True
+                    if not await self._stop_then_start(instance):
+                        raise TimeoutError(f"实例 {name} 未就绪，stop → start 失败")
                     self._start_grace[name] = time.time()
                     self._health_cache.pop(name, None)
 
             # 更新最后的 health 尝试
-            await self.health(instance, force=True)
-            raise TimeoutError(f"实例 {name} 启动超时 ({timeout}s)")
+            await is_ready(force=True)
+            raise TimeoutError(f"实例 {name} 未 ready，等待/重启超时 ({timeout}s)")
+
+    def _force_restart_after(self, instance: dict) -> float:
+        """Return the startup recovery threshold for the selected instance lane."""
+        name = str((instance or {}).get("name") or "").upper()
+        if name in {"H3", "FASTH3", "H3ADDGUIDE"}:
+            return self.H3_FORCE_RESTART_AFTER
+        return self.FORCE_RESTART_AFTER
+
+    async def _stop_then_start(self, instance: dict) -> bool:
+        """Recover an unhealthy instance with an explicit stop → start cycle."""
+        try:
+            await self.stop(instance)
+        except Exception:
+            # 即使 stop 命令失败，也继续尝试 start，避免留下不可恢复的状态。
+            pass
+        await asyncio.sleep(self.RESTART_SETTLE_SECONDS)
+        try:
+            return bool(await self.start(instance))
+        except Exception:
+            return False
 
     async def health(self, instance: dict, force: bool = False) -> bool:
         """检查实例是否健康（/system_stats 可达）。
@@ -368,6 +414,8 @@ class InstanceManager:
                 name = inst.get("name", "")
                 last_active = self._last_active.get(name, 0)
                 idle_timeout = self._idle_timeout_for_instance(name)
+                if idle_timeout <= 0:
+                    continue
                 if last_active > 0 and (now - last_active) > idle_timeout:
                     # 检查是否有活跃 job（通过系统负载判断）
                     if not self._has_active_jobs(name):

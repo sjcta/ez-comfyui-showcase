@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-tela-int8.json",
+  "display_name": "MMX-H3 Tela INT8 · 文生 / 参考",
+  "description": "直接调用 DGX Spark 上的 tela serve（INT8）。纯文本走 FL2VA；图片、视频或音频参考走 Ref2VA；显式首帧/尾帧走 FL2VA first/last frame。不提交到 ComfyUI。",
+  "fields": [
+    {
+      "key": "1::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频与声音描述",
+      "order": 0,
+      "type": "textarea",
+      "value": "",
+      "hint": "参考图或参考视频时，六段式提示词（主体、场景、动作、镜头、声音、约束）效果最好。提示词很短时，画面会更多跟随参考视频本身。"
+    },
+    {
+      "key": "1::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考素材",
+      "order": 1,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 9,
+      "hint": "可以不上传。上传图片、1 个参考视频或 1 段音频时走 Ref2VA；显式首帧/尾帧仍走 FL2VA。"
+    },
+    {
+      "key": "1::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考视频",
+      "order": 2,
+      "type": "multi_video_refs",
+      "value": "[]",
+      "max": 1
+    },
+    {
+      "key": "1::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考音频",
+      "order": 3,
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "max": 1
+    },
+    {
+      "key": "1::__h3_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频模式",
+      "order": 4,
+      "type": "h3_mode",
+      "value": "auto",
+      "options": [
+        {"value": "auto", "label": "自动识别"},
+        {"value": "t2v", "label": "文生视频"},
+        {"value": "i2v", "label": "单图首帧"},
+        {"value": "first_last", "label": "首尾帧"},
+        {"value": "last_frame", "label": "末帧"},
+        {"value": "reference", "label": "全能参考"}
+      ],
+      "hint": "自动：没有素材走 FL2VA 文生视频，有素材走 Ref2VA。需要锁定第一帧或最后一帧时再选手动模式。"
+    },
+    {
+      "key": "1::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 5,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": ["0.4MP", "0.7MP", "1MP", "2MP"]
+    },
+    {
+      "key": "1::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 6,
+      "type": "number",
+      "role": "width",
+      "value": 864,
+      "min": 256,
+      "max": 2208,
+      "step": 32
+    },
+    {
+      "key": "1::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 7,
+      "type": "number",
+      "role": "height",
+      "value": 480,
+      "min": 256,
+      "max": 1920,
+      "step": 32
+    },
+    {
+      "key": "1::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数",
+      "type": "number",
+      "value": 124
+    },
+    {
+      "key": "1::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 8,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [5, 10, 15],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "单段 Tela 渲染，24fps，帧数对齐 17k+5，最长 15 秒。"
+    },
+    {
+      "key": "1::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "生成音频",
+      "order": 9,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {"value": "native", "label": "原生音频"},
+        {"value": "ambient_only", "label": "仅环境音"},
+        {"value": "silent", "label": "静音"}
+      ],
+      "hint": "有参考视频或参考音频时使用 forced，让声音跟随参考；静音则传 audio=none。"
+    },
+    {
+      "key": "1::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 10,
+      "type": "seed",
+      "value": 0
+    }
+  ],
+  "notes": "伪工作流只用于表单。生成由 modules/tela_client.py 直接调用 tela serve 或 tela render，不排队到 ComfyUI。"
+}

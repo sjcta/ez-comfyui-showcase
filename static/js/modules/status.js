@@ -8,6 +8,7 @@
   var jobs = A.jobs, API = A.API;
   var _lastRunningSummaries = [];
   var _lastStatusInstances = [];
+  var _lastStatusZones = [];
 
   function _setCurrentTarget(inst, manual) {
     if (!inst) return;
@@ -36,6 +37,8 @@
     inst = inst || {};
     var name = String(inst.name || inst.id || '').trim();
     var upper = name.toUpperCase();
+    var resourceOrder = { LLM: 0, P: 1, A: 2, V: 3 };
+    if (Object.prototype.hasOwnProperty.call(resourceOrder, upper)) return [-1, resourceOrder[upper]];
     if (upper === 'A') return [0, 0];
     if (upper === 'B') return [0, 1];
     if (/^[A-Z]$/.test(upper)) return [0, upper.charCodeAt(0) - 65];
@@ -84,8 +87,16 @@
     return status === 'done' || status === 'error' || status === 'history';
   }
 
+  function _jobHasLiveProgress(job) {
+    var tracking = job && job.remote_tracking;
+    if (!tracking || typeof tracking !== 'object') return true;
+    if (tracking.progress_source === 'websocket') return true;
+    return tracking.progress_known !== false && tracking.progress_source !== 'remote_status' && !['running', 'pending', 'unavailable', 'missing'].includes(tracking.state);
+  }
+
   function _jobProgressPct(job) {
     var status = (job && job.status) || '';
+    if (!_jobHasLiveProgress(job)) return 0;
     var pct = job && job.progress ? Number(job.progress.pct) : 0;
     if (!isFinite(pct)) pct = 0;
     if (status === 'downloading') pct = Math.max(pct, 98);
@@ -232,20 +243,37 @@
   function _instanceStateMeta(inst, activeByKey) {
     inst = inst || {};
     var rawName = inst.name || inst.node_name || '实例';
-    var name = rawName;
+    var name = inst.display_name || rawName;
     var nodeId = inst.node_id || '';
     var key = (inst.name || '') + '|' + nodeId;
     var localActive = activeByKey && (activeByKey[key] || activeByKey[(inst.name || '') + '|']);
     var unknownRemote = !!inst.remote_untracked_running && inst.progress_known === false;
-    if (!inst.up && !localActive) return { text: name + ': off', cls: 'off' };
-    if (unknownRemote) return { text: name + ': 未追踪任务中', cls: 'running unknown' };
-    if ((inst.queue_running || 0) > 0 || localActive) {
+    var progressUnavailable = !unknownRemote && (inst.queue_running || 0) > 0 && inst.progress_known === false;
+    var meta;
+    if (inst.state_text) {
+      meta = { text: name + ': ' + inst.state_text, stateText: inst.state_text, cls: inst.state || 'idle' };
+    } else if (!inst.up && !localActive) {
+      meta = { text: name + ': off', stateText: '关闭', cls: 'off' };
+    } else if (unknownRemote) {
+      meta = { text: name + ': 未追踪任务中', stateText: '忙碌', cls: 'running unknown' };
+    } else if (progressUnavailable) {
+      meta = { text: name + ': generating', stateText: '忙碌', cls: 'running unknown' };
+    } else if ((inst.queue_running || 0) > 0 || localActive) {
       var pct = _clampPct(inst.progress || 0);
       if (localActive) pct = Math.max(pct, _clampPct(localActive.pct));
-      return { text: name + ': ' + pct + '%', cls: 'running' };
+      meta = { text: name + ': ' + pct + '%', stateText: '忙碌 ' + pct + '%', cls: 'running' };
+    } else if ((inst.queue_pending || 0) > 0) {
+      meta = { text: name + ': pending', stateText: '待机', cls: 'pending' };
+    } else {
+      meta = { text: name + ': idle', stateText: '待机', cls: 'idle' };
     }
-    if ((inst.queue_pending || 0) > 0) return { text: name + ': pending', cls: 'pending' };
-    return { text: name + ': idle', cls: 'idle' };
+    meta.label = name;
+    if (meta.cls.indexOf('running') >= 0 || inst.state === 'running') meta.indicator = 'busy';
+    else if (meta.cls === 'pending' || inst.state === 'pending') meta.indicator = 'standby';
+    else if (inst.resident && inst.available !== false) meta.indicator = 'resident';
+    else if (meta.cls === 'off' || inst.available === false) meta.indicator = 'off';
+    else meta.indicator = 'standby';
+    return meta;
   }
 
   function _instanceSummaryItems(instances) {
@@ -269,8 +297,19 @@
 
   function _instanceSummaryHtml(items) {
     return (items || []).map(function(item) {
-      return '<span class="svc-inst ' + escA(item.cls || 'idle') + '">' + escH(item.text || '') + '</span>';
-    }).join('<span class="svc-inst-sep"> | </span>');
+      var label = String(item.label || String(item.text || '').split(':')[0] || '实例');
+      var stateText = String(item.stateText || String(item.text || '').split(':').slice(1).join(':').trim() || '状态未知');
+      var indicator = String(item.indicator || 'standby');
+      return '<span class="svc-inst ' + escA(item.cls || 'idle') + ' ' + escA(indicator) + '" title="' +
+        escA(label + '：' + stateText) + '" aria-label="' + escA(label + '：' + stateText) + '">' +
+        '<span class="svc-inst-label">' + escH(label) + ':</span><span class="svc-inst-dot" aria-hidden="true"></span></span>';
+    }).join('<span class="svc-inst-sep" aria-hidden="true">｜</span>');
+  }
+
+  function _setResourceButtonBusy(button, items, fallbackBusy) {
+    if (!button) return;
+    var busy = (items || []).some(function(item) { return item.indicator === 'busy'; });
+    button.className = 'svc-btn' + ((busy || fallbackBusy) ? ' has-busy' : '');
   }
 
   function _setComfyStateText(el, text, html) {
@@ -294,34 +333,33 @@
     var comfyBtn = $('#svcComfyUI');
     var comfyState = $('#comfyState');
     var bar = $('#statusbar');
-    var statusInstances = _lastStatusInstances || [];
+    var statusInstances = (_lastStatusZones && _lastStatusZones.length) ? _lastStatusZones : (_lastStatusInstances || []);
     if (activePct == null && !runningSummaries.length) {
-      if (comfyBtn) comfyBtn.classList.remove('running');
       if (bar && bar.dataset.instanceState === 'running') bar.dataset.instanceState = 'idle';
       if (statusInstances.length && comfyState) {
         var idleItems = _instanceSummaryItems(statusInstances);
+        _setResourceButtonBusy(comfyBtn, idleItems, false);
         _setComfyStateText(
           comfyState,
           idleItems.map(function(item) { return item.text; }).join(' | '),
           _instanceSummaryHtml(idleItems)
         );
       }
+      else _setResourceButtonBusy(comfyBtn, [], false);
       return;
     }
     if (bar) bar.dataset.instanceState = 'running';
-    if (comfyBtn) {
-      comfyBtn.classList.remove('pending', 'off');
-      comfyBtn.classList.add('on', 'running');
-    }
     if (comfyState) {
       if (statusInstances.length) {
         var items = _instanceSummaryItems(statusInstances);
+        _setResourceButtonBusy(comfyBtn, items, true);
         _setComfyStateText(
           comfyState,
           items.map(function(item) { return item.text; }).join(' | '),
           _instanceSummaryHtml(items)
         );
       } else {
+        _setResourceButtonBusy(comfyBtn, [], true);
         _setComfyStateText(comfyState, _runningStateText(runningSummaries, activePct));
       }
     }
@@ -344,7 +382,9 @@ async function pollStatus() {
 
 function updateServices(d) {
     const insts = _sortInstancesForDisplay(d.instances || []);
+    const statusZones = _sortInstancesForDisplay(d.resource_zones || insts);
     _lastStatusInstances = insts.slice();
+    _lastStatusZones = statusZones.slice();
     const target = _getCurrentTarget(insts);
     const comfyBtn = $('#svcComfyUI');
     const comfyState = $('#comfyState');
@@ -368,12 +408,12 @@ function updateServices(d) {
     var localRunning = jobPct != null;
     _rememberRunningSummaries(runningSummaries, anyRunning || localRunning);
     if (bar) bar.dataset.instanceState = (anyRunning || localRunning) ? 'running' : anyPending ? 'pending' : 'idle';
-    if (comfyBtn) comfyBtn.className = 'svc-btn ' + (displayTarget && (displayTarget.up || localRunning || anyRunning) ? 'on' : 'off') + ((anyRunning || localRunning) ? ' running' : anyPending ? ' pending' : '');
-    if (comfyBtn) comfyBtn.title = displayTarget ? ((displayTarget.node_name || '') + (displayTarget.name ? ' ' + displayTarget.name : '')).trim() : 'ComfyUI';
+    if (comfyBtn) comfyBtn.title = 'VLM / P / A / V 资源实例';
     if (comfyState) {
       var stateText = '';
       var stateHtml = '';
-      var summaryItems = _instanceSummaryItems(insts);
+      var summaryItems = _instanceSummaryItems(statusZones);
+      _setResourceButtonBusy(comfyBtn, summaryItems, anyRunning || localRunning);
       var summaryText = summaryItems.map(function(item) { return item.text; }).join(' | ');
       if (summaryText) stateText = summaryText;
       else if (anyRunning || localRunning) stateText = _runningStateText(runningSummaries, runningPct);
@@ -384,6 +424,7 @@ function updateServices(d) {
       if (summaryItems.length) stateHtml = _instanceSummaryHtml(summaryItems);
       _setComfyStateText(comfyState, stateText, stateHtml);
     }
+    _syncOpenResourcePopup(d.resource_zones || []);
   }
 
 function updateGPU(g, instances) {
@@ -433,7 +474,7 @@ function openInstPopup(mode) {
     overlay.classList.add('open');
     overlay._mode = mode || 'comfyui';
     if (title)
-      title.textContent = mode === 'others' ? '\u5176\u4ed6 GPU \u8fdb\u7a0b' : 'ComfyUI \u5b9e\u4f8b\u7ba1\u7406';
+      title.textContent = mode === 'others' ? '\u5176\u4ed6 GPU \u8fdb\u7a0b' : 'VLM / P / A / V \u8d44\u6e90\u5b9e\u4f8b';
     if (mode === 'others') _refreshGpuCards();
     else _refreshInstCards();
   }
@@ -456,8 +497,77 @@ function _queueBarHtml(running, pending) {
       html += '<div class="gpu-bar gpu-yellow"></div>';
     }
     if (!html) html = '<div class="gpu-bar gpu-empty"></div>';
-    return html;
-  }
+  return html;
+}
+
+function _formatResourceVram(zone) {
+    var value = zone && zone.vram_used_mb;
+    if (typeof value === 'number' && isFinite(value) && value >= 0) {
+      if (value >= 1024) return (value / 1024).toFixed(value >= 10240 ? 1 : 2) + ' GB';
+      return Math.round(value) + ' MB';
+    }
+    return String((zone && zone.vram_message) || '未获取');
+}
+
+function _resourceCapacityText(zone) {
+    zone = zone || {};
+    var active = Number(zone.active_count || 0);
+    var total = Number(zone.service_count || 0);
+    if (String(zone.name || '') === 'A') {
+      return active > 0 ? (active + ' 个服务运行') : '已释放（按需启动）';
+    }
+    return active + ' / ' + total + ' 个实例运行';
+}
+
+function _renderResourceZoneCards(zones) {
+    var box = $('#instCards');
+    if (!box || !(zones || []).length) return false;
+    var zoneHtml = '<div class="popup-section-title">VLM / P / A / V \u8d44\u6e90\u5b9e\u4f8b\u5217\u8868</div>';
+    for (var zi = 0; zi < zones.length; zi++) {
+      var zone = zones[zi] || {};
+      var zoneState = String(zone.state || 'idle');
+      var meta = _instanceStateMeta(zone, {});
+      var indicator = String(meta.indicator || 'standby');
+      var zoneStatusCls = indicator === 'off' ? 'off' : 'on';
+      var workflowText = String(zone.current_workflow || '').trim();
+      var isLlm = String(zone.name || '') === 'LLM';
+      var zoneName = String(zone.display_name || zone.name || '');
+      var zoneLabel = String(zone.label || '');
+      var zoneLabelSuffix = zoneLabel && zoneLabel !== zoneName ? ' <span class="dim-tag">' + escH(zoneLabel) + '</span>' : '';
+      var vramText = _formatResourceVram(zone);
+      var vramKnown = typeof zone.vram_used_mb === 'number' && isFinite(zone.vram_used_mb) && zone.vram_used_mb >= 0;
+      var capacityText = _resourceCapacityText(zone);
+      var modelText = String(zone.model || '').trim();
+      var profileText = String(zone.profile || '').trim();
+      var endpointText = String(zone.endpoint || '').trim();
+      var sourceText = String(zone.vram_source || '').trim();
+      zoneHtml +=
+        '<div class="inst-card resource-zone-card ' + zoneStatusCls + ' ' + escA(indicator) + '">' +
+        '<div class="inst-card-header"><div class="inst-card-name"><span class="resource-zone-dot ' + escA(indicator) + '"></span> ' +
+        escH(zoneName) + zoneLabelSuffix + '</div></div>' +
+        '<div class="inst-card-row"><span>\u72b6\u6001</span><span class="val resource-zone-state ' + escA(indicator) + '">' + escH(zone.state_text || '') + '</span></div>' +
+        (isLlm
+          ? '<div class="inst-card-row"><span>\u5df2\u8fde\u63a5\u6a21\u578b</span><span class="val resource-zone-model">' + escH(modelText || '\u672a\u8bbe\u7f6e') + '</span></div>' +
+            (profileText ? '<div class="inst-card-row"><span>\u8fde\u63a5\u914d\u7f6e</span><span class="val">' + escH(profileText) + '</span></div>' : '') +
+            (endpointText ? '<div class="inst-card-row resource-zone-endpoint"><span>\u7aef\u70b9</span><span class="val">' + escH(endpointText) + '</span></div>' : '')
+          : '<div class="inst-card-row"><span>\u5b9e\u9645\u8fd0\u884c</span><span class="val">' + escH(capacityText) + '</span></div>') +
+        '<div class="inst-card-row resource-telemetry-row"><span>\u8fdb\u7a0b\u663e\u5b58</span><span class="val ' + (vramKnown ? 'active' : 'resource-zone-metric-unknown') + '">' + escH(vramText) + '</span></div>' +
+        (sourceText ? '<div class="inst-card-row resource-zone-source"><span>\u6570\u636e\u6765\u6e90</span><span class="val">' + escH(sourceText) + '</span></div>' : '') +
+        '<div class="inst-card-row"><span>\u8fd0\u884c\u4e2d</span><span class="val ' + (zone.queue_running ? 'active' : '') + '">' + Number(zone.queue_running || 0) + ' \u4efb\u52a1</span></div>' +
+        '<div class="inst-card-row"><span>\u6392\u961f</span><span class="val ' + (zone.queue_pending ? 'pending' : '') + '">' + Number(zone.queue_pending || 0) + ' \u4efb\u52a1</span></div>' +
+        (workflowText ? '<div class="inst-card-row"><span>\u5f53\u524d\u4efb\u52a1</span><span class="val">' + escH(workflowText) + '</span></div>' : '') +
+        '<div class="inst-card-row"><span>\u8bf4\u660e</span><span class="val">' + escH(zone.description || '') + '</span></div>' +
+        '</div>';
+    }
+    box.innerHTML = zoneHtml;
+    return true;
+}
+
+function _syncOpenResourcePopup(zones) {
+    var overlay = $('#instPopup');
+    if (!overlay || overlay._mode === 'others' || !overlay.classList || typeof overlay.classList.contains !== 'function') return;
+    if (overlay.classList.contains('open')) _renderResourceZoneCards(zones || []);
+}
 
 async function _refreshInstCards() {
     var box = $('#instCards');
@@ -466,6 +576,8 @@ async function _refreshInstCards() {
     try {
       var r = await fetch(API + '/api/comfyui/status');
       var d = await r.json();
+      var zones = d.resource_zones || [];
+      if (_renderResourceZoneCards(zones)) return;
       var grouped = {};
       var order = [];
       var sortedInstances = _sortInstancesForDisplay(d.instances || []);
@@ -532,7 +644,7 @@ async function _refreshInstCards() {
           `">` +
           inst.queue_running +
           ` \u4efb\u52a1` +
-          (inst.queue_running > 0 && inst.current_workflow
+          (inst.queue_running > 0 && inst.current_workflow && inst.progress_known !== false
             ? `(\u2009${inst.current_workflow} - ${inst.progress}%)`
             : inst.queue_running > 0 && unknownRemote
               ? `(\u2009\u672a\u8ffd\u8e2a\u4efb\u52a1)`

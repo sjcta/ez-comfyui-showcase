@@ -1,0 +1,687 @@
+{
+  "version": 1,
+  "workflow": "character_card_fast_3shot_image.json",
+  "fields": [
+    {
+      "key": "1::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色描述",
+      "order": 0,
+      "type": "textarea",
+      "value": "A distinctive character with a clear silhouette, memorable facial features and a coherent outfit"
+    },
+    {
+      "key": "1::style",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视觉风格",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "realistic",
+        "anime",
+        "3d",
+        "painterly",
+        "chibi"
+      ],
+      "value": "realistic"
+    },
+    {
+      "key": "1::negative_prompt",
+      "zone": "advanced",
+      "visible": true,
+      "label": "反向提示词",
+      "order": 1,
+      "type": "textarea",
+      "value": "low quality, blurry, cropped feet, cropped head, extra person, duplicate character, different outfit, inconsistent colors, inconsistent hairstyle, asymmetrical face, bad anatomy, different hair length, alternate hairstyle, new hair accessories, extra hair clips, extra limbs, missing limbs, malformed hands, extra fingers, split composition, inset image, picture in picture, collage, character sheet, gray background, colored background, gradient background, textured background, vignette, cast shadow, text, letters, labels, watermark, logo"
+    },
+    {
+      "key": "2::model_family",
+      "zone": "user_input",
+      "visible": true,
+      "label": "一致性引擎 / 多角度模型",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "Qwen Image Edit 2511"
+      ],
+      "value": "Qwen Image Edit 2511"
+    },
+    {
+      "key": "3::value",
+      "zone": "advanced",
+      "visible": true,
+      "label": "锁定 Seed",
+      "order": 0,
+      "type": "number",
+      "min": 0,
+      "max": 18446744073709551615,
+      "value": 42
+    },
+    {
+      "key": "4::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色参考图",
+      "order": 0,
+      "type": "image",
+      "value": "example.png"
+    },
+    {
+      "key": "5::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 0,
+      "type": "text",
+      "value": "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    },
+    {
+      "key": "5::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 1,
+      "type": "text",
+      "value": "qwen_image"
+    },
+    {
+      "key": "5::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 2,
+      "type": "text",
+      "value": "default"
+    },
+    {
+      "key": "6::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 3,
+      "type": "text",
+      "value": "qwen_image_vae.safetensors"
+    },
+    {
+      "key": "7::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "unet_name",
+      "order": 4,
+      "type": "text",
+      "value": "gguf/qwen-image-edit-2511-Q8_0.gguf"
+    },
+    {
+      "key": "8::shift",
+      "zone": "hidden",
+      "visible": false,
+      "label": "shift",
+      "order": 5,
+      "type": "number",
+      "value": 3.1
+    },
+    {
+      "key": "9::strength",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength",
+      "order": 6,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "10::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 7,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    },
+    {
+      "key": "10::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 8,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "11::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "lora_name",
+      "order": 9,
+      "type": "text",
+      "value": "Qwen-Image-Edit-2511-Multiple-Angles-LoRA.safetensors"
+    },
+    {
+      "key": "11::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "strength_model",
+      "order": 10,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "13::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 11,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "14::string_b",
+      "zone": "hidden",
+      "visible": false,
+      "label": "string_b",
+      "order": 12,
+      "type": "text",
+      "value": "角色设定图，全身三视图横向条带，exactly THREE equal 9:16 cells from left to right: front 0 degree, three-quarter 45 degree turned toward the left edge, strict profile 90 degree facing the left edge. IMAGE 1 is the identity anchor. Same single standing character, identical hairstyle, outfit, materials, accessories, body proportions and color palette. One complete full-body figure per cell, relaxed A-pose, arms slightly away from torso, feet fully visible, same scale and ground line, centered in each cell, pure solid white studio background (#FFFFFF), uniform seamless lighting, no text or labels."
+    },
+    {
+      "key": "14::delimiter",
+      "zone": "hidden",
+      "visible": false,
+      "label": "delimiter",
+      "order": 13,
+      "type": "textarea",
+      "value": "\n"
+    },
+    {
+      "key": "15::string_b",
+      "zone": "hidden",
+      "visible": false,
+      "label": "string_b",
+      "order": 14,
+      "type": "text",
+      "value": "角色设定图，头像三视图横向条带，exactly THREE equal 3:4 cells from left to right: front 0 degree, three-quarter 45 degree turned toward the left edge, strict profile 90 degree facing the left edge. IMAGE 1 is the absolute identity truth. IMAGE 2 is the approved three-view body truth. HEAD-ONLY facial expression close-ups from crown to below chin and upper neck, face fills 70-85% of each cell, no shoulders below the neck, no chest, no torso, no arms, no hands, no full-body figure. Same facial geometry, hairline, hairstyle, eye color and skin tone, centered in each cell, pure solid white background (#FFFFFF), no text or labels."
+    },
+    {
+      "key": "15::delimiter",
+      "zone": "hidden",
+      "visible": false,
+      "label": "delimiter",
+      "order": 15,
+      "type": "textarea",
+      "value": "\n"
+    },
+    {
+      "key": "16::string_b",
+      "zone": "hidden",
+      "visible": false,
+      "label": "string_b",
+      "order": 16,
+      "type": "text",
+      "value": "角色设定图，道具与材质细节四宫格，exactly four separate isolated non-character detail panels in a 2x2 grid: jewelry/accessory, handheld prop, shoe/footwear, and garment fastener/trim/fabric/material. IMAGE 1 is the identity truth. Use only details visible in the identity reference. Macro product detail, clean white studio background (#FFFFFF), no face, head, portrait, person, torso, limbs or full-body figure, no text or labels."
+    },
+    {
+      "key": "16::delimiter",
+      "zone": "hidden",
+      "visible": false,
+      "label": "delimiter",
+      "order": 17,
+      "type": "textarea",
+      "value": "\n"
+    },
+    {
+      "key": "18::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 18,
+      "type": "number",
+      "value": 1728
+    },
+    {
+      "key": "18::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 19,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "18::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 20,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "20::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 21,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "21::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 22,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "21::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 23,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "21::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 24,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "21::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 25,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "21::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 26,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "27::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 27,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "28::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 28,
+      "type": "number",
+      "value": 2304
+    },
+    {
+      "key": "28::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 29,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "28::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 30,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "30::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 31,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "31::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 32,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "31::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 33,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "31::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 34,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "31::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 35,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "31::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 36,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "34::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 37,
+      "type": "number",
+      "value": 1536
+    },
+    {
+      "key": "34::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 38,
+      "type": "number",
+      "value": 2048
+    },
+    {
+      "key": "34::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 39,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "36::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "reference_latents_method",
+      "order": 40,
+      "type": "text",
+      "value": "index_timestep_zero"
+    },
+    {
+      "key": "37::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "steps",
+      "order": 41,
+      "type": "number",
+      "value": 4
+    },
+    {
+      "key": "37::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "cfg",
+      "order": 42,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "37::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "sampler_name",
+      "order": 43,
+      "type": "text",
+      "value": "euler"
+    },
+    {
+      "key": "37::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "scheduler",
+      "order": 44,
+      "type": "text",
+      "value": "simple"
+    },
+    {
+      "key": "37::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "denoise",
+      "order": 45,
+      "type": "number",
+      "value": 1.0
+    },
+    {
+      "key": "39::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 46,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "39::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 47,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "39::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 48,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "39::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 49,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "40::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 50,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "40::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 51,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "40::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 52,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "40::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 53,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "41::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 54,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "41::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 55,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "41::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 56,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "41::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 57,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "42::width",
+      "zone": "hidden",
+      "visible": false,
+      "label": "width",
+      "order": 58,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "42::height",
+      "zone": "hidden",
+      "visible": false,
+      "label": "height",
+      "order": 59,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "42::x",
+      "zone": "hidden",
+      "visible": false,
+      "label": "x",
+      "order": 60,
+      "type": "number",
+      "value": 768
+    },
+    {
+      "key": "42::y",
+      "zone": "hidden",
+      "visible": false,
+      "label": "y",
+      "order": 61,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "52::strict",
+      "zone": "advanced",
+      "visible": true,
+      "label": "严格几何质量门",
+      "order": 3,
+      "type": "toggle",
+      "value": true
+    },
+    {
+      "key": "52::body_height_tolerance",
+      "zone": "advanced",
+      "visible": true,
+      "label": "三视图身高容差",
+      "order": 4,
+      "type": "number",
+      "min": 0.05,
+      "max": 0.4,
+      "step": 0.01,
+      "value": 0.15
+    },
+    {
+      "key": "53::title",
+      "zone": "user_input",
+      "visible": true,
+      "label": "角色卡标题（留空自动生成）",
+      "order": 4,
+      "type": "text",
+      "value": ""
+    },
+    {
+      "key": "53::notes",
+      "zone": "advanced",
+      "visible": true,
+      "label": "角色备注",
+      "order": 2,
+      "type": "textarea",
+      "value": "Generated from one identity anchor. Review unseen back-side details before production use."
+    },
+    {
+      "key": "53::layout_json",
+      "zone": "hidden",
+      "visible": false,
+      "label": "layout_json",
+      "order": 62,
+      "type": "textarea",
+      "value": "{\n  \"title\": \"CHARACTER DESIGN SHEET\",\n  \"subtitle\": \"HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES\",\n  \"canvas\": {\n    \"width\": 4096,\n    \"height\": 5900,\n    \"auto_height\": true,\n    \"background\": \"#FFFFFF\",\n    \"text\": \"#111827\",\n    \"muted\": \"#6B7280\",\n    \"border\": \"#D1D5DB\",\n    \"placeholder\": \"#FFFFFF\",\n    \"accent\": \"#111827\"\n  },\n  \"slots\": [\n    {\"name\": \"face_front\", \"label\": \"HEAD · FRONT\", \"x\": 50, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_45\", \"label\": \"HEAD · SIDE 45°\", \"x\": 1398, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_90\", \"label\": \"HEAD · SIDE 90°\", \"x\": 2746, \"y\": 300, \"w\": 1296, \"h\": 1728, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"hero\", \"label\": \"BODY · FRONT\", \"x\": 50, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_45\", \"label\": \"BODY · SIDE 45°\", \"x\": 1398, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_90\", \"label\": \"BODY · SIDE 90°\", \"x\": 2746, \"y\": 2130, \"w\": 1296, \"h\": 2304, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_1\", \"label\": \"PROP DETAIL 1\", \"x\": 50, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_2\", \"label\": \"PROP DETAIL 2\", \"x\": 1061, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_3\", \"label\": \"PROP DETAIL 3\", \"x\": 2072, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_4\", \"label\": \"PROP DETAIL 4\", \"x\": 3083, \"y\": 4520, \"w\": 963, \"h\": 620, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"palette\", \"kind\": \"palette\", \"label\": \"COLOR PALETTE + MATERIAL CARDS\", \"auto_height\": true, \"x\": 50, \"y\": 5220, \"w\": 3996, \"h\": 600}\n  ],\n  \"output\": \"character_card.png\"\n}\n"
+    },
+    {
+      "key": "54::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text",
+      "value": "character-card/fast-image"
+    }
+  ]
+}

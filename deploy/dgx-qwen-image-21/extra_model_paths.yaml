@@ -1,0 +1,15 @@
+production_models:
+  base_path: /home/sjcta/software/ComfyUI-Project/ComfyUI
+  checkpoints: models/checkpoints
+  configs: models/configs
+  diffusion_models: |
+    models/diffusion_models
+    models/unet
+  text_encoders: |
+    models/text_encoders
+    models/clip
+  vae: models/vae
+  loras: models/loras
+  embeddings: models/embeddings
+  GGUF: models/GGUF
+

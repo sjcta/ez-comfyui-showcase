@@ -142,6 +142,8 @@ VOICE_PRESET_OPTIONS = [
     "VoxCPM2文字描述音色（0样本）",
     "VoxCPM2参考音频克隆（中文样本）",
     "VoxCPM2参考音频克隆（英文样本）",
+    "IndexTTS 2.5参考音频克隆（中文样本）",
+    "IndexTTS 2.5参考音频克隆（英文样本）",
     "IndexTTS2参考音频克隆（中文样本）",
     "IndexTTS2参考音频克隆（英文样本）",
     "Higgs Zero-shot原生生成",
@@ -212,6 +214,7 @@ class EZ_TTS_Service:
             },
             "optional": {
                 "voice_style_custom": ("STRING", {"multiline": True, "default": ""}),
+                "emotion_strength": ("FLOAT", {"default": 0.8, "min": 0.0, "max": 1.0, "step": 0.05}),
                 "cfg_value": ("FLOAT", {"default": 2.0, "min": 1.0, "max": 3.0, "step": 0.1}),
                 "inference_timesteps": ("INT", {"default": 10, "min": 4, "max": 30, "step": 1}),
             }
@@ -238,6 +241,7 @@ class EZ_TTS_Service:
         top_p: float,
         speed: float,
         voice_style_custom: str = "",
+        emotion_strength: float = 0.8,
         cfg_value: float = 2.0,
         inference_timesteps: int = 10,
     ):
@@ -256,6 +260,7 @@ class EZ_TTS_Service:
                 "voice_preset": voice_preset,
                 "voice_description": voice_description,
                 "voice_style_custom": voice_style_custom,
+                "emotion_strength": float(emotion_strength),
                 "reference_audio": reference_audio,
                 "reference_text": reference_text,
                 "seed": int(seed),

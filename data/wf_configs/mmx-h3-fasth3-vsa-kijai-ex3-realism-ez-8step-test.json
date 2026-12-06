@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-vsa-kijai-ex3-realism-ez-8step-test.json",
+  "fields": [
+    {"key": "8::__multi_reference_images", "zone": "user_input", "visible": true, "label": "人物与声音参考", "order": -4, "type": "multi_image_refs", "value": "[]", "min": 1, "max": 1, "hint": "需要 1 张人物图；可同时添加 1 段声音参考，EZ Director 会真实读取参考素材。"},
+    {"key": "8::__multi_reference_videos", "zone": "hidden", "visible": false, "label": "参考视频", "type": "multi_video_refs", "value": "[]", "max": 0},
+    {"key": "8::__reference_audio", "zone": "user_input", "visible": true, "label": "声音参考", "order": -3, "type": "audio", "value": "", "required": false, "hint": "可选；只参考音色和说话方式，不复述参考音频内容。"},
+    {"key": "8::__h3_mode", "zone": "hidden", "visible": false, "label": "视频模式", "type": "h3_mode", "value": "reference"},
+    {"key": "600::creative_brief", "zone": "user_input", "visible": true, "label": "创作要求", "order": 0, "type": "textarea", "prefill": false, "value": "@图1定义唯一出镜人物 S1，严格保持她的身份、脸部、身材比例、发型和白色针织连衣裙。@音频1仅用于 S1 的音色与说话方式参考，不复述参考音频中的任何词句。一个连续的 4 秒写实手持自拍 Vlog 镜头：早晨繁忙的城市街道上，S1 手持相机快步向前，步伐带来自然的上半身起伏，头发和针织面料随运动响应，行人和店铺在背景中形成清晰视差；相机在跟随运动的同时平稳缓慢推近。保持自然手部、清晰脸部细节、连续行走，不切镜，不出现字幕或可见文字。\n\n[0-4秒｜S1现场开口对白]\nS1 看向镜头，以清晰自然的普通话逐字说出：「快速看懂优势、劣势、机会和威胁。」\n\n环境声为轻微车流、脚步与远处模糊人声，均低于对白；加入克制、轻快的打击乐律动并压在对白下方。只有以上引号内的句子允许成为可听语音，人物不得朗读模型名、LoRA 名、控制词、标签、元数据或制作指令。", "hint": "先由 EZ H3 Director 优化，再送入 H3 采样；LoRA 控制词不会进入可朗读提示词。"},
+    {"key": "8::width", "zone": "user_input", "visible": true, "role": "width", "label": "宽度", "order": 1, "type": "number", "value": 864, "min": 256, "max": 1920, "step": 32},
+    {"key": "8::height", "zone": "user_input", "visible": true, "role": "height", "label": "高度", "order": 2, "type": "number", "value": 480, "min": 256, "max": 1088, "step": 32},
+    {"key": "8::__duration_seconds", "zone": "user_input", "visible": true, "label": "视频时长", "order": 3, "type": "h3_duration", "value": "4", "presets": [4], "min": 4, "max": 4, "step": 1},
+    {"key": "9::noise_seed", "zone": "user_input", "visible": true, "label": "随机种子", "order": 4, "type": "seed", "value": 4242},
+    {"key": "600::task_mode", "zone": "hidden", "visible": false, "label": "Director 模式", "type": "text", "value": "Ref2VA"},
+    {"key": "600::duration", "zone": "hidden", "visible": false, "label": "Director 时长", "type": "number", "value": 4.0},
+    {"key": "600::audio_mode", "zone": "hidden", "visible": false, "label": "音频模式", "type": "text", "value": "native"},
+    {"key": "2::strength_model", "zone": "advanced", "visible": true, "label": "Realism LoRA 强度", "order": 0, "type": "number", "value": 0.75, "min": 0, "max": 1.5, "step": 0.05},
+    {"key": "12::steps", "zone": "advanced", "visible": true, "label": "采样步数", "order": 1, "type": "number", "value": 8, "min": 8, "max": 8, "step": 1},
+    {"key": "17::filename_prefix", "zone": "output", "visible": true, "label": "输出文件前缀", "order": 0, "type": "text", "value": "video/community/mmx-h3-fasth3-vsa-kijai-ex3-realism-ez-8step"}
+  ],
+  "notes": "Kijai Example 3 的隔离 A/B 分支：VSA INT8 + Realism LoRA 0.75、res_multistep/simple 8步、无 Sol。LoRA 仍在模型侧加载，但 r34l1sm 不进入创作 brief 或最终 H3 prompt；先由 EZ H3 Director 读取人物图/声音参考并优化提示词。"
+}

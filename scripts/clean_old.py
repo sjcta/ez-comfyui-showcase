@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clean up records before 2026-05-06 from V3 and V4."""
-import json, os, sys, shutil
+import json, os
 
 CUTOFF = "2026-05-06"
 

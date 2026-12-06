@@ -1,0 +1,13 @@
+[Unit]
+Description=EZ VoxCPM2 TTS HTTP service (port 18212)
+After=default.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+ExecStartPre=/usr/bin/docker start ez-tts-voxcpm2
+ExecStartPre=-/usr/bin/docker exec ez-tts-voxcpm2 bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"
+ExecStart=/usr/bin/docker exec -e EZ_TTS_PORT=18212 -e EZ_TTS_ENABLED_ENGINES=voxcpm2 -e EZ_VOXCPM2_MODEL=/root/.cache/huggingface/hub/models--openbmb--VoxCPM2/snapshots/bffb3df5a29440629464e5e839f4d214c8714c3d -e EZ_VOXCPM2_MAX_LENGTH=2048 -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 ez-tts-voxcpm2 bash -lc "cd /workspace && exec python /workspace/services/ez_tts_service.py >> /workspace/tts/ez_tts_voxcpm2.log 2>&1"
+ExecStop=-/usr/bin/docker exec ez-tts-voxcpm2 bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"

@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-add-ez-uncen-kijai-ex2-ref2va-fp8-turbo-realism-8step.json",
+  "display_name": "MMX-H3-Add · EZ · FL2VA/Ref2VA · LoRA 8步",
+  "description": "完整 FL2VA INT8 基座 + 官方 8步 LoRA 的 AddGuide 长视频分支；短步数不叠加 ESS。",
+  "required_models": [
+    "diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors",
+    "text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+    "vae/minimax_h3_video_vae_fp16.safetensors",
+    "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"
+  ],
+  "fields": [
+    {
+      "key": "136::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "人物与声音参考",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 1,
+      "max": 1,
+      "hint": "需要 1 张人物参考图；可选添加 1 段声音参考。首段使用人物/声音参考，后续段只使用上一段末尾音画 guide。"
+    },
+    {
+      "key": "136::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考视频",
+      "type": "multi_video_refs",
+      "value": "[]",
+      "max": 0
+    },
+    {
+      "key": "136::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考音频",
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "max": 0
+    },
+    {
+      "key": "136::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 1,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "8步 LoRA 建议先用 0.4MP；基准测试统一使用 480p。"
+    },
+    {
+      "key": "600::creative_brief",
+      "zone": "user_input",
+      "visible": true,
+      "label": "长视频脚本",
+      "order": 2,
+      "type": "textarea",
+      "value": "@图1定义唯一出镜人物 S1，严格保持她的身份、脸部、身材比例、发型和白色针织连衣裙。@音频1仅用于 S1 的音色与说话方式参考，不复述参考音频中的任何词句。一个连续的 20 秒写实手持自拍 Vlog 镜头：早晨繁忙的城市街道上，S1 手持相机快步向前，步伐带来自然的上半身起伏，头发和针织面料随运动响应，行人和店铺在背景中形成清晰视差；相机在跟随运动的同时平稳缓慢推近。要求远处行人、店铺边缘和道路纹理保持自然、稳定、无颗粒闪烁或块状噪点。保持自然手部、清晰脸部细节、连续行走，不切镜，不出现字幕或可见文字。\n\n[0–4秒｜S1现场开口对白]\nS1 看向镜头，以清晰自然的普通话逐字说出：「快速看懂优势、劣势、机会和威胁。」\n\n[4–15秒｜首段连续动作]\nS1 说完后继续快步向前，保持自然呼吸、手持步态和稳定面部；背景行人、店铺边缘与道路纹理随视差连续移动，不新增对白。\n\n[15–20秒｜AddGuide续接]\n沿用上一段末尾的身体运动、运镜方向、光线与音乐节拍继续前进，逐渐减速并以清晰稳定的正面构图结束；不切镜，不新增对白。\n\n环境声为轻微车流、脚步与远处模糊人声，均低于对白；加入克制、轻快的打击乐律动并压在对白下方。只有以上引号内的句子允许成为可听语音，人物不得朗读模型名、LoRA 名、控制词、标签、元数据或制作指令。",
+      "prefill": false,
+      "hint": "先由 EZ H3 Director 优化，再送入 Uncen H3 conditioning；远景细节是本轮重点。每个 AddGuide 阶段保留公共连续性信息，并从 0 秒使用本阶段局部时间轴；AddGuide 只负责上一段末尾音画连续性。"
+    },
+    {
+      "key": "136::__h3_mode",
+      "zone": "hidden",
+      "visible": false,
+      "label": "首段生成模式",
+      "order": 3,
+      "type": "h3_mode",
+      "value": "reference",
+      "options": [
+        {
+          "value": "auto",
+          "label": "自动判断"
+        },
+        {
+          "value": "t2v",
+          "label": "文生视频"
+        },
+        {
+          "value": "i2v",
+          "label": "单图首帧"
+        },
+        {
+          "value": "reference",
+          "label": "多模态参考"
+        }
+      ]
+    },
+    {
+      "key": "136::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 4,
+      "type": "number",
+      "role": "width",
+      "value": 864
+    },
+    {
+      "key": "136::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 5,
+      "type": "number",
+      "role": "height",
+      "value": 480
+    },
+    {
+      "key": "136::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数",
+      "type": "number"
+    },
+    {
+      "key": "136::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "目标视频时长",
+      "order": 6,
+      "type": "h3_duration",
+      "value": "20",
+      "presets": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60
+      ],
+      "min": 5,
+      "max": 60,
+      "step": 5
+    },
+    {
+      "key": "136::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "生成音频",
+      "order": 7,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ]
+    },
+    {
+      "key": "129::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 8,
+      "type": "seed",
+      "value": 4242
+    },
+    {
+      "key": "137::frame_idx",
+      "zone": "hidden",
+      "visible": false,
+      "label": "AddGuide 锚定帧",
+      "type": "number",
+      "value": 0
+    },
+    {
+      "key": "124::steps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样步数",
+      "type": "number",
+      "value": 8
+    },
+    {
+      "key": "123::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "type": "text",
+      "value": "res_multistep"
+    },
+    {
+      "key": "127::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "FL2VA 模型",
+      "type": "text",
+      "value": "minimax_h3_ref2va_pruned_fp8_scaled.safetensors"
+    },
+    {
+      "key": "146::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "type": "text",
+      "value": "video/community/mmx-h3-add-ez-uncen-kijai-ex2-ref2va-fp8-turbo-realism-8step"
+    },
+    {
+      "key": "136::__reference_audio",
+      "zone": "user_input",
+      "visible": true,
+      "label": "声音参考",
+      "order": -3,
+      "type": "audio",
+      "value": "",
+      "required": false,
+      "hint": "可选；首段只参考音色和说话方式，后续段通过 AddGuide 延续同轨音频。"
+    },
+    {
+      "key": "138::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LightX2V 8步 Turbo LoRA",
+      "type": "text",
+      "value": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors"
+    },
+    {
+      "key": "138::strength_model",
+      "zone": "advanced",
+      "visible": true,
+      "label": "LightX2V 8步 Turbo LoRA 强度",
+      "type": "number",
+      "value": 0.75,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "140::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Realism People LoRA",
+      "type": "text",
+      "value": "h3-realism-people-t2v-i2v-r2v.safetensors"
+    },
+    {
+      "key": "140::strength_model",
+      "zone": "advanced",
+      "visible": true,
+      "label": "Realism People LoRA 强度",
+      "type": "number",
+      "value": 0.75,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "notes": "Ex2 Uncen AddGuide 长视频：Ref2VA Pruned FP8 + LightX2V Turbo 8步 LoRA 0.75 + Realism LoRA 0.75 + Heretic Uncen encoder + EZ Director，无VSA、无Sol；20秒默认拆为15秒首段与5秒续接段。"
+}

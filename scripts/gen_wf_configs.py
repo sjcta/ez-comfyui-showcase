@@ -4,7 +4,6 @@ Generate wf_configs for 6 newly converted ComfyUI API prompt workflows.
 """
 import json
 import os
-import sys
 
 WORKFLOWS_DIR = "/Users/ai/projects/ez-comfyui-showcase/data/workflows"
 CONFIGS_DIR = "/Users/ai/projects/ez-comfyui-showcase/data/wf_configs"
@@ -72,7 +71,6 @@ def gen_config(workflow_name):
 
     for node_id, node in wf.items():
         class_type = node.get("class_type", "")
-        title = node.get("_meta", {}).get("title", class_type)
         inputs = node.get("inputs", {})
 
         for field_name, field_val in inputs.items():

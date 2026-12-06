@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "workflow": "tts_higgs_audio_v3.json",
   "fields": [
     {
@@ -164,15 +164,19 @@
       "label": "上传参考音频（克隆模式）",
       "order": 5,
       "type": "audio",
-      "required": false
+      "required": false,
+      "min": 3,
+      "max": 30,
+      "hint": "稳定建议 3–30 秒，最佳约 5–15 秒；底层不足 1 秒会补齐到 1 秒，官方未规定硬上限，超长仍可提交。逐字稿可选，但准确填写通常能提升克隆一致性。"
     },
     {
       "key": "1::reference_text",
       "zone": "advanced",
       "visible": true,
-      "label": "参考音频文本（克隆时可选）",
+      "label": "参考音频逐字稿（可选，建议准确校对）",
       "order": 0,
-      "type": "textarea"
+      "type": "textarea",
+      "hint": "如填写，请与参考音频逐字一致；不填写也可克隆，系统不会使用错误的默认文本替代。"
     },
     {
       "key": "1::seed",

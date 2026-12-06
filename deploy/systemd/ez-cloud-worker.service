@@ -1,0 +1,16 @@
+[Unit]
+Description=EZ Provider Hub Cloud Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/Users/ai/projects/ez-comfyui-showcase
+ExecStart=/usr/bin/env python3 scripts/cloud_worker.py
+Restart=always
+RestartSec=5
+Environment=EZ_CLOUD_WORKER_INTERVAL_SECONDS=8
+# Configure EZ_PROVIDER_SECRET_KEY outside the repository (EnvironmentFile or secret manager).
+
+[Install]
+WantedBy=default.target

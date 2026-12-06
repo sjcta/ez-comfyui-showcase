@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "workflow": "minimax_music3_local.json",
+  "fields": [
+    {
+      "key": "13::music_description",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音乐描述（曲风、情绪、配器、演唱）",
+      "order": 0,
+      "type": "textarea",
+      "required": true,
+      "hint": "支持直接描述；更精确时可写 Global Metadata、Vocal Details、Arrangement 三部分。"
+    },
+    {
+      "key": "13::vocal_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "人声模式",
+      "order": 1,
+      "type": "toggle",
+      "value": "vocal",
+      "hint": "纯音乐模式会隐藏歌词输入框，并提交明确的 [instrumental] 条件。"
+    },
+    {
+      "key": "13::lyrics",
+      "zone": "user_input",
+      "visible": true,
+      "label": "歌词与段落结构",
+      "order": 2,
+      "type": "textarea",
+      "required": false,
+      "hint": "有人声模式必填；[Verse]、[Chorus]、[Bridge] 等标签建议单独占一行。"
+    },
+    {
+      "key": "13::duration_seconds",
+      "zone": "advanced",
+      "visible": true,
+      "label": "目标时长（秒）",
+      "order": 0,
+      "type": "number",
+      "value": 60,
+      "step": 1,
+      "min": 10,
+      "max": 300
+    },
+    {
+      "key": "35::output_format",
+      "zone": "user_input",
+      "visible": true,
+      "label": "输出格式",
+      "order": 3,
+      "type": "select",
+      "value": "mp3",
+      "options": [
+        {
+          "value": "wav",
+          "label": "WAV（无损）"
+        },
+        {
+          "value": "mp3",
+          "label": "MP3（320 kbps）"
+        },
+        {
+          "value": "ogg",
+          "label": "OGG（高质量）"
+        }
+      ],
+      "hint": "ComfyUI workflow 先保存无损中间音频；WAV、MP3、OGG 在结果保存阶段统一转码，按目标时长截断并移除尾部静音。"
+    },
+    {
+      "key": "35::rights_confirmed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "我确认拥有歌词、声音身份和相关素材的合法使用权",
+      "order": 4,
+      "type": "toggle",
+      "required": true,
+      "hint": "MiniMax-Music3 社区许可证要求遵守知识产权与可接受使用政策；不得提交未经授权的完整歌词或仿冒真实歌手身份。"
+    },
+    {
+      "key": "9::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 1,
+      "type": "seed",
+      "min": 0,
+      "max": 4294967295
+    },
+    {
+      "key": "6::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "ComfyUI Music3 模型",
+      "order": 0,
+      "type": "text"
+    }
+  ]
+}

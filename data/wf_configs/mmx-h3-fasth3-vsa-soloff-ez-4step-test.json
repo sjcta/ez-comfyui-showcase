@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-vsa-soloff-ez-4step-test.json",
+  "fields": [
+    {"key": "600::creative_brief", "zone": "user_input", "visible": true, "label": "创作要求", "order": 0, "type": "textarea", "hint": "与 VSA + Sol EZ 版本使用相同的 EZ H3 Director，仅关闭 Sol Attention。"},
+    {"key": "7::width", "zone": "user_input", "visible": true, "role": "width", "label": "宽度", "order": 1, "type": "number", "value": 864, "min": 256, "max": 1920, "step": 32},
+    {"key": "7::height", "zone": "user_input", "visible": true, "role": "height", "label": "高度", "order": 2, "type": "number", "value": 480, "min": 256, "max": 1920, "step": 32},
+    {"key": "7::__duration_seconds", "zone": "user_input", "visible": true, "label": "视频时长", "order": 3, "type": "h3_duration", "value": "5", "presets": [5], "min": 5, "max": 5, "step": 1},
+    {"key": "8::noise_seed", "zone": "user_input", "visible": true, "label": "随机种子", "order": 4, "type": "seed", "value": 4242},
+    {"key": "600::task_mode", "zone": "hidden", "visible": false, "label": "模式", "order": 0, "type": "text", "value": "T2VA"},
+    {"key": "600::duration", "zone": "hidden", "visible": false, "label": "Director 时长", "order": 1, "type": "number", "value": 5.0},
+    {"key": "600::audio_mode", "zone": "hidden", "visible": false, "label": "音频模式", "order": 2, "type": "text", "value": "native"},
+    {"key": "11::steps", "zone": "advanced", "visible": true, "label": "Sigma 点数", "order": 0, "type": "number", "value": 5, "min": 5, "max": 5, "step": 1, "hint": "FastH3 固定 5 个 sigma 点，实际 4 次 DiT forward。"},
+    {"key": "16::filename_prefix", "zone": "output", "visible": true, "label": "输出文件前缀", "order": 0, "type": "text", "value": "video/mmx-h3-fasth3-vsa-soloff-ez-4step-test"},
+    {"key": "1::unet_name", "zone": "hidden", "visible": false, "label": "FastH3 模型", "order": 3, "type": "text", "value": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors"}
+  ],
+  "notes": "A/B 隔离测试：与 FastH3 VSA + Sol EZ 4步版本保持相同权重、提示词节点、采样器、sigma、分辨率、时长和种子，只移除 MiniMaxH3ScheduledSolAttentionPatch，改用密集 attention。"
+}

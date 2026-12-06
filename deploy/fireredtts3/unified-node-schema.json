@@ -1,0 +1,146 @@
+{
+  "FireRedTTS3Speech": {
+    "input": {
+      "required": {
+        "voice_input_mode": [
+          [
+            "音色设计",
+            "声音克隆",
+            "声学编辑（实验）"
+          ]
+        ],
+        "text": [
+          "STRING",
+          {
+            "default": "",
+            "multiline": true
+          }
+        ],
+        "voice_description": [
+          "STRING",
+          {
+            "default": "",
+            "multiline": true
+          }
+        ],
+        "reference_audio": [
+          "STRING",
+          {
+            "default": ""
+          }
+        ],
+        "reference_text": [
+          "STRING",
+          {
+            "default": "",
+            "multiline": true
+          }
+        ],
+        "language": [
+          [
+            "auto",
+            "Chinese",
+            "English",
+            "Cantonese",
+            "Japanese",
+            "Korean",
+            "Spanish",
+            "French",
+            "Russian",
+            "Arabic",
+            "Turkish",
+            "Indonesian",
+            "Portuguese",
+            "Italian",
+            "Dutch",
+            "Vietnamese",
+            "German",
+            "Ukrainian",
+            "Thai",
+            "Polish",
+            "Romanian",
+            "Greek",
+            "Czech",
+            "Finnish",
+            "Hindi",
+            "ZH_Anhui",
+            "ZH_Fujian",
+            "ZH_Gansu",
+            "ZH_Guizhou",
+            "ZH_Hebei",
+            "ZH_Henan",
+            "ZH_Hubei",
+            "ZH_Hunan",
+            "ZH_Jiangxi",
+            "ZH_Liaoning",
+            "ZH_Minnan",
+            "ZH_Ningxia",
+            "ZH_Shaanxi",
+            "ZH_Shandong",
+            "ZH_Shanghai",
+            "ZH_Shanxi",
+            "ZH_Sichuan",
+            "ZH_Tianjin",
+            "ZH_Wenzhou",
+            "ZH_Wu",
+            "ZH_Yunnan"
+          ]
+        ],
+        "edit_mode": [
+          [
+            "speed",
+            "pitch",
+            "volume"
+          ]
+        ],
+        "edit_value": [
+          "FLOAT",
+          {
+            "default": 1.2,
+            "min": -6,
+            "max": 6
+          }
+        ],
+        "seed": [
+          "INT",
+          {
+            "default": 4242,
+            "min": 0,
+            "max": 2147483647
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "voice_input_mode",
+        "text",
+        "voice_description",
+        "reference_audio",
+        "reference_text",
+        "language",
+        "edit_mode",
+        "edit_value",
+        "seed"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "AUDIO"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_name": [
+      "AUDIO"
+    ],
+    "name": "FireRedTTS3Speech",
+    "display_name": "FireRedTTS3Speech",
+    "description": "",
+    "python_module": "custom_nodes.ComfyUI-EZ-FireRedDiagnostics",
+    "category": "FireRedTTS3",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  }
+}

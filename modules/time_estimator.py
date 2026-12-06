@@ -28,6 +28,47 @@ class TimeEstimator:
     # ── 分辨率硬编码默认值（秒） ──────────────────────────────────────────
     _DEFAULT_ESTIMATES: ClassVar[dict[str, dict[int, float]]] = {
         # node_class → {resolution_hint_threshold: seconds}
+        "CLIPLoader": {
+            0: 45.0,
+        },
+        "DualCLIPLoader": {
+            0: 45.0,
+        },
+        "CLIPVisionLoader": {
+            0: 20.0,
+        },
+        "UNETLoader": {
+            0: 55.0,
+        },
+        "UNETLoaderGGUF": {
+            0: 65.0,
+        },
+        "NunchakuZImageDiTLoader": {
+            0: 45.0,
+        },
+        "SeedVR2LoadDiTModel": {
+            0: 45.0,
+        },
+        "SeedVR2LoadVAEModel": {
+            0: 12.0,
+        },
+        "VAELoader": {
+            0: 8.0,
+        },
+        "LoraLoader": {
+            0: 8.0,
+        },
+        "LoraLoaderModelOnly": {
+            0: 8.0,
+        },
+        "UpscaleModelLoader": {
+            0: 8.0,
+        },
+        "ImageUpscaleWithModel": {
+            4096: 30.0,
+            2048: 18.0,
+            0: 8.0,
+        },
         "SeedVR2VideoUpscaler": {
             4096: 120.0,  # 4K → 120s
             2048: 60.0,   # 2K → 60s
@@ -84,6 +125,11 @@ class TimeEstimator:
             return defaults.get(0, 30.0)
 
         return 30.0  # 通用保底
+
+    @classmethod
+    def has_default(cls, node_class: str) -> bool:
+        """Return whether a node class has a calibrated default estimate."""
+        return node_class in cls._DEFAULT_ESTIMATES
 
     @classmethod
     def progress(cls, node_class: str, elapsed: float,

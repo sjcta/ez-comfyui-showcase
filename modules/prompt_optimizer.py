@@ -12,6 +12,7 @@ import json
 import re
 import time
 import uuid
+from pathlib import Path
 from typing import Any, Callable
 
 from modules.llm_client import DIRECT_FINAL_SYSTEM_PROMPT, chat_text, llm_provider_name
@@ -94,6 +95,10 @@ VIDEO_SCRIPT_OPTIMIZATION_GUIDE = (
     "instead use positive visual continuity wording only when useful. Prefer compact Chinese clauses such as "
     "人物：...；场景：...；氛围：...；动作：...；表情：...；镜头：...；光影：..., or keep a user-provided timeline. "
     "Avoid markdown, JSON, checklist labels, tag soup, and generic praise such as masterpiece."
+    + "\n\n"
+    + (Path(__file__).resolve().parents[1] / "deploy/comfyui/ComfyUI-EZ-H3-PromptDirector/skills/natural-performance/references/performance.md").read_text(encoding="utf-8").strip()
+    + "\n\n"
+    + (Path(__file__).resolve().parents[1] / "deploy/comfyui/ComfyUI-EZ-H3-PromptDirector/skills/natural-performance/references/request.md").read_text(encoding="utf-8").strip()
 )
 
 STRUCTURED_PROMPT_JSON_SCHEMA = (
@@ -168,6 +173,23 @@ QWEN_LANGUAGE_SWITCH_TEMPLATE = (
     "human-facing string values and string-array items, preserve every key and every array item, and do not convert JSON into prose or keywords. "
     "Do not add new major concepts. Output only the translated prompt, with no markdown, labels, quotes, or explanation.\n\n"
     "Prompt: {prompt}"
+)
+
+QWEN_LANGUAGE_SWITCH_BATCH_TEMPLATE = (
+    "You are the prompt translation stage of a vLLM/OpenAI-compatible image-prompt service. "
+    "Translate every items[].text value into {target_language_name}. Return exactly one valid JSON object "
+    "with exactly one translated item for every input id: "
+    '{{"items":[{{"id":"0","text":"..."}}]}}. '
+    "Keep all ids, item order, punctuation meaning, quantities, colors, actions, composition, style, "
+    "visible-text intent, and constraints. Do not summarize, shorten, merge away, or omit any prompt phrase. "
+    "For mixed Chinese/English input, translate every natural-language phrase that is not already in the target "
+    "language; do not return the input unchanged just because part of it is already translated. "
+    "When target language is Chinese, translate ordinary English camera, lighting, material, and style phrases "
+    "into Chinese. Preserve only literal visible text, URLs, file paths, @ reference tags, model ids, brand names, "
+    "proper nouns, and short standard tokens such as 4K, HDR, RAW, RGB, LoRA, SDXL, or Flux.2 when translation "
+    "would damage their identity. When target language is English, translate Chinese natural-language phrases "
+    "into English and preserve only the same kinds of literal names/tokens. Do not add a bilingual copy, labels, "
+    "markdown, quotes, explanations, or new visual content.\n\nInput JSON:\n{payload}"
 )
 
 KNOWN_REFERENCE_CONTEXT = {
@@ -1029,6 +1051,250 @@ def _json_language_switch_payload(leaves: list[tuple[tuple[Any, ...], str]]) -> 
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
+LANGUAGE_SWITCH_DELIMITER_RE = re.compile(r"([,，;；。！？!?\n]+)")
+LANGUAGE_SWITCH_LITERAL_TOKENS = {
+    "ai",
+    "cmyk",
+    "flux",
+    "hdr",
+    "lora",
+    "raw",
+    "rgb",
+    "sdxl",
+    "srgb",
+}
+
+
+def _language_switch_is_literal_token(word: str) -> bool:
+    value = str(word or "").strip().lower()
+    if not value:
+        return True
+    if value in LANGUAGE_SWITCH_LITERAL_TOKENS:
+        return True
+    return bool(
+        re.fullmatch(r"(?:flux|qwen|sdxl|lora|rgb|cmyk)[._-]?\d+[a-z0-9._+-]*", value)
+        or re.fullmatch(r"[a-z]{2,}\d+[a-z0-9._+-]*", value)
+    )
+
+
+def _language_switch_english_words(text: str) -> list[str]:
+    return [
+        word
+        for word in re.findall(r"[A-Za-z][A-Za-z0-9]*(?:[._+/-][A-Za-z0-9]+)*", str(text or ""))
+        if not _language_switch_is_literal_token(word)
+    ]
+
+
+def _language_switch_needs_translation(text: str, target: str) -> bool:
+    if target == "en":
+        return bool(CHINESE_RE.search(str(text or "")))
+    words = _language_switch_english_words(text)
+    if not words:
+        return False
+    # Title-cased multi-word names are usually literal labels or proper nouns,
+    # not ordinary prompt language (for example, New York or Studio Ghibli).
+    if len(words) > 1 and all(word[:1].isupper() for word in words):
+        return False
+    return True
+
+
+def _split_language_switch_units(text: str) -> list[dict[str, str]]:
+    """Split a plain prompt into translatable clauses without losing delimiters."""
+    pieces = LANGUAGE_SWITCH_DELIMITER_RE.split(str(text or "").strip())
+    units: list[dict[str, str]] = []
+    pending = ""
+    for piece in pieces:
+        if not piece:
+            continue
+        if LANGUAGE_SWITCH_DELIMITER_RE.fullmatch(piece):
+            if pending.strip():
+                raw = pending
+                leading = raw[: len(raw) - len(raw.lstrip())]
+                trailing = raw[len(raw.rstrip()) :]
+                units.append({"text": raw.strip(), "prefix": leading, "suffix": trailing + piece})
+                pending = ""
+            elif units:
+                units[-1]["suffix"] += piece
+            else:
+                pending += piece
+        else:
+            pending += piece
+    if pending.strip():
+        leading = pending[: len(pending) - len(pending.lstrip())]
+        trailing = pending[len(pending.rstrip()) :]
+        units.append({"text": pending.strip(), "prefix": leading, "suffix": trailing})
+    if not units:
+        return [{"text": str(text or "").strip(), "prefix": "", "suffix": ""}]
+    return units
+
+
+def _clean_language_switch_unit(text: str) -> str:
+    cleaned = _normalize_optimized_text(text)
+    return re.sub(
+        r"^\s*(?:Chinese|中文|English|英文|Translation|Translated prompt|翻译结果)\s*[:：]\s*",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
+
+
+def _language_switch_unit_is_usable(source: str, translated: str, target: str) -> bool:
+    candidate = _clean_language_switch_unit(translated)
+    if not candidate:
+        return False
+    needs_translation = _language_switch_needs_translation(source, target)
+    if not needs_translation:
+        # The model receives every clause for full-prompt context, but a
+        # malformed response for a clause already in the target language must
+        # not introduce a foreign-language fragment.
+        if target == "en" and CHINESE_RE.search(candidate):
+            return False
+        if target == "zh" and _language_switch_english_words(candidate):
+            return False
+        return True
+    if needs_translation:
+        source_key = re.sub(r"\s+", " ", str(source or "").strip()).casefold()
+        candidate_key = re.sub(r"\s+", " ", candidate).casefold()
+        # A structured response that simply echoes a mixed-language clause is
+        # the failure mode this path is intended to prevent. Let the repair
+        # request run before falling back to the legacy free-form call.
+        if source_key and source_key == candidate_key:
+            return False
+        if target == "zh":
+            candidate_lower = candidate.casefold()
+            source_words = _language_switch_english_words(source)
+            candidate_words = {word.casefold() for word in _language_switch_english_words(candidate)}
+            # Catch the subtler failure where the model translates one half of
+            # a mixed clause but leaves an ordinary English phrase in place.
+            # Capitalized multi-word names and model tokens are intentionally
+            # excluded so they remain stable across language switches.
+            for word in source_words:
+                if len(word) >= 5 and word.casefold() in candidate_words and word[:1].islower():
+                    return False
+            for index in range(len(source_words) - 1):
+                phrase = source_words[index : index + 2]
+                if not any(word[:1].islower() for word in phrase):
+                    continue
+                pattern = r"(?<![A-Za-z])" + r"\s+".join(re.escape(word) for word in phrase) + r"(?![A-Za-z])"
+                if re.search(pattern, candidate_lower, flags=re.IGNORECASE):
+                    return False
+        elif target == "en" and _language_switch_english_words(source):
+            # In a mixed source, ordinary Chinese left in the English result is
+            # almost always a partial translation. Quoted Chinese visible text
+            # is the exception: it is content that should remain literal.
+            candidate_for_check = candidate
+            for match in re.finditer(r'["“「](.*?)["”」]', source):
+                literal = match.group(1)
+                if CHINESE_RE.search(literal):
+                    candidate_for_check = candidate_for_check.replace(literal, "")
+            if CHINESE_RE.search(candidate_for_check):
+                return False
+    return True
+
+
+def _language_switch_batch_prompt(payload: str, target: str) -> str:
+    return QWEN_LANGUAGE_SWITCH_BATCH_TEMPLATE.format(
+        target_language_name="English" if target == "en" else "Chinese",
+        payload=payload,
+    )
+
+
+def _run_llm_plain_language_switcher(
+    text: str,
+    target: str,
+    *,
+    chat_fn: Callable[..., str] = chat_text,
+    timeout: float = 90.0,
+    max_new_tokens: int | None = None,
+    model: str | None = None,
+) -> str:
+    """Translate a complete plain prompt as id-addressed clauses for vLLM reliability."""
+    units = _split_language_switch_units(text)
+    # Send every clause from the current prompt in one request. Filtering out
+    # clauses that already look like the target language makes a mixed prompt
+    # depend on stale text and prevents the model from translating the prompt
+    # as a coherent whole.
+    pending = [(str(index), unit["text"]) for index, unit in enumerate(units)]
+    if not any(_language_switch_needs_translation(unit["text"], target) for unit in units):
+        return str(text or "").strip()
+
+    payload = json.dumps(
+        {"items": [{"id": item_id, "text": item_text} for item_id, item_text in pending]},
+        ensure_ascii=False,
+        indent=2,
+    )
+    tokens = max(512, _language_switch_token_budget(text, target, max_new_tokens))
+    raw_text = _llm_user_text(
+        _language_switch_batch_prompt(payload, target),
+        chat_fn=chat_fn,
+        model=model,
+        temperature=0.1,
+        max_tokens=tokens,
+        timeout=timeout,
+        response_format={"type": "json_object"},
+    )
+    translated_by_id = _extract_translated_leaf_map(raw_text)
+
+    def valid_items(mapping: dict[str, str]) -> dict[str, str]:
+        valid: dict[str, str] = {}
+        for item_id, source in pending:
+            candidate = _clean_language_switch_unit(mapping.get(item_id, ""))
+            if candidate and _language_switch_unit_is_usable(source, candidate, target):
+                valid[item_id] = candidate
+            elif not _language_switch_needs_translation(source, target):
+                # A same-language clause is already complete. If the model
+                # accidentally returns another clause or an incompatible
+                # language, keep the original instead of contaminating the
+                # full prompt or spending a repair turn on it.
+                valid[item_id] = source
+        return valid
+
+    valid = valid_items(translated_by_id)
+    expected_ids = {item_id for item_id, _ in pending}
+    if set(valid) != expected_ids:
+        repair_payload = json.dumps(
+            {
+                "items": [
+                    {
+                        "id": item_id,
+                        "text": source,
+                        "previous": translated_by_id.get(item_id, ""),
+                    }
+                    for item_id, source in pending
+                    if item_id not in valid
+                ]
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        repair_prompt = (
+            _language_switch_batch_prompt(repair_payload, target)
+            + "\n\nThe previous output was incomplete or echoed source text. Repair every listed item now. "
+            "Use the text field as the only translation input and ignore the previous field when it is unchanged."
+        )
+        repaired = _llm_user_text(
+            repair_prompt,
+            chat_fn=chat_fn,
+            model=model,
+            temperature=0.05,
+            max_tokens=tokens,
+            timeout=timeout,
+            response_format={"type": "json_object"},
+        )
+        repaired_map = _extract_translated_leaf_map(repaired)
+        valid.update(valid_items(repaired_map))
+    if set(valid) != expected_ids:
+        return ""
+
+    rendered: list[str] = []
+    for index, unit in enumerate(units):
+        item_id = str(index)
+        rendered.append(unit["prefix"])
+        rendered.append(valid.get(item_id, unit["text"]))
+        rendered.append(unit["suffix"])
+    return "".join(rendered).strip()
+
+
 def _language_switch_token_budget(prompt: str, target_language: str, requested_tokens: int | None = None) -> int:
     text = str(prompt or "")
     target = "en" if str(target_language or "").lower().startswith("en") else "zh"
@@ -1225,6 +1491,7 @@ def _llm_user_text(
     temperature: float = 0.15,
     max_tokens: int = 384,
     timeout: float | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> str:
     return chat_fn(
         [
@@ -1235,6 +1502,7 @@ def _llm_user_text(
         temperature=temperature,
         max_tokens=max_tokens,
         timeout=timeout,
+        response_format=response_format,
     )
 
 
@@ -1368,12 +1636,15 @@ def _run_llm_json_prompt_language_switcher(
             "Translate every items[].text value into "
             f"{target_name}. Return only a valid JSON object with the same shape "
             '{"items":[{"id":"0","text":"..."}]}. Preserve every id. Do not add '
-            f"explanations or markdown.\n\n{payload}",
+            "explanations or markdown. Translate ordinary camera, lighting, material, and style terms "
+            "instead of leaving a mixed-language phrase unchanged.\n\n"
+            f"{payload}",
             chat_fn=chat_fn,
             model=model,
             temperature=0.15,
             max_tokens=max(256, min(int(max_new_tokens or 1024), 4096)),
             timeout=timeout,
+            response_format={"type": "json_object"},
         )
         translated_by_id = _extract_translated_leaf_map(raw_text)
 
@@ -1431,6 +1702,25 @@ def run_llm_prompt_language_switcher(
             max_new_tokens=max_new_tokens,
             model=model,
         )
+    structured_translation = _run_llm_plain_language_switcher(
+        text,
+        target,
+        chat_fn=chat_fn,
+        timeout=timeout,
+        max_new_tokens=max_new_tokens,
+        model=model,
+    )
+    if structured_translation:
+        return {
+            "ok": True,
+            "provider": llm_provider_name(model),
+            "prompt_id": "",
+            "original_prompt": text,
+            "target_language": target,
+            "translated_prompt": structured_translation,
+            "prompt_en": structured_translation if target == "en" else "",
+            "prompt_zh": structured_translation if target == "zh" else "",
+        }
     raw_text = _submit_llm_language_switch(
         text,
         target,
@@ -1440,7 +1730,7 @@ def run_llm_prompt_language_switcher(
         model=model,
     )
     translated = normalize_language_switch_prompt(raw_text, target, source_prompt=text)
-    if translated:
+    if translated and _language_switch_unit_is_usable(text, translated, target):
         return {
             "ok": True,
             "provider": llm_provider_name(model),
@@ -1451,6 +1741,8 @@ def run_llm_prompt_language_switcher(
             "prompt_en": translated if target == "en" else "",
             "prompt_zh": translated if target == "zh" else "",
         }
+    if translated:
+        raise RuntimeError("LLM prompt language switch returned an incomplete translation")
     raise RuntimeError("LLM prompt language switch completed without text output")
 
 

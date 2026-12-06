@@ -1,0 +1,1 @@
+{"cuda_probe": {"relative_l2": 0.010393578559160233, "gpu": "NVIDIA GB10", "capability": [12, 1], "passed": true}, "int8": {"calls": 195882, "modules": 321, "weight_dtype": "torch.int8", "groupsize": 256}}

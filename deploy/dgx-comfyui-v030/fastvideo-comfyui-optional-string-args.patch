@@ -1,0 +1,7 @@
+--- a/video_generator/video_generator.py
++++ b/video_generator/video_generator.py
+@@
+-        pipeline_args = {k: v for k, v in raw_pipeline_args.items() if str(int(v)) != str(-99999)}
++        pipeline_args = {
++            k: v for k, v in raw_pipeline_args.items() if str(v) != "-99999"
++        }

@@ -14,7 +14,8 @@
     user: '',
     favorite: false,
     trash: false,
-    hidden: false
+    hidden: false,
+    type: ''
   };
   var _historyHoverPreview = null;
   var _accountActiveTab = 'profile';
@@ -30,6 +31,10 @@
   var _expandedHistoryPrompts = {};
   var _historyFavorites = {};
   var HISTORY_FETCH_LIMIT = 5000;
+  var _apiKeysCache = [];
+  var _apiKeyReveal = null;
+  var _apiBusy = false;
+  var _nativePushRegistration = null;
 
   function _historyFavoriteStorageKey() {
     var ident = _currentUser && (_currentUser.id || _currentUser.user_id || _currentUser.username);
@@ -184,6 +189,52 @@
     return fetch(url, opts);
   }
 
+  function _setNativePushRegistration(detail) {
+    if (!detail || !detail.device_token || !detail.installation_id) return;
+    _nativePushRegistration = {
+      device_token: String(detail.device_token),
+      installation_id: String(detail.installation_id),
+      environment: String(detail.environment || 'sandbox'),
+      bundle_id: String(detail.bundle_id || 'cn.imdjj.ezcomfyui.companion')
+    };
+    _registerNativePushDevice();
+  }
+
+  function _registerNativePushDevice() {
+    if (!_currentUser || !_nativePushRegistration) return Promise.resolve(null);
+    return apiFetch(API + '/api/push/devices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, _nativePushRegistration, {
+        task_enabled: true,
+        site_enabled: true
+      }))
+    }).then(function(r) {
+      if (!r.ok) throw new Error('push registration failed');
+      return r.json();
+    }).catch(function(e) {
+      console.warn('native push registration failed:', e && e.message ? e.message : e);
+      return null;
+    });
+  }
+
+  function _disableNativePushDevice() {
+    if (!_currentUser || !_nativePushRegistration) return Promise.resolve(null);
+    return apiFetch(API + '/api/push/devices', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({ installation_id: _nativePushRegistration.installation_id })
+    }).catch(function() { return null; });
+  }
+
+  window.addEventListener('ezNativePushToken', function(event) {
+    _setNativePushRegistration(event && event.detail);
+  });
+  if (window.__EZ_NATIVE_PUSH__) {
+    _setNativePushRegistration(window.__EZ_NATIVE_PUSH__);
+  }
+
   function _withCacheBust(url) {
     var sep = url.indexOf('?') >= 0 ? '&' : '?';
     return url + sep + '_ts=' + Date.now();
@@ -251,6 +302,7 @@
           CW.toast(okText, 'done');
           if (window.CW && CW.refreshForAuthChange) CW.refreshForAuthChange();
           _scheduleSiteNotifications();
+          _registerNativePushDevice();
           return _currentUser;
         });
       }).catch(function() {
@@ -268,6 +320,7 @@
           CW.toast(okText, 'done');
           if (window.CW && CW.refreshForAuthChange) CW.refreshForAuthChange();
           _scheduleSiteNotifications();
+          _registerNativePushDevice();
           return data;
         });
       });
@@ -315,11 +368,13 @@
   function logout() {
     _clearPageStateBeforeLogoutReload();
     try {
-      var logoutRequest = fetch(API + '/auth/logout', _attachCsrfHeader({
-        method: 'POST',
-        credentials: 'include',
-        keepalive: true
-      })).catch(function() {});
+      var logoutRequest = _disableNativePushDevice().then(function() {
+        return fetch(API + '/auth/logout', _attachCsrfHeader({
+          method: 'POST',
+          credentials: 'include',
+          keepalive: true
+        }));
+      }).catch(function() {});
       var reloadTimeout = new Promise(function(resolve) {
         setTimeout(resolve, 1200);
       });
@@ -361,6 +416,7 @@
       _historyFavorites = _loadHistoryFavorites();
       _updateUI();
       _scheduleSiteNotifications();
+      _registerNativePushDevice();
       return user;
     }).catch(function() {
       _clearToken();
@@ -396,6 +452,7 @@
           '</button>' +
           '<div class="auth-dropdown-menu" id="authDropdownMenu">' +
             '<button class="auth-dropdown-item" type="button" onclick="CW.auth.showAccountTab(\'profile\')">' + (window.CW && CW.icon ? CW.icon('user-round-pen') : '') + '我的账户</button>' +
+            '<button class="auth-dropdown-item" type="button" onclick="CW.auth.showApiManagement()">' + (window.CW && CW.icon ? CW.icon('shield') : '') + 'API 管理</button>' +
             '<button class="auth-dropdown-item" type="button" onclick="CW.auth.showAccountTab(\'history\')">' + (window.CW && CW.icon ? CW.icon('image') : '') + '出图历史</button>' +
             '<button class="auth-dropdown-item" type="button" onclick="CW.auth.showAccountTab(\'trash\')">' + (window.CW && CW.icon ? CW.icon('trash-2') : '') + '回收站</button>' +
             (_currentUser.role === 'admin' ? '<button class="auth-dropdown-item" type="button" onclick="CW.auth.showAccountTab(\'users\')">' + (window.CW && CW.icon ? CW.icon('users') : '') + '用户管理</button>' : '') +
@@ -433,7 +490,7 @@
       '<div class="auth-field"><label>用户名</label><input type="text" id="authUsername" placeholder="输入用户名" class="auth-input"></div>' +
       '<div class="auth-field"><label>密码</label><input type="password" id="authPassword" placeholder="输入密码" class="auth-input"></div>' +
       (mode === 'register' ? '<div class="auth-field"><label>确认密码</label><input type="password" id="authPassword2" placeholder="再次输入密码" class="auth-input"></div>' : '') +
-      '<div class="auth-error" id="authError" style="display:none"></div>' +
+      '<div class="auth-error hidden" id="authError"></div>' +
       '<button class="btn btn-primary auth-submit" id="authSubmitBtn">' + (mode === 'login' ? '登录' : '注册') + '</button>' +
       '<div class="auth-switch">' +
       (mode === 'login' ? '还没有账号？<a href="javascript:CW.auth.showRegister()">注册</a>' : '已有账号？<a href="javascript:CW.auth.showLogin()">登录</a>') +
@@ -452,27 +509,27 @@
       var u = $('#authUsername').value.trim();
       var p = $('#authPassword').value;
       var errEl = $('#authError');
-      errEl.style.display = 'none';
+      errEl.classList.add('hidden');
       if (!u || !p) {
         errEl.textContent = '请填写完整';
-        errEl.style.display = 'block';
+        errEl.classList.remove('hidden');
         return;
       }
       if (mode === 'register') {
         var p2 = $('#authPassword2').value;
         if (p !== p2) {
           errEl.textContent = '两次密码不一致';
-          errEl.style.display = 'block';
+          errEl.classList.remove('hidden');
           return;
         }
         register(u, p).catch(function(err) {
           errEl.textContent = err && err.message ? err.message : '注册失败';
-          errEl.style.display = 'block';
+          errEl.classList.remove('hidden');
         });
       } else {
         login(u, p).catch(function(err) {
           errEl.textContent = err && err.message ? err.message : '登录失败';
-          errEl.style.display = 'block';
+          errEl.classList.remove('hidden');
         });
       }
     };
@@ -532,6 +589,250 @@
 
   function closeAccount() {
     var el = $('#accountModalOverlay');
+    if (!el) return;
+    if (window.CW && CW.setModalOpen) CW.setModalOpen(el, false, { removeAfterClose: true });
+    else el.remove();
+  }
+
+  function _apiCall(url, opts) {
+    return apiFetch(url, opts || {}).then(function(resp) {
+      return _parseJsonSafe(resp).then(function(data) {
+        if (!resp.ok) {
+          var detail = data && (data.detail || data.error || data.message);
+          if (Array.isArray(detail)) {
+            detail = detail.map(function(item) {
+              return item && (item.msg || item.message) ? (item.msg || item.message) : String(item);
+            }).join('; ');
+          }
+          var error = new Error(detail || ('请求失败（' + resp.status + '）'));
+          error.status = resp.status;
+          error.data = data;
+          throw error;
+        }
+        return data || {};
+      });
+    });
+  }
+
+  function _apiFormatDate(value, emptyText) {
+    if (!value) return emptyText || '—';
+    var raw = String(value);
+    var date = new Date(raw.indexOf('T') >= 0 ? raw : raw.replace(' ', 'T'));
+    if (isNaN(date.getTime())) return raw;
+    try {
+      return date.toLocaleString('zh-CN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return raw;
+    }
+  }
+
+  function _apiCopyText(value) {
+    value = String(value || '');
+    if (!value) return Promise.reject(new Error('没有可复制的内容'));
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(value);
+    }
+    return new Promise(function(resolve, reject) {
+      var textarea = document.createElement('textarea');
+      textarea.value = value;
+      textarea.setAttribute('readonly', 'readonly');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) {}
+      textarea.remove();
+      if (copied) resolve();
+      else reject(new Error('浏览器拒绝了复制操作'));
+    });
+  }
+
+  function _apiKeyStatus(record) {
+    if (record && record.revoked_at) return { label: '已撤销', className: 'revoked' };
+    if (record && record.active === false) {
+      if (record.expires_at) return { label: '已过期', className: 'expired' };
+      return { label: '不可用', className: 'expired' };
+    }
+    return { label: '可用', className: 'active' };
+  }
+
+  function _renderApiKeyReveal() {
+    if (!_apiKeyReveal || !_apiKeyReveal.key) return '';
+    var name = _apiKeyReveal.data && _apiKeyReveal.data.name ? _apiKeyReveal.data.name : '新 API key';
+    return '<section class="api-key-reveal" id="apiKeyReveal" role="alert">' +
+      '<div class="api-key-reveal-copy"><strong>' + escH(name) + ' 已生成</strong><span>当前页面可反复复制。请保存到 Agent 的 secret/vault；关闭提示或刷新页面后无法再次读取。</span></div>' +
+      '<code id="apiKeyRevealValue">' + escH(_apiKeyReveal.key) + '</code>' +
+      '<div class="api-key-reveal-actions"><button class="wf-mgr-btn" type="button" data-api-action="copy-key" id="apiKeyRevealCopy" title="可重复点击复制当前生成的 key">' + (window.CW && CW.icon ? CW.icon('copy', 14) : '') + '复制 key</button>' +
+      '<button class="wf-mgr-btn" type="button" data-api-action="dismiss-key">关闭提示</button></div>' +
+      '</section>';
+  }
+
+  function _renderApiManagement() {
+    var body = $('#apiManagementBody');
+    if (!body) return;
+    var keys = (_apiKeysCache || []).filter(function(record) {
+      return !(record && record.revoked_at);
+    });
+    var keyRows = keys.length ? keys.map(function(record) {
+      var status = _apiKeyStatus(record);
+      return '<article class="api-key-row ' + status.className + '">' +
+        '<div class="api-key-row-main"><div class="api-key-row-title"><span class="api-led ' + status.className + '"></span><strong>' + escH(record.name || '未命名 key') + '</strong><span class="api-key-status ' + status.className + '">' + status.label + '</span></div>' +
+        '<code>' + escH(record.key_prefix || 'ezk_live_…') + '</code></div>' +
+        '<div class="api-key-row-meta"><span><small>创建时间</small><b>' + escH(_apiFormatDate(record.created_at)) + '</b></span><span><small>最近使用</small><b>' + escH(_apiFormatDate(record.last_used_at, '尚未调用')) + '</b></span></div>' +
+        '<div class="api-key-row-actions">' +
+          (status.className === 'active' ? '<button class="wf-mgr-btn" type="button" data-api-action="copy-agent-connect" data-key-id="' + escA(record.id) + '">' + (window.CW && CW.icon ? CW.icon('copy', 13) : '') + '复制 Agent 连接说明</button><button class="wf-mgr-btn danger" type="button" data-api-action="revoke" data-key-id="' + escA(record.id) + '">' + (window.CW && CW.icon ? CW.icon('trash-2', 13) : '') + '删除</button>' : '<span class="api-key-revoked-hint">已过期</span>') +
+        '</div></article>';
+    }).join('') : '<div class="api-empty"><strong>还没有 API key</strong><span>创建一个 key 后，再交给 Agent 使用。</span></div>';
+    body.innerHTML =
+      '<div class="api-management-shell">' +
+        _renderApiKeyReveal() +
+        '<p class="api-management-note">API key 是父凭证；创建后点击对应 key 的“复制 Agent 连接说明”，把整段说明贴给 Agent。</p>' +
+        '<section class="api-management-section"><div class="api-section-head"><div><h3>新建 API key</h3><p>新 key 默认具备工作流读取、提交、任务查询和结果读取权限；不会直接放进 Skill。</p></div></div>' +
+          '<div class="api-create-form"><label class="api-field"><span>名称</span><input id="apiKeyName" type="text" maxlength="80" placeholder="例如：openclaw-production" autocomplete="off"></label><button class="btn btn-primary api-action-btn" type="button" id="apiKeyCreateBtn"' + (_apiBusy ? ' disabled' : '') + '>' + (window.CW && CW.icon ? CW.icon('plus', 15) : '') + '新建 key</button></div>' +
+        '</section>' +
+        '<section class="api-management-section"><div class="api-section-head"><div><h3>已有 API keys</h3><p>列表只显示 key 前缀，完整 key 不会再次显示。</p></div></div><div class="api-key-list" id="apiKeysList">' + keyRows + '</div></section>' +
+      '</div>';
+    _bindApiManagementEvents();
+  }
+
+  function _bindApiManagementEvents() {
+    var createBtn = $('#apiKeyCreateBtn');
+    if (createBtn) createBtn.onclick = _createApiKey;
+    $$('#apiManagementBody [data-api-action]').forEach(function(button) {
+      button.onclick = function() {
+        var action = button.getAttribute('data-api-action');
+        var id = button.getAttribute('data-key-id');
+        if (action === 'copy-key') {
+          _apiCopyText(_apiKeyReveal && _apiKeyReveal.key).then(function() { CW.toast('API key 已复制，请立即保存', 'done'); }).catch(function(e) { CW.toast(e.message, 'error'); });
+        } else if (action === 'dismiss-key') {
+          _apiKeyReveal = null;
+          _renderApiManagement();
+        } else if (action === 'copy-agent-connect') {
+          _copyAgentConnection(id);
+        } else if (action === 'revoke') {
+          _revokeApiKey(id);
+        }
+      };
+    });
+  }
+
+  function _loadApiKeysOnly() {
+    return _apiCall(_withCacheBust(API + '/api/keys'), { cache: 'no-store' }).then(function(data) {
+      _apiKeysCache = Array.isArray(data.data) ? data.data : [];
+      _renderApiManagement();
+      return _apiKeysCache;
+    });
+  }
+
+  function _createApiKey() {
+    if (_apiBusy) return;
+    var nameInput = $('#apiKeyName');
+    var name = nameInput ? nameInput.value.trim() : '';
+    if (!name) return CW.toast('请先填写 key 名称', 'info');
+    _apiBusy = true;
+    var button = $('#apiKeyCreateBtn');
+    if (button) button.disabled = true;
+    _apiCall(API + '/api/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name })
+    }).then(function(data) {
+      if (!data.key) throw new Error('服务端没有返回一次性 key');
+      _apiKeyReveal = { key: String(data.key), data: data.data || {} };
+      CW.toast('API key 已创建', 'done');
+      return _loadApiKeysOnly();
+    }).catch(function(error) {
+      CW.toast(error.message || '创建 API key 失败', 'error');
+    }).then(function() {
+      _apiBusy = false;
+      _renderApiManagement();
+    });
+  }
+
+  function _agentConnectionCopyText(connectUrl) {
+    return [
+      '请访问以下地址读取 EZ ComfyUI Agent Skill。利用该 Skill 可以提交生成任务、查询任务状态并获取任务结果。',
+      '该 URL 是一次性授权入口，不是 API key，也不能直接放进 Authorization: Bearer：',
+      String(connectUrl || '')
+    ].join('\n');
+  }
+
+  function _copyAgentConnection(apiKeyId) {
+    if (_apiBusy || !apiKeyId) return;
+    _apiBusy = true;
+    _apiCall(API + '/api/agent/connections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key_id: apiKeyId })
+    }).then(function(data) {
+      if (!data.connect_url) throw new Error('服务端没有返回 Agent 连接 URL');
+      return _apiCopyText(_agentConnectionCopyText(data.connect_url));
+    }).then(function() {
+      CW.toast('Agent 连接说明已复制；其中 URL 只允许兑换一次', 'done');
+    }).catch(function(error) {
+      CW.toast(error.message || '复制 Agent 连接说明失败', 'error');
+    }).then(function() {
+      _apiBusy = false;
+      _renderApiManagement();
+    });
+  }
+
+  function _revokeApiKey(id) {
+    if (_apiBusy || !id) return;
+    if (!window.confirm('删除后该 key 将立即失效。确定删除吗？')) return;
+    _apiBusy = true;
+    _apiCall(API + '/api/keys/' + encodeURIComponent(id), { method: 'DELETE' }).then(function() {
+      CW.toast('API key 已删除', 'done');
+      return _loadApiKeysOnly();
+    }).catch(function(error) {
+      CW.toast(error.message || '删除 API key 失败', 'error');
+    }).then(function() {
+      _apiBusy = false;
+      _renderApiManagement();
+    });
+  }
+
+  function _loadApiManagement() {
+    var body = $('#apiManagementBody');
+    if (!body) return;
+    body.innerHTML = '<div class="api-management-loading">正在读取 API 管理数据…</div>';
+    _apiCall(_withCacheBust(API + '/api/keys'), { cache: 'no-store' }).then(function(data) {
+      _apiKeysCache = Array.isArray(data && data.data) ? data.data : [];
+      _renderApiManagement();
+    }).catch(function(error) {
+      body.innerHTML = '<div class="api-management-error"><strong>API 管理数据加载失败</strong><span>' + escH(error && error.message ? error.message : '请稍后重试') + '</span><button class="wf-mgr-btn" type="button" id="apiManagementRetry">重新读取</button></div>';
+      var retry = $('#apiManagementRetry');
+      if (retry) retry.onclick = _loadApiManagement;
+    });
+  }
+
+  function showApiManagement() {
+    if (!_currentUser) return showLogin();
+    _closeDropdown();
+    var old = $('#apiManagementOverlay');
+    if (old) old.remove();
+    var html = '<div class="auth-modal-overlay" id="apiManagementOverlay" onclick="if(event.target===this)CW.auth.closeApiManagement()">' +
+      '<div class="account-modal api-management-modal">' +
+        '<div class="auth-modal-header"><span class="auth-modal-title">API 管理</span><button class="auth-modal-close" type="button" onclick="CW.auth.closeApiManagement()">×</button></div>' +
+        '<div class="api-management-body" id="apiManagementBody"></div>' +
+      '</div></div>';
+    var div = document.createElement('div');
+    div.innerHTML = html;
+    var overlay = div.firstElementChild;
+    document.body.appendChild(overlay);
+    if (window.CW && CW.setModalOpen) CW.setModalOpen(overlay, true);
+    else overlay.classList.add('open');
+    _loadApiManagement();
+  }
+
+  function closeApiManagement() {
+    var el = $('#apiManagementOverlay');
+    _apiKeyReveal = null;
+    _apiBusy = false;
     if (!el) return;
     if (window.CW && CW.setModalOpen) CW.setModalOpen(el, false, { removeAfterClose: true });
     else el.remove();
@@ -666,7 +967,7 @@
         '<div class="system-settings-grid">' +
           _settingsSwitch('sysLlmApiEnabled', '启用 LLM API', '关闭后图片反推会直接回退到 Prompt 辅助实例。', llm.enabled !== false) +
           _settingsText('sysLlmApiBaseUrl', 'Base URL', '例如 http://10.10.10.75:8000，不要带 /v1。', llm.base_url || 'http://10.10.10.75:8000') +
-          _settingsText('sysLlmApiModel', '模型 ID', '例如 qwen36-gguf-q4-mtp 或服务端模型名。', llm.model || 'qwen36-gguf-q4-mtp') +
+          _settingsText('sysLlmApiModel', '模型 ID', '例如 qwen36 或服务端模型名。', llm.model || 'qwen36') +
           _settingsText('sysLlmApiKey', 'API Key', '公网 DGX LLM 必填；保存后会脱敏显示。', llm.api_key || '', 'password') +
           _settingsText('sysLlmApiTimeout', '超时秒数', '开发阶段先保证识别成功率，建议 180 秒起；稳定后再按实测耗时收紧到 30-60 秒。', String(llm.timeout || 180), 'number') +
         '</div>' +
@@ -1109,6 +1410,7 @@
     if (tab === 'history' || requestedHidden) {
       _historyFilters.trash = false;
       _historyFilters.hidden = requestedHidden ? true : false;
+      _historyFilters.type = '';
       return _loadMyHistory();
     }
     if (tab === 'trash') {
@@ -1116,6 +1418,7 @@
       _historyFilters.hidden = false;
       _historyFilters.share = 'all';
       _historyFilters.favorite = false;
+      _historyFilters.type = '';
       return _loadMyHistory();
     }
     var body = $('#accountBody');
@@ -1451,14 +1754,16 @@
     var favoriteOnly = !!_historyFilters.favorite;
     var trashMode = !!_historyFilters.trash;
     var hiddenMode = !!_historyFilters.hidden;
+    var taskType = _historyFilters.type || '';
     var isDeleted = !!(item && (item.is_deleted || item.deleted_at));
     var isHidden = !!(item && item.is_hidden);
     if (trashMode !== isDeleted) return false;
     if (!trashMode && hiddenMode !== isHidden) return false;
-    if (share === 'shared' && !item.is_public) return false;
-    if (share === 'private' && item.is_public) return false;
+    if (trashMode && taskType && _historyTaskType(item) !== taskType) return false;
+    if (!trashMode && share === 'shared' && !item.is_public) return false;
+    if (!trashMode && share === 'private' && item.is_public) return false;
     if (userFilter && String(item.user_id || '') !== String(userFilter)) return false;
-    if (favoriteOnly && !isHistoryFavorited(item && item.id)) return false;
+    if (!trashMode && favoriteOnly && !isHistoryFavorited(item && item.id)) return false;
     if (!query) return true;
     var haystack = [
       item.filename || '',
@@ -1479,6 +1784,40 @@
     }
     var custom = String(meta.name || '').trim();
     return custom || workflow.replace(/\.json$/i, '') || '未命名工作流';
+  }
+
+  function _historyTaskType(item) {
+    if (!item) return '其他';
+    var mediaType = String(item.media_type || '').toLowerCase();
+    var filename = String(item.filename || '').toLowerCase();
+    if (mediaType === 'audio' || /\.(wav|flac|mp3|m4a|aac|ogg|opus)(\?|$)/i.test(filename)) return '语音TTS';
+    var explicit = String(item.workflow_type || '').trim();
+    if (explicit) return explicit;
+    var workflow = String(item.workflow || '');
+    var meta = (A._wfMeta || {})[workflow] || {};
+    var tag = window.CW && CW.wfTag ? CW.wfTag(workflow, meta.tags) : null;
+    if (tag && tag.text) return String(tag.text);
+    var fallback = window.CW && CW.getWFType ? CW.getWFType(workflow) : null;
+    return fallback && fallback.text ? String(fallback.text) : '其他';
+  }
+
+  function _historyTaskTypeOptions(items) {
+    var seen = {};
+    var types = [];
+    (items || []).forEach(function(item) {
+      var type = _historyTaskType(item);
+      if (!type || seen[type]) return;
+      seen[type] = true;
+      types.push(type);
+    });
+    var priority = ['文生图', '图生图', '放大', '文生视频', '图生视频', '语音TTS', '其他'];
+    return types.sort(function(a, b) {
+      var ai = priority.indexOf(a), bi = priority.indexOf(b);
+      if (ai >= 0 && bi >= 0) return ai - bi;
+      if (ai >= 0) return -1;
+      if (bi >= 0) return 1;
+      return a.localeCompare(b, 'zh');
+    });
   }
 
   function _historyUsername(item) {
@@ -1633,6 +1972,41 @@
     return null;
   }
 
+  // Account history cards must not embed the prompt/filename in an inline JS
+  // string. Prompts commonly contain newlines, quotes, or backslashes (JSON
+  // prompts in particular), which makes an inline onclick handler invalid and
+  // leaves the card looking clickable while silently doing nothing. Resolve
+  // the record by its stable id instead, then pass the values as real JS
+  // arguments to the shared lightbox entry point.
+  function openHistoryLightbox(id, sourceEl) {
+    var item = _findHistoryItem(id);
+    if (!item || !item.filename) {
+      return _safeToast('未找到这条出图记录', 'info');
+    }
+    if (!(window.CW && (typeof CW.openHistoryLB === 'function' || typeof CW.openJobLB === 'function'))) {
+      return _safeToast('图片预览暂不可用', 'error');
+    }
+    // The account page can show a filtered subset (favorite, trash, hidden,
+    // task type, search, or owner). Keep lightbox navigation in that same
+    // subset instead of falling back to the main gallery's task order.
+    var visibleItems = (_historyCache || []).filter(_matchHistoryFilter);
+    if (!visibleItems.some(function(entry) {
+      return String(entry && entry.id || '') === String(item.id || '');
+    })) {
+      visibleItems = [item];
+    }
+    if (typeof CW.openHistoryLB === 'function') {
+      return CW.openHistoryLB(item, sourceEl, visibleItems);
+    }
+    CW.openJobLB(
+      item.filename,
+      _historyPromptDisplayText(item),
+      sourceEl,
+      item.media_type || '',
+      item.id
+    );
+  }
+
   function isHistoryFavorited(id, fallbackItem) {
     var item = _findHistoryItem(id, fallbackItem);
     var key = _historyFavoriteKey(item);
@@ -1701,13 +2075,28 @@
     var isAdmin = _currentUser && _currentUser.role === 'admin';
     var trashMode = !!_historyFilters.trash;
     var hiddenMode = !!_historyFilters.hidden;
+    var trashItems = trashMode ? items.filter(function(item) {
+      return !!(item && (item.is_deleted || item.deleted_at));
+    }) : [];
+    var taskTypeOptions = _historyTaskTypeOptions(trashItems);
     var activeTotal = items.filter(function(item) {
       var isDeleted = !!(item && (item.is_deleted || item.deleted_at));
       var isHidden = !!(item && item.is_hidden);
+      if (trashMode && _historyFilters.type && _historyTaskType(item) !== _historyFilters.type) return false;
       return isDeleted === trashMode && (trashMode || isHidden === hiddenMode);
     }).length;
+    var historyFilterHtml = trashMode
+      ? '<select class="user-role account-history-task-type-filter" id="historyTaskTypeFilter" aria-label="任务类别筛选"><option value="">全部任务类别</option>' + taskTypeOptions.map(function(type) {
+          return '<option value="' + escA(type) + '"' + (_historyFilters.type === type ? ' selected' : '') + '>' + escH(type) + '</option>';
+        }).join('') + '</select>'
+      : '<div class="account-history-share-filter-group" role="group" aria-label="分享状态筛选">' +
+          '<button class="account-history-filter-btn' + (_historyFilters.share === 'all' ? ' active' : '') + '" type="button" data-share-filter="all">全部</button>' +
+          '<button class="account-history-filter-btn' + (_historyFilters.share === 'shared' ? ' active' : '') + '" type="button" data-share-filter="shared">已分享</button>' +
+          '<button class="account-history-filter-btn' + (_historyFilters.share === 'private' ? ' active' : '') + '" type="button" data-share-filter="private">未分享</button>' +
+        '</div>' +
+        '<button class="account-history-filter-btn account-history-favorite-filter' + (_historyFilters.favorite ? ' active' : '') + '" type="button" data-favorite-filter="' + (_historyFilters.favorite ? 'on' : 'off') + '">已收藏</button>' +
+        '<button class="account-history-filter-btn account-history-hidden-filter' + (_historyFilters.hidden ? ' active' : '') + '" type="button" data-hidden-filter="' + (_historyFilters.hidden ? 'on' : 'off') + '">已隐藏</button>';
     var rows = filtered.map(function(h) {
-      var imageUrl = API + '/api/images/' + h.filename;
       var thumbUrl = API + '/api/thumbs/' + (h.thumb || h.filename);
       var promptDisplayText = _historyPromptDisplayText(h);
       var workflowName = _historyWorkflowDisplayName(h);
@@ -1743,7 +2132,7 @@
       return '<div class="account-hist-row' + (isAdmin ? ' is-admin' : '') + (trashMode ? ' is-deleted' : '') + '">' +
         (trashMode ? '' : '<input type="checkbox" class="hist-select" value="' + escA(h.id) + '">') +
         '<div class="account-hist-preview">' +
-          '<button class="account-hist-thumb" type="button" title="悬停查看缩略预览，点击打开原图" onmouseenter="CW.auth.showHistoryHoverPreview(\'' + escA(thumbUrl) + '\', this)" onmouseleave="CW.auth.hideHistoryHoverPreview()" onclick="window.open(\'' + escA(imageUrl) + '\', \'_blank\', \'noopener\')">' +
+          '<button class="account-hist-thumb" type="button" data-history-id="' + escA(h.id || '') + '" title="悬停查看缩略预览，点击打开原图" onmouseenter="CW.auth.showHistoryHoverPreview(\'' + escA(thumbUrl) + '\', this)" onmouseleave="CW.auth.hideHistoryHoverPreview()" onclick="event.stopPropagation();CW.auth.openHistoryLightbox(this.dataset.historyId,this)">' +
             '<img src="' + escA(thumbUrl) + '" alt="' + escA(h.filename || '') + '">' +
           '</button>' +
         '</div>' +
@@ -1773,14 +2162,8 @@
           '<div class="account-history-toolbar">' +
             '<input class="auth-input account-history-search" id="historySearchInput" placeholder="筛选文件名、工作流、用户、提示词" value="' + escA(_historyFilters.query) + '">' +
             (isAdmin ? '<select class="user-role account-history-user-filter" id="historyUserFilter"><option value="">全部用户</option>' + _historyUserOptions(items).map(function(u) { return '<option value="' + escA(u.id) + '"' + (_historyFilters.user === u.id ? ' selected' : '') + '>' + escH(u.label) + '</option>'; }).join('') + '</select>' : '') +
-            '<div class="account-history-filter-segments" aria-label="历史筛选">' +
-              '<div class="account-history-share-filter-group" role="group" aria-label="分享状态筛选">' +
-                '<button class="account-history-filter-btn' + (_historyFilters.share === 'all' ? ' active' : '') + '" type="button" data-share-filter="all">全部</button>' +
-                '<button class="account-history-filter-btn' + (_historyFilters.share === 'shared' ? ' active' : '') + '" type="button" data-share-filter="shared">已分享</button>' +
-                '<button class="account-history-filter-btn' + (_historyFilters.share === 'private' ? ' active' : '') + '" type="button" data-share-filter="private">未分享</button>' +
-              '</div>' +
-              '<button class="account-history-filter-btn account-history-favorite-filter' + (_historyFilters.favorite ? ' active' : '') + '" type="button" data-favorite-filter="' + (_historyFilters.favorite ? 'on' : 'off') + '">已收藏</button>' +
-              '<button class="account-history-filter-btn account-history-hidden-filter' + (_historyFilters.hidden ? ' active' : '') + '" type="button" data-hidden-filter="' + (_historyFilters.hidden ? 'on' : 'off') + '">已隐藏</button>' +
+            '<div class="account-history-filter-segments" aria-label="' + (trashMode ? '任务类别筛选' : '历史筛选') + '">' +
+              historyFilterHtml +
             '</div>' +
           '</div>' +
           '<div class="account-batch-actions">' +
@@ -1805,6 +2188,13 @@
     if (userFilter) {
       userFilter.onchange = function() {
         _historyFilters.user = this.value || '';
+        _renderHistoryFromCache();
+      };
+    }
+    var taskTypeFilter = $('#historyTaskTypeFilter');
+    if (taskTypeFilter) {
+      taskTypeFilter.onchange = function() {
+        _historyFilters.type = this.value || '';
         _renderHistoryFromCache();
       };
     }
@@ -2148,6 +2538,8 @@
     showAccount: showAccount,
     showAccountTab: showAccountTab,
     closeAccount: closeAccount,
+    showApiManagement: showApiManagement,
+    closeApiManagement: closeApiManagement,
     showSystemSettings: showSystemSettings,
     closeSystemSettings: closeSystemSettings,
     saveSystemSettings: saveSystemSettings,
@@ -2171,6 +2563,7 @@
     filterHistoryByUser: filterHistoryByUser,
     toggleHistoryPrompt: toggleHistoryPrompt,
     toggleHistoryFavorite: toggleHistoryFavorite,
+    openHistoryLightbox: openHistoryLightbox,
     isHistoryFavorited: isHistoryFavorited,
     copyHistoryPrompt: copyHistoryPrompt,
     copyHistoryPromptById: copyHistoryPromptById,

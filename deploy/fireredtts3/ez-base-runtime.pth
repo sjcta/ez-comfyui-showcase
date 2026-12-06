@@ -1,0 +1,2 @@
+/home/sjcta/software/ComfyUI-Project/venv-v027/lib/python3.12/site-packages
+import site; site.addsitedir("/home/sjcta/.local/lib/python3.12/site-packages")

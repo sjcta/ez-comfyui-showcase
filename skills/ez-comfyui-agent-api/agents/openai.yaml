@@ -1,0 +1,4 @@
+interface:
+  display_name: "EZ ComfyUI Agent API"
+  short_description: "Call EZ workflows from agents with scoped API keys"
+  default_prompt: "Use $ez-comfyui-agent-api to submit and monitor an EZ ComfyUI workflow task."

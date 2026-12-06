@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import mimetypes
 import os
+import shutil
 import ssl
+import subprocess
 import uuid
 import urllib.request
 import urllib.error
@@ -66,7 +69,7 @@ def workflow_load_images(workflow: dict[str, Any]) -> list[str]:
             add_media(inputs.get(input_name))
         if class_type == "LTXDirector":
             add_director_timeline(inputs.get("timeline_data"))
-        if class_type == "EZ_TTS_Service":
+        if class_type == "EZ_TTS_Service" or (class_type == "FireRedTTS3Speech" and inputs.get("voice_input_mode") != "音色设计"):
             add_media(inputs.get("reference_audio"))
     return media
 
@@ -92,6 +95,324 @@ def _local_reference_path(input_dir: str, image_name: str) -> str:
     if os.path.commonpath([output_root, output_path]) != output_root:
         raise RuntimeError(f"非法参考图片路径: {image_name}")
     return output_path
+
+
+def _media_binary(name: str, explicit: str | None = None) -> str:
+    candidates = [
+        str(explicit or "").strip(),
+        shutil.which(name) or "",
+        f"/opt/homebrew/bin/{name}",
+        f"/usr/local/bin/{name}",
+        f"/usr/bin/{name}",
+    ]
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return ""
+
+
+def _positive_int(value: Any, fallback: int) -> int:
+    try:
+        parsed = int(float(value))
+    except (TypeError, ValueError):
+        parsed = 0
+    return parsed if parsed > 0 else fallback
+
+
+def _h3_reference_video_nodes(workflow: dict[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    h3_node = next(
+        (
+            node for node in workflow.values()
+            if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3ReferenceToVideo"
+        ),
+        None,
+    )
+    if not h3_node:
+        return None, []
+    load_nodes = [
+        node for node in workflow.values()
+        if isinstance(node, dict) and node.get("class_type") == "LoadVideo"
+    ]
+    return h3_node, load_nodes
+
+
+def _probe_video(path: str, ffprobe: str) -> dict[str, Any]:
+    result = subprocess.run(
+        [
+            ffprobe,
+            "-v", "error",
+            "-show_entries", "stream=codec_type,width,height,avg_frame_rate,sample_rate,channels:format=duration",
+            "-of", "json",
+            path,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "ffprobe failed").strip()
+        raise RuntimeError(f"无法读取 H3 参考视频: {detail[:240]}")
+    try:
+        payload = json.loads(result.stdout or "{}")
+    except json.JSONDecodeError as error:
+        raise RuntimeError("无法解析 H3 参考视频元数据") from error
+    video_stream = next(
+        (stream for stream in payload.get("streams", []) if stream.get("codec_type") == "video"),
+        None,
+    )
+    if not video_stream:
+        raise RuntimeError("H3 参考视频缺少可解码的视频轨")
+    try:
+        duration = float((payload.get("format") or {}).get("duration") or 0)
+    except (TypeError, ValueError):
+        duration = 0.0
+    return {
+        "width": _positive_int(video_stream.get("width"), 0),
+        "height": _positive_int(video_stream.get("height"), 0),
+        "duration": duration,
+    }
+
+
+def _h3_reference_dimensions(source_width: int, source_height: int, target_width: int, target_height: int) -> tuple[int, int]:
+    if source_width <= 0 or source_height <= 0:
+        raise RuntimeError("H3 参考视频尺寸无效")
+    target_area = max(32 * 32, target_width * target_height)
+    source_area = source_width * source_height
+    scale = min(1.0, math.sqrt(target_area / source_area))
+    width = max(32, (int(source_width * scale) // 32) * 32)
+    height = max(32, (int(source_height * scale) // 32) * 32)
+    return width, height
+
+
+def _h3_aligned_reference_frames(duration: float, target_frames: int) -> int:
+    source_frames = int(math.floor(max(0.0, duration) * 24.0 + 1e-6))
+    frames = min(source_frames, max(5, target_frames))
+    while frames >= 5 and frames % 17 != 5:
+        frames -= 1
+    if frames < 5:
+        raise RuntimeError("MiniMax-H3 参考视频至少需要 5 帧（约 0.2 秒）")
+    return frames
+
+
+def prepare_h3_reference_videos(
+    workflow: dict[str, Any],
+    input_dir: str,
+    *,
+    ffmpeg_bin: str | None = None,
+    ffprobe_bin: str | None = None,
+) -> list[dict[str, Any]]:
+    """Normalize H3 reference videos to the frame and canvas contract used by Ref2VA.
+
+    ComfyUI's H3 node consumes the decoded frame tensor as 24 fps and does not
+    resample native-rate video. Keeping a 60 fps upload unchanged therefore
+    changes the motion timing and can make long Turbo Ref2VA conditioning
+    unstable. The original user asset is preserved; only LoadVideo is pointed
+    at a deterministic cached runtime derivative.
+    """
+    h3_node, load_nodes = _h3_reference_video_nodes(workflow)
+    if not h3_node or not load_nodes:
+        return []
+    ffmpeg = _media_binary("ffmpeg", ffmpeg_bin)
+    ffprobe = _media_binary("ffprobe", ffprobe_bin)
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("MiniMax-H3 参考视频规范化需要 ffmpeg 和 ffprobe")
+
+    h3_inputs = h3_node.get("inputs") or {}
+    target_width = _positive_int(h3_inputs.get("width"), 864)
+    target_height = _positive_int(h3_inputs.get("height"), 480)
+    target_frames = _positive_int(h3_inputs.get("length"), 124)
+    prepared: list[dict[str, Any]] = []
+
+    for load_node in load_nodes:
+        inputs = load_node.setdefault("inputs", {})
+        source_name = str(inputs.get("file") or "").strip()
+        if not source_name:
+            continue
+        if "_h3ref_24fps_" in os.path.basename(source_name):
+            continue
+        source_path = _local_reference_path(input_dir, source_name)
+        if not os.path.isfile(source_path):
+            continue
+
+        probe = _probe_video(source_path, ffprobe)
+        width, height = _h3_reference_dimensions(
+            probe["width"], probe["height"], target_width, target_height
+        )
+        frames = _h3_aligned_reference_frames(probe["duration"], target_frames)
+        stat = os.stat(source_path)
+        cache_key = hashlib.sha256(
+            f"{source_name}|{stat.st_size}|{stat.st_mtime_ns}|{width}x{height}|{frames}|24".encode("utf-8")
+        ).hexdigest()[:12]
+        normalized = source_name.replace("\\", "/").lstrip("/")
+        folder = os.path.dirname(normalized)
+        stem = os.path.splitext(os.path.basename(normalized))[0] or "video"
+        safe_stem = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in stem)[:80]
+        filename = f"{safe_stem}_h3ref_24fps_{width}x{height}_{frames}f_{cache_key}.mp4"
+        output_name = f"{folder}/{filename}" if folder else filename
+        output_path = _local_input_path(input_dir, output_name)
+
+        if not os.path.isfile(output_path):
+            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+            temp_path = f"{output_path}.tmp-{uuid.uuid4().hex}.mp4"
+            command = [
+                ffmpeg,
+                "-hide_banner", "-loglevel", "error", "-nostdin", "-n",
+                "-i", source_path,
+                "-map", "0:v:0", "-map", "0:a:0?",
+                "-vf", f"fps=24,scale={width}:{height}:flags=lanczos",
+                "-frames:v", str(frames),
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-ar", "32000", "-ac", "2",
+                "-movflags", "+faststart",
+                temp_path,
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=600, check=False)
+            if result.returncode != 0 or not os.path.isfile(temp_path):
+                try:
+                    os.unlink(temp_path)
+                except FileNotFoundError:
+                    pass
+                detail = (result.stderr or result.stdout or "ffmpeg failed").strip()
+                raise RuntimeError(f"H3 参考视频规范化失败: {detail[:240]}")
+            os.replace(temp_path, output_path)
+
+        inputs["file"] = output_name
+        prepared.append({
+            "source": source_name,
+            "runtime": output_name,
+            "fps": 24,
+            "width": width,
+            "height": height,
+            "frames": frames,
+        })
+    return prepared
+
+
+def _h3_t8_keyframe_load_node(
+    workflow: dict[str, Any],
+    frame_link: Any,
+) -> dict[str, Any] | None:
+    """Resolve a T8 first/last-frame link through its optional ImageScale adapter."""
+    link = frame_link
+    for _ in range(3):
+        if not isinstance(link, (list, tuple)) or not link:
+            return None
+        node = workflow.get(str(link[0]))
+        if not isinstance(node, dict):
+            return None
+        class_type = str(node.get("class_type") or "")
+        if class_type == "LoadImage":
+            return node
+        if class_type != "ImageScale":
+            return None
+        link = (node.get("inputs") or {}).get("image")
+    return None
+
+
+def _crop_h3_keyframe_to_canvas(image, target_width: int, target_height: int):
+    """Fill the H3 canvas without distortion, center-cropping overflow."""
+    from PIL import Image, ImageOps
+
+    source = image.convert("RGB")
+    width, height = source.size
+    if width <= 0 or height <= 0:
+        raise RuntimeError("H3 首帧图片尺寸无效")
+    target_ratio = target_width / target_height
+    source_ratio = width / height
+    if abs(math.log(source_ratio / target_ratio)) < 0.002:
+        return source.resize((target_width, target_height), Image.Resampling.LANCZOS), "resize"
+    return (
+        ImageOps.fit(
+            source,
+            (target_width, target_height),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.5),
+        ),
+        "center_crop",
+    )
+
+
+def prepare_h3_t8_keyframes(
+    workflow: dict[str, Any],
+    input_dir: str,
+    target_width: int,
+    target_height: int,
+) -> list[dict[str, Any]]:
+    """Fit T8 keyframes by preserving aspect ratio and center-cropping overflow.
+
+    T8's native first-frame path plain-stretches an unmatched image. The graph
+    also guards against that with ImageScale(center). This matching runtime
+    derivative makes the crop explicit before upload and avoids blurred edge
+    extension. Original uploads and history fields remain unchanged.
+    """
+    width = _positive_int(target_width, 0)
+    height = _positive_int(target_height, 0)
+    if width <= 0 or height <= 0:
+        return []
+    h3_node = next(
+        (
+            node for node in workflow.values()
+            if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3AudioConditioningT8"
+        ),
+        None,
+    )
+    if not h3_node:
+        return []
+
+    from PIL import Image, ImageOps
+
+    prepared: list[dict[str, Any]] = []
+    seen_load_nodes: set[int] = set()
+    h3_inputs = h3_node.get("inputs") or {}
+    for role in ("first_frame", "last_frame"):
+        load_node = _h3_t8_keyframe_load_node(workflow, h3_inputs.get(role))
+        if not load_node or id(load_node) in seen_load_nodes:
+            continue
+        seen_load_nodes.add(id(load_node))
+        inputs = load_node.setdefault("inputs", {})
+        source_name = str(inputs.get("image") or "").strip()
+        if not source_name or "_h3crop_" in os.path.basename(source_name):
+            continue
+        source_path = _local_reference_path(input_dir, source_name)
+        if not os.path.isfile(source_path):
+            continue
+
+        stat = os.stat(source_path)
+        cache_key = hashlib.sha256(
+            f"h3crop-v1|{source_name}|{stat.st_size}|{stat.st_mtime_ns}|{width}x{height}".encode("utf-8")
+        ).hexdigest()[:12]
+        normalized = source_name.replace("\\", "/").lstrip("/")
+        folder = os.path.dirname(normalized)
+        stem = os.path.splitext(os.path.basename(normalized))[0] or "image"
+        safe_stem = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in stem)[:80]
+        filename = f"{safe_stem}_h3crop_{width}x{height}_{cache_key}.png"
+        output_name = f"{folder}/{filename}" if folder else filename
+        output_path = _local_input_path(input_dir, output_name)
+
+        mode = "cached"
+        if not os.path.isfile(output_path):
+            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+            with Image.open(source_path) as opened:
+                source = ImageOps.exif_transpose(opened).convert("RGB")
+            fitted, mode = _crop_h3_keyframe_to_canvas(source, width, height)
+            temp_path = f"{output_path}.tmp-{uuid.uuid4().hex}.png"
+            fitted.save(temp_path, format="PNG", optimize=True)
+            os.replace(temp_path, output_path)
+
+        inputs["image"] = output_name
+        prepared.append(
+            {
+                "role": role,
+                "source": source_name,
+                "runtime": output_name,
+                "width": width,
+                "height": height,
+                "mode": mode,
+            }
+        )
+    return prepared
 
 
 def _qwen_frame_roll_degrees(field_values: dict[str, Any] | None) -> float:
@@ -368,11 +689,19 @@ def _urlopen_upload(req: urllib.request.Request, timeout: int = 60):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
-def ensure_workflow_images_available(workflow: dict[str, Any], input_dir: str, base_url: str) -> None:
+def ensure_workflow_images_available(
+    workflow: dict[str, Any],
+    input_dir: str,
+    base_url: str,
+    *,
+    required: bool = False,
+) -> None:
     """Upload local LoadImage/LoadVideo files to the selected remote ComfyUI instance."""
     for image_name in workflow_load_images(workflow):
         image_path = _local_reference_path(input_dir, image_name)
         if not os.path.isfile(image_path):
+            if required:
+                raise RuntimeError(f"参考媒体不存在，拒绝使用远端或样片同名文件: {image_name}")
             continue
         try:
             upload_image_to_comfyui(base_url, image_path, image_name)

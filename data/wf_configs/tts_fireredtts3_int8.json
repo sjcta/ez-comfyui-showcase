@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "workflow": "tts_fireredtts3_int8.json",
+  "fields": [
+    {
+      "key": "1::voice_input_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "任务模式",
+      "type": "select",
+      "order": 0,
+      "prefill": false,
+      "options": [
+        "音色设计",
+        "声音克隆",
+        "声学编辑（实验）"
+      ]
+    },
+    {
+      "key": "1::text",
+      "zone": "user_input",
+      "visible": true,
+      "label": "朗读文本",
+      "type": "textarea",
+      "order": 1,
+      "prefill": false
+    },
+    {
+      "key": "1::voice_description",
+      "zone": "user_input",
+      "visible": true,
+      "label": "声音描述",
+      "type": "textarea",
+      "order": 2,
+      "prefill": false
+    },
+    {
+      "key": "1::reference_audio",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考音频",
+      "type": "audio",
+      "order": 3,
+      "prefill": false,
+      "required": false
+    },
+    {
+      "key": "1::reference_text",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考录音逐字稿",
+      "type": "textarea",
+      "order": 4,
+      "prefill": false
+    },
+    {
+      "key": "1::language",
+      "zone": "user_input",
+      "visible": true,
+      "label": "语言 / 方言",
+      "type": "select",
+      "order": 5,
+      "prefill": false,
+      "options": [
+        "auto",
+        "Chinese",
+        "English",
+        "Cantonese",
+        "Japanese",
+        "Korean",
+        "Spanish",
+        "French",
+        "Russian",
+        "Arabic",
+        "Turkish",
+        "Indonesian",
+        "Portuguese",
+        "Italian",
+        "Dutch",
+        "Vietnamese",
+        "German",
+        "Ukrainian",
+        "Thai",
+        "Polish",
+        "Romanian",
+        "Greek",
+        "Czech",
+        "Finnish",
+        "Hindi",
+        "ZH_Anhui",
+        "ZH_Fujian",
+        "ZH_Gansu",
+        "ZH_Guizhou",
+        "ZH_Hebei",
+        "ZH_Henan",
+        "ZH_Hubei",
+        "ZH_Hunan",
+        "ZH_Jiangxi",
+        "ZH_Liaoning",
+        "ZH_Minnan",
+        "ZH_Ningxia",
+        "ZH_Shaanxi",
+        "ZH_Shandong",
+        "ZH_Shanghai",
+        "ZH_Shanxi",
+        "ZH_Sichuan",
+        "ZH_Tianjin",
+        "ZH_Wenzhou",
+        "ZH_Wu",
+        "ZH_Yunnan"
+      ]
+    },
+    {
+      "key": "1::edit_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "编辑属性（实验）",
+      "type": "select",
+      "order": 6,
+      "prefill": false,
+      "options": [
+        "speed",
+        "pitch",
+        "volume"
+      ]
+    },
+    {
+      "key": "1::edit_value",
+      "zone": "user_input",
+      "visible": true,
+      "label": "编辑数值",
+      "type": "number",
+      "order": 7,
+      "prefill": false,
+      "min": -6,
+      "max": 6,
+      "step": 0.1,
+      "hint": "speed: 0.5–2；volume: 0.3–2；pitch: ±1–6 整数。生成式编辑，倍率不保证精确。"
+    },
+    {
+      "key": "1::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "type": "seed",
+      "order": 8,
+      "prefill": false,
+      "min": 0,
+      "max": 2147483647,
+      "step": 1
+    },
+    {
+      "key": "2::filename_prefix",
+      "zone": "hidden",
+      "visible": false
+    }
+  ]
+}

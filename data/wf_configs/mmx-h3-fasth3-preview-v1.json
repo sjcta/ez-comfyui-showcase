@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-fasth3-preview-v1.json",
+  "fields": [
+    {
+      "key": "1::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 0,
+      "type": "textarea",
+      "hint": "FastH3 v1 T2VA 提示词；可使用 integrated_multimodal_description、overall_soundscape、non_diegetic_music 三段结构。"
+    },
+    {
+      "key": "2::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 1,
+      "type": "number",
+      "role": "width",
+      "value": 1344,
+      "min": 32,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "2::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 2,
+      "type": "number",
+      "role": "height",
+      "value": 768,
+      "min": 32,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "1::__h3_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频模式",
+      "order": 3,
+      "type": "h3_mode",
+      "value": "t2v",
+      "options": [
+        {"value": "t2v", "label": "文生视频"}
+      ],
+      "hint": "FastH3 v1 当前实验 workflow 固定为 T2VA。"
+    },
+    {
+      "key": "1::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 4,
+      "type": "h3_resolution_quality",
+      "value": "1MP",
+      "hint": "质量档位会同步调整直接采样的宽高；不是后期放大。"
+    },
+    {
+      "key": "1::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 5,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [5, 10, 15],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "固定 24fps；时长会换算为 FastVideo InferenceArgs 的 H3 17k+5 帧数。"
+    },
+    {
+      "key": "1::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频选项",
+      "order": 6,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {"value": "native", "label": "原生音频"},
+        {"value": "ambient_only", "label": "仅环境音"},
+        {"value": "silent", "label": "静音"}
+      ],
+      "hint": "通过 FastH3 结构化提示词控制声音，不改变视频采样分辨率。"
+    },
+    {
+      "key": "2::num_frames",
+      "zone": "hidden",
+      "visible": false,
+      "label": "帧数",
+      "order": 0,
+      "type": "number",
+      "value": 124,
+      "min": 5,
+      "max": 362,
+      "step": 17,
+      "hint": "由视频时长自动换算；不在快速面板中单独编辑。"
+    },
+    {
+      "key": "2::seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 4,
+      "type": "seed"
+    },
+    {
+      "key": "2::num_inference_steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "sigma 点数",
+      "order": 0,
+      "type": "number",
+      "value": 5,
+      "min": 5,
+      "max": 5,
+      "step": 1,
+      "hint": "官方 FastH3 v1 合同：5 个 sigma 点，执行 4 次 DiT forward；不要改动。"
+    },
+    {
+      "key": "2::guidance_scale",
+      "zone": "advanced",
+      "visible": true,
+      "label": "Guidance Scale",
+      "order": 1,
+      "type": "number",
+      "value": 1,
+      "min": 1,
+      "max": 1,
+      "step": 0.1,
+      "hint": "FastH3 v1 是 guidance-distilled，官方默认值为 1。"
+    },
+    {
+      "key": "2::flow_shift",
+      "zone": "advanced",
+      "visible": false,
+      "label": "Flow Shift",
+      "order": 2,
+      "type": "number",
+      "value": 17
+    },
+    {
+      "key": "2::fps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "官方帧率",
+      "order": 0,
+      "type": "number",
+      "value": 24
+    },
+    {
+      "key": "2::image_path",
+      "zone": "hidden",
+      "visible": false,
+      "label": "T2VA 空图占位",
+      "order": 1,
+      "type": "text",
+      "value": "-99999",
+      "hint": "FastVideo InferenceArgs 当前运行合同要求传入；-99999 表示纯文生视频，不读取图片。"
+    },
+    {
+      "key": "1::output_path",
+      "zone": "hidden",
+      "visible": false,
+      "label": "FastVideo 中间输出目录",
+      "order": 1,
+      "type": "text",
+      "value": "/workspace/ComfyUI/outputs_video/fasth3_v1/"
+    },
+    {
+      "key": "1::num_gpus",
+      "zone": "hidden",
+      "visible": false,
+      "label": "GPU 数量",
+      "order": 2,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "1::model_path",
+      "zone": "hidden",
+      "visible": false,
+      "label": "FastH3 v1 官方权重",
+      "order": 3,
+      "type": "text",
+      "value": "FastVideo/FastVideo-FastH3-4-step-Preview-v1-VSA-DataFree"
+    },
+    {
+      "key": "1::embedded_cfg_scale",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Embedded CFG",
+      "order": 4,
+      "type": "number",
+      "value": 1,
+      "hint": "FastH3 v1 guidance-distilled 合同固定为 1。"
+    },
+    {
+      "key": "1::precision",
+      "zone": "hidden",
+      "visible": false,
+      "label": "DiT 精度",
+      "order": 4,
+      "type": "text",
+      "value": "bf16"
+    },
+    {
+      "key": "1::vae_precision",
+      "zone": "hidden",
+      "visible": false,
+      "label": "VAE 精度",
+      "order": 5,
+      "type": "text",
+      "value": "bf16"
+    },
+    {
+      "key": "1::text_encoder_precision",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Text Encoder 精度",
+      "order": 6,
+      "type": "text",
+      "value": "bf16"
+    },
+    {
+      "key": "4::frame_rate",
+      "zone": "hidden",
+      "visible": false,
+      "label": "输出帧率",
+      "order": 7,
+      "type": "number",
+      "value": 24
+    },
+    {
+      "key": "4::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    }
+  ]
+}
