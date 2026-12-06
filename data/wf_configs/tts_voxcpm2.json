@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "workflow": "tts_voxcpm2.json",
   "fields": [
     {
@@ -103,15 +103,19 @@
       "label": "参考音频（可控/极致克隆）",
       "order": 5,
       "type": "audio",
-      "required": false
+      "required": false,
+      "min": 3,
+      "max": 30,
+      "hint": "稳定建议 3–30 秒，最佳约 5–15 秒；官方未规定硬上限，超长仍可提交。可控克隆无需逐字稿；极致克隆必须填写与录音完全一致的逐字稿。"
     },
     {
       "key": "1::reference_text",
       "zone": "advanced",
       "visible": true,
-      "label": "参考音频逐字稿（极致克隆）",
+      "label": "参考音频逐字稿（极致克隆必填，需逐字一致）",
       "order": 0,
-      "type": "textarea"
+      "type": "textarea",
+      "hint": "请校对人名、数字、停顿词和语气词，文字必须与参考音频实际说出的内容逐字一致。"
     },
     {
       "key": "1::seed",

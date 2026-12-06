@@ -4667,7 +4667,6 @@ def run_llm_expert_image_interrogator(
     overview_timeout = None
     expert_timeout = None
     review_timeout = None
-    merge_timeout = None
     if timeout is not None:
         total_timeout = max(30.0, float(timeout or 720.0))
         overview_timeout = max(20.0, total_timeout * 0.12)
@@ -4701,7 +4700,6 @@ def run_llm_expert_image_interrogator(
         remaining_timeout = max(30.0, float(timeout or 720.0) - float(overview_timeout or 0.0))
         expert_timeout = max(30.0, remaining_timeout / max(1, len(selected_specs) + 3))
         review_timeout = max(30.0, expert_timeout)
-        merge_timeout = max(45.0, expert_timeout)
 
     expert_results: list[dict[str, Any]] = []
     batch_review_reports: list[dict[str, Any]] = []
@@ -5032,13 +5030,10 @@ def run_image_interrogator(
         raise RuntimeError("ComfyUI did not return prompt_id for image interrogation")
 
     deadline = time.time() + float(timeout or 180.0)
-    last_poll_error: Exception | None = None
     while time.time() < deadline:
         try:
             history = comfyui_get(f"/history/{prompt_id}", base_url)
-            last_poll_error = None
-        except Exception as e:
-            last_poll_error = e
+        except Exception:
             time.sleep(max(0.1, float(poll_interval or 1.0)))
             continue
         if isinstance(history, dict) and prompt_id in history:

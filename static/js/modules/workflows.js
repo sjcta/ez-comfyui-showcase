@@ -234,7 +234,7 @@ function onWfThumbClick(fname) {
 async function saveWfEdit() {
     if (!A._wfEditFilename) return;
     const name = $('#wfEditName').value.trim();
-    const tags = [...$('#wfEditTags').querySelectorAll('.wf-edit-tag-remove')].map((el) => el.dataset.tag);
+    const tags = [...$('#wfEditTags').querySelectorAll('.wf-edit-tag')].map((el) => el.dataset.tag);
     try {
       const r = await authFetch(API + '/api/workflows/meta/' + encodeURIComponent(A._wfEditFilename), {
         method: 'PUT',
@@ -290,20 +290,202 @@ async function onWfThumbUpload(e) {
     e.target.value = '';
   }
 
+function _isWfEditTagRemoveTarget(target) {
+    return !!(target && target.closest && target.closest('.wf-edit-tag-remove'));
+  }
+
+function _clearWfEditTagDropMarks(tagsDiv) {
+    tagsDiv.querySelectorAll('.wf-edit-tag.is-drag-over').forEach(function(tag) {
+      tag.classList.remove('is-drag-over');
+    });
+  }
+
+function _finishWfEditTagDrag(tagsDiv, tag) {
+    if (tag) tag.classList.remove('is-dragging');
+    tagsDiv.classList.remove('is-dragging');
+    _clearWfEditTagDropMarks(tagsDiv);
+  }
+
+function _moveWfEditTagAtPoint(tagsDiv, tag, clientX, clientY) {
+    var hit = document.elementFromPoint(clientX, clientY);
+    var target = hit && hit.closest ? hit.closest('.wf-edit-tag') : null;
+    _clearWfEditTagDropMarks(tagsDiv);
+    if (!target || target === tag || target.parentElement !== tagsDiv) return false;
+
+    target.classList.add('is-drag-over');
+    var rect = target.getBoundingClientRect();
+    var insertAfter = clientX > rect.left + rect.width / 2;
+    tagsDiv.insertBefore(tag, insertAfter ? target.nextElementSibling : target);
+    return true;
+  }
+
+function _setWfEditTagValue(span, value) {
+    value = String(value || '').trim();
+    span.dataset.tag = value;
+    span.draggable = true;
+    span.classList.remove('is-editing');
+    span.title = '双击编辑标签，拖动调整标签顺序';
+    span.innerHTML = `${escH(value)} <span class="wf-edit-tag-remove" data-tag="${escA(value)}">${CW.icon('x')}</span>`;
+
+    const removeBtn = span.querySelector('.wf-edit-tag-remove');
+    if (!removeBtn) return;
+    removeBtn.addEventListener('click', function(event) {
+      event.stopPropagation();
+      span.remove();
+    });
+    removeBtn.addEventListener('dragstart', function(event) {
+      event.preventDefault();
+    });
+  }
+
+function _beginWfEditTagRename(tagsDiv, span) {
+    if (!span || span.classList.contains('is-editing')) return;
+    var original = String(span.dataset.tag || '').trim();
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'wf-edit-tag-edit-input';
+    input.value = original;
+    input.setAttribute('aria-label', '编辑工作流标签');
+    input.setAttribute('spellcheck', 'false');
+    span.classList.add('is-editing');
+    span.draggable = false;
+    span.innerHTML = '';
+    span.appendChild(input);
+
+    var finished = false;
+    var finish = function(commit) {
+      if (finished) return;
+      var next = String(input.value || '').trim();
+      if (commit && !next) {
+        if (window.CW && CW.toast) CW.toast('标签不能为空', 'warn');
+        input.focus();
+        return;
+      }
+      if (commit && next !== original) {
+        var duplicate = Array.from(tagsDiv.querySelectorAll('.wf-edit-tag')).some(function(tag) {
+          return tag !== span && String(tag.dataset.tag || '').trim() === next;
+        });
+        if (duplicate) {
+          if (window.CW && CW.toast) CW.toast('标签已存在', 'warn');
+          input.focus();
+          input.select();
+          return;
+        }
+      }
+      finished = true;
+      _setWfEditTagValue(span, commit ? next : original);
+    };
+
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        finish(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      }
+    });
+    input.addEventListener('blur', function() {
+      finish(true);
+    });
+    input.addEventListener('click', function(event) {
+      event.stopPropagation();
+    });
+    input.addEventListener('pointerdown', function(event) {
+      event.stopPropagation();
+    });
+    setTimeout(function() {
+      if (!input.isConnected || finished) return;
+      input.focus();
+      input.select();
+    }, 0);
+  }
+
+function _createWfEditTag(tagsDiv, value) {
+    const span = document.createElement('span');
+    span.className = 'wf-edit-tag';
+    _setWfEditTagValue(span, value);
+    span.addEventListener('dblclick', function(event) {
+      if (_isWfEditTagRemoveTarget(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      _beginWfEditTagRename(tagsDiv, span);
+    });
+
+    span.addEventListener('dragstart', function(event) {
+      if (span.classList.contains('is-editing') || _isWfEditTagRemoveTarget(event.target)) {
+        event.preventDefault();
+        return;
+      }
+      span.classList.add('is-dragging');
+      tagsDiv.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', span.dataset.tag || '');
+      }
+    });
+    span.addEventListener('dragover', function(event) {
+      var activeTag = tagsDiv.querySelector('.wf-edit-tag.is-dragging');
+      if (!activeTag || activeTag === span) return;
+      event.preventDefault();
+      _moveWfEditTagAtPoint(tagsDiv, activeTag, event.clientX, event.clientY);
+    });
+    span.addEventListener('drop', function(event) {
+      var activeTag = tagsDiv.querySelector('.wf-edit-tag.is-dragging');
+      if (!activeTag) return;
+      event.preventDefault();
+      _moveWfEditTagAtPoint(tagsDiv, activeTag, event.clientX, event.clientY);
+      _finishWfEditTagDrag(tagsDiv, activeTag);
+    });
+    span.addEventListener('dragend', function() {
+      _finishWfEditTagDrag(tagsDiv, span);
+    });
+
+    span.addEventListener('pointerdown', function(event) {
+      if (span.classList.contains('is-editing') || event.pointerType === 'mouse' || _isWfEditTagRemoveTarget(event.target)) return;
+      var state = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        dragging: false,
+      };
+      var onMove = function(moveEvent) {
+        if (moveEvent.pointerId !== state.pointerId) return;
+        if (!state.dragging) {
+          var moved = Math.hypot(moveEvent.clientX - state.startX, moveEvent.clientY - state.startY);
+          if (moved < 6) return;
+          state.dragging = true;
+          span.classList.add('is-dragging');
+          tagsDiv.classList.add('is-dragging');
+          if (span.setPointerCapture) {
+            try { span.setPointerCapture(state.pointerId); } catch (err) {}
+          }
+        }
+        moveEvent.preventDefault();
+        _moveWfEditTagAtPoint(tagsDiv, span, moveEvent.clientX, moveEvent.clientY);
+      };
+      var onEnd = function(endEvent) {
+        if (endEvent.pointerId !== state.pointerId) return;
+        if (state.dragging) _finishWfEditTagDrag(tagsDiv, span);
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onEnd);
+        document.removeEventListener('pointercancel', onEnd);
+      };
+      document.addEventListener('pointermove', onMove, { passive: false });
+      document.addEventListener('pointerup', onEnd);
+      document.addEventListener('pointercancel', onEnd);
+    });
+    return span;
+  }
+
 function onAddWfTag(val) {
     if (!val || !val.trim()) return;
     val = val.trim();
     const tagsDiv = $('#wfEditTags');
     // Prevent duplicates
-    const existing = [...tagsDiv.querySelectorAll('.wf-edit-tag-remove')].map((el) => el.dataset.tag);
+    const existing = [...tagsDiv.querySelectorAll('.wf-edit-tag')].map((el) => el.dataset.tag);
     if (existing.includes(val)) return;
-    const span = document.createElement('span');
-    span.className = 'wf-edit-tag';
-    span.innerHTML = `${escH(val)} <span class="wf-edit-tag-remove" data-tag="${escA(val)}">${CW.icon('x')}</span>`;
-    span.querySelector('.wf-edit-tag-remove').addEventListener('click', () => {
-      span.remove();
-    });
-    tagsDiv.appendChild(span);
+    tagsDiv.appendChild(_createWfEditTag(tagsDiv, val));
     // Add to datalist if not already there
     var dl = document.getElementById('wfEditTagSuggest');
     if (dl) {
@@ -340,13 +522,7 @@ function openWfEdit(fname) {
     const tagsDiv = $('#wfEditTags');
     tagsDiv.innerHTML = '';
     (meta.tags || []).forEach((t) => {
-      const span = document.createElement('span');
-      span.className = 'wf-edit-tag';
-      span.innerHTML = `${escH(t)} <span class="wf-edit-tag-remove" data-tag="${escA(t)}">${CW.icon('x')}</span>`;
-      span.querySelector('.wf-edit-tag-remove').addEventListener('click', () => {
-        span.remove();
-      });
-      tagsDiv.appendChild(span);
+      tagsDiv.appendChild(_createWfEditTag(tagsDiv, t));
     });
     // Thumbnail
     const thumbUrl = meta.thumbnail ? _workflowThumbnailUrl(meta.thumbnail, fname) : '';
@@ -390,6 +566,7 @@ function _tagCls(t) {
     if (t === '放大') return 'cat';
     if (t === '文生视频') return 't2v';
     if (t === '图生视频') return 'i2v';
+    if (t === '视频(MMX-H3)' || t === '视频(LTX)' || t === '视频（其他）') return 'video';
     if (/视频/.test(t)) return 'video';
     return 'res';
   }
@@ -466,6 +643,9 @@ function _tagCls(t) {
     meta = meta || {};
     var tags = meta.tags || [];
     var typeTag = window.CW.getWFType(fname);
+    // Keep video family classification stable even when an older metadata
+    // row still has 文生图/图生图/视频制作 as its first tag.
+    if (typeTag && /^视频/.test(typeTag.text)) return typeTag.text;
     return tags[0] || (typeTag ? typeTag.text : '其他');
   }
 
@@ -474,8 +654,6 @@ function _tagCls(t) {
     renderMgrFilterTabs();
     renderWfGrid();
   }
-
-  function toggleMgrSortDir() {}
 
 function _patchWfMgrGrid(grid, html) {
     var tpl = document.createElement('template');
@@ -518,7 +696,6 @@ function renderWfGrid() {
     var isAdmin = !!(currentUser && currentUser.role === 'admin');
     var currentUid = currentUser ? String(currentUser.sub || currentUser.id || '') : '';
     var entries = _mgrVisibleEntries();
-    // removed
     if (!entries.length) {
       grid.innerHTML = '';
       empty.style.display = '';
@@ -533,19 +710,20 @@ function renderWfGrid() {
       const displayName = workflowDisplayName(fname, meta);
       const tags = meta.tags || [];
       const thumbUrl = _workflowManagerThumbUrl(meta, fname);
+      const newBadge = meta.is_new ? '<span class="wf-new-badge wf-new-badge-inline" title="最近 7 天更新或新增" aria-label="最近 7 天更新或新增">NEW</span>' : '';
       const sharedTag = meta.shared ? '<span class="wf-mgr-tag res">共享</span>' : '';
       const tagHtml = tags.map(function(t) {
         return '<span class="wf-mgr-tag ' + _tagCls(t) + '">' + escH(t) + '</span>';
       }).join('');
       var _pcat = _getPrimaryTag(fname, meta);
-      html += '<div class="wf-mgr-card" data-fname="' + escA(fname) + '" data-cat="' + escA(_pcat) + '" ondragover="WF_MGR._mgrDragOver(event)" ondragleave="WF_MGR._mgrDragLeave(event)" ondrop="WF_MGR._mgrDrop(event)">' +
+      html += '<div class="wf-mgr-card" data-fname="' + escA(fname) + '" data-cat="' + escA(_pcat) + '" data-is-new="' + (meta.is_new ? 'true' : 'false') + '" ondragover="WF_MGR._mgrDragOver(event)" ondragleave="WF_MGR._mgrDragLeave(event)" ondrop="WF_MGR._mgrDrop(event)">' +
       (canManage ? '<div class="wf-mgr-drag" draggable="true" ondragstart="WF_MGR._mgrDragStart(event)" ondragend="WF_MGR._mgrDragEnd(event)" ontouchstart="WF_MGR._touchDragStart(event)" ontouchmove="WF_MGR._touchDragMove(event)" ontouchend="WF_MGR._touchDragEnd(event)" title="拖拽排序">⠿</div>' : '<div class="wf-mgr-drag is-disabled" title="无排序权限">⠿</div>') +
       '<div class="wf-mgr-card-thumb' + (canManage ? '' : ' is-readonly') + '"' + (canManage ? ' onclick="CW.onWfThumbClick(\'' + escA(fname) + '\')"' : '') + '>' +
         (thumbUrl ? '<img src="' + thumbUrl + '" alt="">' : '<div class="wf-mgr-card-thumb-placeholder">'+CW.icon('camera')+'</div>') +
       '</div>' +
       '<div class="wf-mgr-card-body">' +
         '<div class="wf-mgr-info">' +
-          '<div class="wf-mgr-card-name" title="' + escA(displayName) + '">' + escH(displayName) + ' ' + ((tagHtml || sharedTag) ? '<span class="wf-mgr-tags">' + tagHtml + sharedTag + '</span>' : '') + '</div>' +
+          '<div class="wf-mgr-card-name" title="' + escA(displayName) + '">' + escH(displayName) + newBadge + ' ' + ((tagHtml || sharedTag) ? '<span class="wf-mgr-tags">' + tagHtml + sharedTag + '</span>' : '') + '</div>' +
           '<div class="wf-mgr-card-filename" title="' + escA(fname) + '">' + escH(fname) + '</div>' +
         '</div>' +
         '<div class="wf-mgr-card-actions">' +
@@ -782,10 +960,10 @@ function _applyTabFilter() {
     [...$$('.wf-card')].forEach((el) => {
       if (tab === '全部') { el.style.display = ''; return; }
       const cat = el.dataset.cat || '';
-      const wName = el.dataset.name;
-      const meta = (A._wfMeta || {})[wName] || {};
-      const tags = meta.tags || [];
-      el.style.display = (cat === tab || tags.includes(tab)) ? '' : 'none';
+      // Tabs represent the primary workflow category. Secondary tags remain
+      // visible on cards but must not duplicate test/video cards into image
+      // categories such as 图生图 or 文生图.
+      el.style.display = cat === tab ? '' : 'none';
     });
   }
 
@@ -874,11 +1052,20 @@ async function selectWF(name) {
     const ws = $('#wfSummary');
     if (ws) ws.textContent = displayName;
     try {
-      // Preserve uploaded reference image
+      // Preserve uploaded reference materials (image / video / audio) across the
+      // form rebuild — otherwise switching workflows silently drops them.
       var _savedRefVal = $('#refImageValue')?.value || '';
       var _savedRefSrc = $('#refImagePreview')?.src || '';
+      var _savedVideoVal = $('#refVideoValue')?.value || '';
+      var _savedVideoSrc = $('#refVideoPreview')?.src || '';
+      var _savedAudioVal = $('#refAudioValue')?.value || '';
+      var _savedAudioSrc = $('#refAudioPreview')?.src || '';
+      var _savedAudioName = $('#refAudioName')?.textContent || '';
       const r = await authFetch(`${API}/api/workflows/${encodeURIComponent(name)}/fields`);
-      const d = await r.json();
+      const d = await r.json().catch(function() { return {}; });
+      if (!r.ok) {
+        throw new Error(d.detail || ('工作流参数加载失败（HTTP ' + r.status + '）'));
+      }
       const fields = d.fields || [];
       window.__APP__._wfFieldWorkflow = name;
       window.__APP__._wfFieldMeta = fields.map((f) => ({
@@ -910,8 +1097,48 @@ async function selectWF(name) {
         if (_preview) { _preview.src = _savedRefSrc || (API + '/api/input-image/' + encodeURIComponent(_savedRefVal)); _preview.style.display = ''; }
         if (_ph) _ph.style.display = 'none';
       }
+      // Restore reference video if the new workflow has a reference-video field
+      var _newVideoInput = $('#refVideoValue');
+      if (_newVideoInput && _savedVideoVal) {
+        _newVideoInput.value = _savedVideoVal;
+        var _vPrev = $('#refVideoPreview');
+        var _vPh = $('#refVideoPlaceholder');
+        if (_vPrev) {
+          _vPrev.src = _savedVideoSrc || (API + '/api/input-video/' + encodeURIComponent(_savedVideoVal));
+          _vPrev.style.display = '';
+          _vPrev.classList.remove('hidden');
+          if (_vPrev.load) _vPrev.load();
+        }
+        if (_vPh) _vPh.style.display = 'none';
+      }
+      // Restore reference audio if the new workflow has a reference-audio field
+      var _newAudioInput = $('#refAudioValue');
+      if (_newAudioInput && _savedAudioVal) {
+        _newAudioInput.value = _savedAudioVal;
+        var _aPrev = $('#refAudioPreview');
+        var _aPh = $('#refAudioPlaceholder');
+        var _aActions = $('#refAudioActions');
+        var _aName = $('#refAudioName');
+        if (_aPrev) {
+          _aPrev.src = _savedAudioSrc || (API + '/api/input-audio/' + encodeURIComponent(_savedAudioVal));
+          _aPrev.style.display = '';
+          _aPrev.classList.remove('hidden');
+          if (_aPrev.load) _aPrev.load();
+        }
+        if (_aActions) _aActions.classList.remove('hidden');
+        if (_aName) _aName.textContent = _savedAudioName || _savedAudioVal;
+        if (_aPh) _aPh.style.display = 'none';
+      }
     } catch (e) {
       console.error('selectWF:', e);
+      // Never leave controls from the previous workflow visible after a
+      // permission/network failure.  Stale controls can submit values for a
+      // different graph and are especially confusing for H3 variants.
+      window.__APP__._wfFieldWorkflow = name;
+      window.__APP__._wfFieldMeta = [];
+      if (window.CW.renderAdvFields) window.CW.renderAdvFields([]);
+      if (window.CW.renderQuickForm) window.CW.renderQuickForm([]);
+      if (window.CW.toast) window.CW.toast(e.message || '工作流参数加载失败', 'error');
     }
   }
 
@@ -925,6 +1152,22 @@ async function loadWorkflows() {
         _loadWorkflowPreviewItems()
       ]);
       const wfs = await r.json();
+      var cloudCards = [];
+      try {
+        var cloudResponse = await authFetch(`${API}/api/generation-cards`);
+        if (cloudResponse.ok) {
+          var cloudPayload = await cloudResponse.json();
+          cloudCards = (Array.isArray(cloudPayload.items) ? cloudPayload.items : []).filter(function(card) {
+            // A legacy card can remain in the database after its connection is
+            // converted from dual-key to a single Token Plan key. Keep it
+            // visible in API management, but never offer an unsupported card
+            // in the generation picker.
+            return card.enabled !== false && card.available !== false;
+          });
+        }
+      } catch (cloudError) {
+        console.warn('cloud generation cards unavailable:', cloudError && cloudError.message ? cloudError.message : cloudError);
+      }
       try {
         A._wfMeta = await metaR.json();
       } catch (e) {
@@ -938,9 +1181,9 @@ async function loadWorkflows() {
         return a.name.localeCompare(b.name);
       });
       var wfCountEl = $('#wfCount');
-      if (wfCountEl) wfCountEl.textContent = `(${wfs.length})`;
+      if (wfCountEl) wfCountEl.textContent = `(${wfs.length + cloudCards.length})`;
       const grid = $('#wfGrid');
-      if (!wfs.length) {
+      if (!wfs.length && !cloudCards.length) {
         grid.innerHTML =
           '<div class="wf-empty">无 workflow</div>';
         return;
@@ -953,7 +1196,7 @@ async function loadWorkflows() {
         wfCounts[wf] = Math.max(wfCounts[wf] || 0, Number(h.workflow_count || 0) || 1);
       }
       // Build wfTagMap BEFORE card loop (first tag = primary category)
-      const PRIORITY_TAGS = ['文生图', '图生图', '文生视频', '图生视频', '放大'];
+      const PRIORITY_TAGS = ['文生图', '图生图', '视频(MMX-H3)', '视频(LTX)', '视频（其他）', '文生视频', '图生视频', '放大'];
       const wfTagMap = {};
       const wfAllTags = {};
       wfs.forEach(w => {
@@ -982,11 +1225,12 @@ async function loadWorkflows() {
           const previewInfo = _workflowPreviewInfo(w.name, meta, latestPreviews);
           const previewImg = _workflowPreviewMarkup(previewInfo);
           const catText = wfTagMap[w.name] || '其他';
+          const newBadge = meta.is_new ? '<span class="wf-new-badge" title="最近 7 天更新或新增" aria-label="最近 7 天更新或新增">NEW</span>' : '';
           const extraTags = (wfAllTags[w.name] || []).filter(t => t !== catText).map(t =>
             `<span class="wf-tag ${_tagColor(t)} wf-tag-sm">${escH(t)}</span>`
           ).join('');
-          return `<div class="wf-card" data-name="${escA(w.name)}" data-cat="${escH(catText)}" onmousedown="CW._wfCardDown(event)" onclick="if(!CW._wfCheckMove(event))CW.selectWF('${escA(w.name)}')">
-        <div class="wf-card-preview${previewInfo.sensitive ? ' wf-sensitive' : ''}">${previewImg}</div>
+          return `<div class="wf-card" data-name="${escA(w.name)}" data-cat="${escH(catText)}" data-is-new="${meta.is_new ? 'true' : 'false'}" onmousedown="CW._wfCardDown(event)" onclick="if(!CW._wfCheckMove(event))CW.selectWF('${escA(w.name)}')">
+        <div class="wf-card-preview${previewInfo.sensitive ? ' wf-sensitive' : ''}">${previewImg}${newBadge}</div>
         <div class="wf-card-body">
           <div class="wf-card-name" title="${escA(displayName)}">
             <span class="wf-card-name-text">${escH(displayName)}</span>
@@ -996,6 +1240,17 @@ async function loadWorkflows() {
       </div>`;
         })
         .join('');
+      cards += cloudCards.map(function(card) {
+        var cloudName = card.display_name || '云端生成卡片';
+        var status = card.connection_status === 'available' ? 'API' : 'API · 需处理';
+        var isMusic = card.capability === 'text_to_music';
+        var cloudIcon = isMusic ? 'audio-wave' : ({video: 'video', image: 'image', audio: 'mic'}[card.media_type] || 'zap');
+        var mediaTag = isMusic ? '音乐' : ({video: '视频', image: '图片', audio: '语音'}[card.media_type] || '云端');
+        return `<div class="wf-card wf-card-cloud" data-name="${escA(card.id)}" data-cat="API" data-cloud-card="true" data-cloud-card-id="${escA(card.id)}" onclick="CW.selectCloudCard('${escA(card.id)}')">
+          <div class="wf-card-preview"><div class="wf-card-cloud-mark">${CW.icon(cloudIcon)}</div><span class="wf-new-badge">${escH(status)}</span></div>
+          <div class="wf-card-body"><div class="wf-card-name" title="${escA(cloudName)}"><span class="wf-card-name-text">${escH(cloudName)}</span><span class="wf-tag wf-tag-i2v wf-tag-sm">${escH(mediaTag)}</span></div></div>
+        </div>`;
+      }).join('');
       grid.innerHTML = cards;
       // Build dynamic tabs from all workflow tags
       const allTags = new Set();
@@ -1005,6 +1260,7 @@ async function loadWorkflows() {
         wfTagMap[w.name] = mainTag;
         if (mainTag) allTags.add(mainTag);
       });
+      if (cloudCards.length) allTags.add('API');
       // Sort: priority tags first, then alphabetically
       const sortedTags = [...allTags].sort((a, b) => {
         const ai = PRIORITY_TAGS.indexOf(a), bi = PRIORITY_TAGS.indexOf(b);
@@ -1015,14 +1271,15 @@ async function loadWorkflows() {
       });
       const tabsEl = $('#wfTabs');
       if (tabsEl) {
-        let tabHtml = `<button class="wf-tab ${A._currentTab === '全部' ? 'active' : ''}" data-tab="全部" onclick="CW.switchTab('全部')"><span>全部</span> (${wfs.length})</button>`;
+        let tabHtml = `<button class="wf-tab ${A._currentTab === '全部' ? 'active' : ''}" data-tab="全部" onclick="CW.switchTab('全部')"><span>全部</span> (${wfs.length + cloudCards.length})</button>`;
         for (const t of sortedTags) {
           const catWfs = wfs.filter(w => {
             const meta = A._wfMeta[w.name] || {};
             const mainTag = _primaryWorkflowTag(w.name, meta);
             return mainTag === t;
           });
-          tabHtml += `<button class="wf-tab wf-tab-${_tagCls(t)} ${A._currentTab === t ? 'active' : ''}" data-tab="${t}" onclick="CW.switchTab('${t}')"><span>${t}</span> (${catWfs.length})</button>`;
+          const catCount = t === 'API' ? cloudCards.length : catWfs.length;
+          tabHtml += `<button class="wf-tab wf-tab-${_tagCls(t)} ${A._currentTab === t ? 'active' : ''}" data-tab="${t}" onclick="CW.switchTab('${t}')"><span>${t}</span> (${catCount})</button>`;
         }
         tabsEl.innerHTML = tabHtml;
         if (window.CW && typeof CW.refreshHistoryTypeFilters === 'function') {
@@ -1041,9 +1298,17 @@ async function loadWorkflows() {
           ? A.currentWF
           : firstTextToImage
             ? firstTextToImage.name
-            : wfs[0].name;
-      if (!A.currentWF || A.currentWF !== target) await selectWF(target);
-      else highlightWF();
+            : (wfs[0] && wfs[0].name);
+      if (target) {
+        // A persisted workflow selection can survive a refresh while the
+        // task-panel DOM still contains an older field renderer.  Music3 has
+        // a stable marker for its segmented vocal/instrumental control, so
+        // rebuild the form when that marker is missing.
+        var music3FormNeedsRefresh = /minimax_music3_local/i.test(String(target || ''))
+          && !document.querySelector('#quickFormFields [data-music3-vocal-mode]');
+        if (!A.currentWF || A.currentWF !== target || music3FormNeedsRefresh) await selectWF(target);
+        else highlightWF();
+      }
     } catch (e) {
       console.error("loadWorkflows:", e.message || "", e.stack || "(no stack)");
     }

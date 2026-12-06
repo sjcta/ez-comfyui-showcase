@@ -1,0 +1,3395 @@
+{
+  "1": {
+    "inputs": {
+      "prompt": "A distinctive character with a clear silhouette, memorable facial features and a coherent outfit",
+      "style": "realistic",
+      "negative_prompt": "low quality, blurry, cropped feet, cropped head, extra person, duplicate character, different outfit, inconsistent colors, inconsistent hairstyle, asymmetrical face, bad anatomy, different hair length, alternate hairstyle, new hair accessories, extra hair clips, extra limbs, missing limbs, malformed hands, extra fingers, split composition, inset image, picture in picture, collage, character sheet, gray background, colored background, gradient background, textured background, vignette, cast shadow, text, letters, labels, watermark, logo"
+    },
+    "class_type": "EZ_CharacterCardPromptBuilder",
+    "_meta": {
+      "title": "Character brief and view prompts"
+    }
+  },
+  "2": {
+    "inputs": {
+      "model_family": "Qwen Image Edit 2511"
+    },
+    "class_type": "EZ_CharacterModelSelector",
+    "_meta": {
+      "title": "Character-card model adapter"
+    }
+  },
+  "3": {
+    "inputs": {
+      "value": 42
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Locked character seed"
+    }
+  },
+  "4": {
+    "inputs": {
+      "hero_model": "Qwen Image 2512"
+    },
+    "class_type": "EZ_CharacterHeroModelSelector",
+    "_meta": {
+      "title": "Hero generation model"
+    }
+  },
+  "5": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Qwen image encoder"
+    }
+  },
+  "6": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Qwen image VAE"
+    }
+  },
+  "7": {
+    "inputs": {
+      "unet_name": "qwen_image_2512_fp8_e4m3fn.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Qwen Image 2512 hero model"
+    }
+  },
+  "8": {
+    "inputs": {
+      "lora_name": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Qwen Image 4-step LoRA"
+    }
+  },
+  "9": {
+    "inputs": {
+      "shift": 3.1,
+      "model": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Qwen hero AuraFlow"
+    }
+  },
+  "10": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Qwen hero prompt"
+    }
+  },
+  "11": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Qwen hero negative"
+    }
+  },
+  "12": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen hero canvas"
+    }
+  },
+  "13": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "9",
+        0
+      ],
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "11",
+        0
+      ],
+      "latent_image": [
+        "12",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen hero sampler"
+    }
+  },
+  "14": {
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen hero"
+    }
+  },
+  "15": {
+    "inputs": {
+      "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Flux2 Klein 9B text encoder"
+    }
+  },
+  "16": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Flux2 Klein 9B VAE"
+    }
+  },
+  "17": {
+    "inputs": {
+      "unet_name": "gguf/Flux-2-Klein-9B-KV-Q4_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Flux2 Klein 9B model"
+    }
+  },
+  "18": {
+    "inputs": {
+      "model": [
+        "17",
+        0
+      ]
+    },
+    "class_type": "FluxKVCache",
+    "_meta": {
+      "title": "Flux2 Klein 9B KV cache"
+    }
+  },
+  "19": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "15",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Flux2 Klein 9B prompt"
+    }
+  },
+  "20": {
+    "inputs": {
+      "guidance": 4.0,
+      "conditioning": [
+        "19",
+        0
+      ]
+    },
+    "class_type": "FluxGuidance",
+    "_meta": {
+      "title": "Flux2 Klein 9B guidance"
+    }
+  },
+  "21": {
+    "inputs": {
+      "model": [
+        "18",
+        0
+      ],
+      "conditioning": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Flux2 Klein 9B guider"
+    }
+  },
+  "22": {
+    "inputs": {
+      "noise_seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Flux2 Klein 9B noise"
+    }
+  },
+  "23": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Flux2 Klein 9B sampler"
+    }
+  },
+  "24": {
+    "inputs": {
+      "steps": 4,
+      "width": 576,
+      "height": 1024
+    },
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "Flux2 Klein 9B schedule"
+    }
+  },
+  "25": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Flux2 Klein 9B canvas"
+    }
+  },
+  "26": {
+    "inputs": {
+      "noise": [
+        "22",
+        0
+      ],
+      "guider": [
+        "21",
+        0
+      ],
+      "sampler": [
+        "23",
+        0
+      ],
+      "sigmas": [
+        "24",
+        0
+      ],
+      "latent_image": [
+        "25",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Flux2 Klein 9B sample"
+    }
+  },
+  "27": {
+    "inputs": {
+      "samples": [
+        "26",
+        0
+      ],
+      "vae": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Flux2 Klein 9B"
+    }
+  },
+  "28": {
+    "inputs": {
+      "clip_name": "mistral_3_small_flux2_bf16.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M text encoder"
+    }
+  },
+  "29": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M VAE"
+    }
+  },
+  "30": {
+    "inputs": {
+      "unet_name": "gguf/flux2-dev-city96-Q4_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M model"
+    }
+  },
+  "31": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M prompt"
+    }
+  },
+  "32": {
+    "inputs": {
+      "guidance": 1.2,
+      "conditioning": [
+        "31",
+        0
+      ]
+    },
+    "class_type": "FluxGuidance",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M guidance"
+    }
+  },
+  "33": {
+    "inputs": {
+      "model": [
+        "30",
+        0
+      ],
+      "conditioning": [
+        "32",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M guider"
+    }
+  },
+  "34": {
+    "inputs": {
+      "noise_seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M noise"
+    }
+  },
+  "35": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M sampler"
+    }
+  },
+  "36": {
+    "inputs": {
+      "steps": 8,
+      "width": 576,
+      "height": 1024
+    },
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M schedule"
+    }
+  },
+  "37": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M canvas"
+    }
+  },
+  "38": {
+    "inputs": {
+      "noise": [
+        "34",
+        0
+      ],
+      "guider": [
+        "33",
+        0
+      ],
+      "sampler": [
+        "35",
+        0
+      ],
+      "sigmas": [
+        "36",
+        0
+      ],
+      "latent_image": [
+        "37",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M sample"
+    }
+  },
+  "39": {
+    "inputs": {
+      "samples": [
+        "38",
+        0
+      ],
+      "vae": [
+        "29",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Flux2 Dev Turbo Q4_K_M"
+    }
+  },
+  "40": {
+    "inputs": {
+      "clip_name": "mistral_3_small_flux2_bf16.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M text encoder"
+    }
+  },
+  "41": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M VAE"
+    }
+  },
+  "42": {
+    "inputs": {
+      "unet_name": "gguf/flux2-dev-Q5_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M model"
+    }
+  },
+  "43": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "40",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M prompt"
+    }
+  },
+  "44": {
+    "inputs": {
+      "guidance": 4.0,
+      "conditioning": [
+        "43",
+        0
+      ]
+    },
+    "class_type": "FluxGuidance",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M guidance"
+    }
+  },
+  "45": {
+    "inputs": {
+      "model": [
+        "42",
+        0
+      ],
+      "conditioning": [
+        "44",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M guider"
+    }
+  },
+  "46": {
+    "inputs": {
+      "noise_seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M noise"
+    }
+  },
+  "47": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M sampler"
+    }
+  },
+  "48": {
+    "inputs": {
+      "steps": 28,
+      "width": 576,
+      "height": 1024
+    },
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M schedule"
+    }
+  },
+  "49": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M canvas"
+    }
+  },
+  "50": {
+    "inputs": {
+      "noise": [
+        "46",
+        0
+      ],
+      "guider": [
+        "45",
+        0
+      ],
+      "sampler": [
+        "47",
+        0
+      ],
+      "sigmas": [
+        "48",
+        0
+      ],
+      "latent_image": [
+        "49",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M sample"
+    }
+  },
+  "51": {
+    "inputs": {
+      "samples": [
+        "50",
+        0
+      ],
+      "vae": [
+        "41",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Flux2 Dev Q5_K_M"
+    }
+  },
+  "52": {
+    "inputs": {
+      "clip_name": "mistral_3_small_flux2_bf16.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K text encoder"
+    }
+  },
+  "53": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K VAE"
+    }
+  },
+  "54": {
+    "inputs": {
+      "unet_name": "gguf/flux2-dev-Q6_K.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K model"
+    }
+  },
+  "55": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "52",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K prompt"
+    }
+  },
+  "56": {
+    "inputs": {
+      "guidance": 4.0,
+      "conditioning": [
+        "55",
+        0
+      ]
+    },
+    "class_type": "FluxGuidance",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K guidance"
+    }
+  },
+  "57": {
+    "inputs": {
+      "model": [
+        "54",
+        0
+      ],
+      "conditioning": [
+        "56",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K guider"
+    }
+  },
+  "58": {
+    "inputs": {
+      "noise_seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K noise"
+    }
+  },
+  "59": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K sampler"
+    }
+  },
+  "60": {
+    "inputs": {
+      "steps": 28,
+      "width": 576,
+      "height": 1024
+    },
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K schedule"
+    }
+  },
+  "61": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K canvas"
+    }
+  },
+  "62": {
+    "inputs": {
+      "noise": [
+        "58",
+        0
+      ],
+      "guider": [
+        "57",
+        0
+      ],
+      "sampler": [
+        "59",
+        0
+      ],
+      "sigmas": [
+        "60",
+        0
+      ],
+      "latent_image": [
+        "61",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K sample"
+    }
+  },
+  "63": {
+    "inputs": {
+      "samples": [
+        "62",
+        0
+      ],
+      "vae": [
+        "53",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Flux2 Dev Q6_K"
+    }
+  },
+  "64": {
+    "inputs": {
+      "unet_name": "boogu_image_base_nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 model"
+    }
+  },
+  "65": {
+    "inputs": {
+      "shift": 3.16,
+      "model": [
+        "64",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 AuraFlow"
+    }
+  },
+  "66": {
+    "inputs": {
+      "clip_name": "qwen3vl_8b_fp8_scaled.safetensors",
+      "type": "boogu",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 text encoder"
+    }
+  },
+  "67": {
+    "inputs": {
+      "vae_name": "flux1_vae_bf16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 VAE"
+    }
+  },
+  "68": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "66",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 prompt"
+    }
+  },
+  "69": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "66",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 negative"
+    }
+  },
+  "70": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 canvas"
+    }
+  },
+  "71": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 40,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "65",
+        0
+      ],
+      "positive": [
+        "68",
+        0
+      ],
+      "negative": [
+        "69",
+        0
+      ],
+      "latent_image": [
+        "70",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4 sampler"
+    }
+  },
+  "72": {
+    "inputs": {
+      "samples": [
+        "71",
+        0
+      ],
+      "vae": [
+        "67",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Boogu-Image Base NVFP4"
+    }
+  },
+  "73": {
+    "inputs": {
+      "unet_name": "boogu_image_turbo_nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 model"
+    }
+  },
+  "74": {
+    "inputs": {
+      "shift": 3.16,
+      "model": [
+        "73",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 AuraFlow"
+    }
+  },
+  "75": {
+    "inputs": {
+      "clip_name": "qwen3vl_8b_fp8_scaled.safetensors",
+      "type": "boogu",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 text encoder"
+    }
+  },
+  "76": {
+    "inputs": {
+      "vae_name": "flux1_vae_bf16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 VAE"
+    }
+  },
+  "77": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "75",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 prompt"
+    }
+  },
+  "78": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "75",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 negative"
+    }
+  },
+  "79": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 canvas"
+    }
+  },
+  "80": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "74",
+        0
+      ],
+      "positive": [
+        "77",
+        0
+      ],
+      "negative": [
+        "78",
+        0
+      ],
+      "latent_image": [
+        "79",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4 sampler"
+    }
+  },
+  "81": {
+    "inputs": {
+      "samples": [
+        "80",
+        0
+      ],
+      "vae": [
+        "76",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Boogu-Image Turbo NVFP4"
+    }
+  },
+  "82": {
+    "inputs": {
+      "unet_name": "krea2_raw_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled model"
+    }
+  },
+  "83": {
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled text encoder"
+    }
+  },
+  "84": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled VAE"
+    }
+  },
+  "85": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "83",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled prompt"
+    }
+  },
+  "86": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "83",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled empty negative"
+    }
+  },
+  "87": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled canvas"
+    }
+  },
+  "88": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 52,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "82",
+        0
+      ],
+      "positive": [
+        "85",
+        0
+      ],
+      "negative": [
+        "86",
+        0
+      ],
+      "latent_image": [
+        "87",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled sampler"
+    }
+  },
+  "89": {
+    "inputs": {
+      "samples": [
+        "88",
+        0
+      ],
+      "vae": [
+        "84",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Krea2 Base FP8 Scaled"
+    }
+  },
+  "90": {
+    "inputs": {
+      "unet_name": "krea2_turbo_mxfp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 model"
+    }
+  },
+  "91": {
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 text encoder"
+    }
+  },
+  "92": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 VAE"
+    }
+  },
+  "93": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "91",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 prompt"
+    }
+  },
+  "94": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "91",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 empty negative"
+    }
+  },
+  "95": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 canvas"
+    }
+  },
+  "96": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "90",
+        0
+      ],
+      "positive": [
+        "93",
+        0
+      ],
+      "negative": [
+        "94",
+        0
+      ],
+      "latent_image": [
+        "95",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8 sampler"
+    }
+  },
+  "97": {
+    "inputs": {
+      "samples": [
+        "96",
+        0
+      ],
+      "vae": [
+        "92",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Krea2 Turbo MXFP8"
+    }
+  },
+  "98": {
+    "inputs": {
+      "unet_name": "ernie-image.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "ERNIE-Image model"
+    }
+  },
+  "99": {
+    "inputs": {
+      "clip_name": "ministral-3-3b.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "ERNIE-Image text encoder"
+    }
+  },
+  "100": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "ERNIE-Image VAE"
+    }
+  },
+  "101": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "99",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "ERNIE-Image prompt"
+    }
+  },
+  "102": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "99",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "ERNIE-Image negative"
+    }
+  },
+  "103": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "ERNIE-Image canvas"
+    }
+  },
+  "104": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 20,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "98",
+        0
+      ],
+      "positive": [
+        "101",
+        0
+      ],
+      "negative": [
+        "102",
+        0
+      ],
+      "latent_image": [
+        "103",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "ERNIE-Image sampler"
+    }
+  },
+  "105": {
+    "inputs": {
+      "samples": [
+        "104",
+        0
+      ],
+      "vae": [
+        "100",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "ERNIE-Image"
+    }
+  },
+  "106": {
+    "inputs": {
+      "unet_name": "ernie-image-turbo.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "ERNIE-Image Turbo model"
+    }
+  },
+  "107": {
+    "inputs": {
+      "clip_name": "ministral-3-3b.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "ERNIE-Image Turbo text encoder"
+    }
+  },
+  "108": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "ERNIE-Image Turbo VAE"
+    }
+  },
+  "109": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "107",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "ERNIE-Image Turbo prompt"
+    }
+  },
+  "110": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "107",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "ERNIE-Image Turbo negative"
+    }
+  },
+  "111": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "ERNIE-Image Turbo canvas"
+    }
+  },
+  "112": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "106",
+        0
+      ],
+      "positive": [
+        "109",
+        0
+      ],
+      "negative": [
+        "110",
+        0
+      ],
+      "latent_image": [
+        "111",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "ERNIE-Image Turbo sampler"
+    }
+  },
+  "113": {
+    "inputs": {
+      "samples": [
+        "112",
+        0
+      ],
+      "vae": [
+        "108",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "ERNIE-Image Turbo"
+    }
+  },
+  "114": {
+    "inputs": {
+      "unet_name": "z_image_turbo_nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 model"
+    }
+  },
+  "115": {
+    "inputs": {
+      "shift": 3.0,
+      "model": [
+        "114",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 AuraFlow"
+    }
+  },
+  "116": {
+    "inputs": {
+      "clip_name": "qwen_3_4b.safetensors",
+      "type": "lumina2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 text encoder"
+    }
+  },
+  "117": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 VAE"
+    }
+  },
+  "118": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "116",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 prompt"
+    }
+  },
+  "119": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "116",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 negative"
+    }
+  },
+  "120": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 canvas"
+    }
+  },
+  "121": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "115",
+        0
+      ],
+      "positive": [
+        "118",
+        0
+      ],
+      "negative": [
+        "119",
+        0
+      ],
+      "latent_image": [
+        "120",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4 sampler"
+    }
+  },
+  "122": {
+    "inputs": {
+      "samples": [
+        "121",
+        0
+      ],
+      "vae": [
+        "117",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Z-Image Turbo NVFP4"
+    }
+  },
+  "123": {
+    "inputs": {
+      "unet_name": "z_image_turbo_nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 model"
+    }
+  },
+  "124": {
+    "inputs": {
+      "shift": 3.0,
+      "model": [
+        "123",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 AuraFlow"
+    }
+  },
+  "125": {
+    "inputs": {
+      "gguf_name": "Z-Image-Engineer-V6-Q4_K_M.gguf",
+      "device": "default"
+    },
+    "class_type": "ZEngineerCLIPLoaderGGUF",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 text encoder"
+    }
+  },
+  "126": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 VAE"
+    }
+  },
+  "127": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "125",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 prompt"
+    }
+  },
+  "128": {
+    "inputs": {
+      "text": [
+        "1",
+        7
+      ],
+      "clip": [
+        "125",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 negative"
+    }
+  },
+  "129": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 canvas"
+    }
+  },
+  "130": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "124",
+        0
+      ],
+      "positive": [
+        "127",
+        0
+      ],
+      "negative": [
+        "128",
+        0
+      ],
+      "latent_image": [
+        "129",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4 sampler"
+    }
+  },
+  "131": {
+    "inputs": {
+      "samples": [
+        "130",
+        0
+      ],
+      "vae": [
+        "126",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Z-Image Engineer V6 NVFP4"
+    }
+  },
+  "132": {
+    "inputs": {
+      "clip_name": "qwen3vl_8b_nvfp4.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Ideogram4 text encoder"
+    }
+  },
+  "133": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Ideogram4 VAE"
+    }
+  },
+  "134": {
+    "inputs": {
+      "text": [
+        "1",
+        0
+      ],
+      "clip": [
+        "132",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Ideogram4 prompt"
+    }
+  },
+  "135": {
+    "inputs": {
+      "conditioning": [
+        "134",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Ideogram4 negative"
+    }
+  },
+  "136": {
+    "inputs": {
+      "unet_name": "ideogram4_nvfp4_mixed.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Ideogram4 model"
+    }
+  },
+  "137": {
+    "inputs": {
+      "unet_name": "ideogram4_unconditional_nvfp4_mixed.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Ideogram4 unconditional model"
+    }
+  },
+  "138": {
+    "inputs": {
+      "model": [
+        "136",
+        0
+      ],
+      "cfg": 3.0,
+      "start_percent": 0.7,
+      "end_percent": 1.0
+    },
+    "class_type": "CFGOverride",
+    "_meta": {
+      "title": "Ideogram4 CFG override"
+    }
+  },
+  "139": {
+    "inputs": {
+      "model": [
+        "138",
+        0
+      ],
+      "positive": [
+        "134",
+        0
+      ],
+      "model_negative": [
+        "137",
+        0
+      ],
+      "negative": [
+        "135",
+        0
+      ],
+      "cfg": 7.0
+    },
+    "class_type": "DualModelGuider",
+    "_meta": {
+      "title": "Ideogram4 dual model guider"
+    }
+  },
+  "140": {
+    "inputs": {
+      "noise_seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Ideogram4 noise"
+    }
+  },
+  "141": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Ideogram4 sampler"
+    }
+  },
+  "142": {
+    "inputs": {
+      "steps": 20,
+      "width": 576,
+      "height": 1024,
+      "mu": 0.0,
+      "std": 1.75
+    },
+    "class_type": "Ideogram4Scheduler",
+    "_meta": {
+      "title": "Ideogram4 schedule"
+    }
+  },
+  "143": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Ideogram4 canvas"
+    }
+  },
+  "144": {
+    "inputs": {
+      "noise": [
+        "140",
+        0
+      ],
+      "guider": [
+        "139",
+        0
+      ],
+      "sampler": [
+        "141",
+        0
+      ],
+      "sigmas": [
+        "142",
+        0
+      ],
+      "latent_image": [
+        "143",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Ideogram4 sample"
+    }
+  },
+  "145": {
+    "inputs": {
+      "samples": [
+        "144",
+        0
+      ],
+      "vae": [
+        "133",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Ideogram4 hero"
+    }
+  },
+  "146": {
+    "inputs": {
+      "prompt": [
+        "1",
+        0
+      ],
+      "negative_prompt": [
+        "1",
+        7
+      ],
+      "width": 576,
+      "height": 1024,
+      "steps": 4,
+      "quality_preset": "standard",
+      "acceleration": "none",
+      "memory_mode": "low_vram_unload",
+      "seed": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "RHBerniniFullTextToImage",
+    "_meta": {
+      "title": "Bernini-R hero"
+    }
+  },
+  "147": {
+    "inputs": {
+      "hero_model": [
+        "4",
+        0
+      ],
+      "qwen": [
+        "14",
+        0
+      ],
+      "flux2_klein": [
+        "27",
+        0
+      ],
+      "flux2_dev_q4": [
+        "39",
+        0
+      ],
+      "flux2_dev_q5": [
+        "51",
+        0
+      ],
+      "flux2_dev_q6": [
+        "63",
+        0
+      ],
+      "boogu_base": [
+        "72",
+        0
+      ],
+      "boogu_turbo": [
+        "81",
+        0
+      ],
+      "krea2_base": [
+        "89",
+        0
+      ],
+      "krea2_turbo": [
+        "97",
+        0
+      ],
+      "ernie": [
+        "105",
+        0
+      ],
+      "ernie_turbo": [
+        "113",
+        0
+      ],
+      "z_image": [
+        "122",
+        0
+      ],
+      "z_image_engineer": [
+        "131",
+        0
+      ],
+      "ideogram4": [
+        "145",
+        0
+      ],
+      "bernini": [
+        "146",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyHeroSwitch",
+    "_meta": {
+      "title": "Select Hero generation model"
+    }
+  },
+  "148": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Qwen image encoder"
+    }
+  },
+  "149": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Qwen image VAE"
+    }
+  },
+  "150": {
+    "inputs": {
+      "image": [
+        "147",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Normalize Qwen identity reference"
+    }
+  },
+  "151": {
+    "inputs": {
+      "unet_name": "gguf/qwen-image-edit-2511-Q8_0.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Qwen Image Edit 2511"
+    }
+  },
+  "152": {
+    "inputs": {
+      "shift": 3.1,
+      "model": [
+        "151",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Qwen AuraFlow"
+    }
+  },
+  "153": {
+    "inputs": {
+      "strength": 1.0,
+      "model": [
+        "152",
+        0
+      ]
+    },
+    "class_type": "CFGNorm",
+    "_meta": {
+      "title": "Qwen CFG norm"
+    }
+  },
+  "154": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "153",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Qwen 4-step LoRA"
+    }
+  },
+  "155": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Multiple-Angles-LoRA.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "154",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Qwen Multiple Angles LoRA"
+    }
+  },
+  "156": {
+    "inputs": {
+      "prompt": [
+        "1",
+        7
+      ],
+      "clip": [
+        "148",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen multi-angle negative conditioning"
+    }
+  },
+  "157": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "156",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen multi-angle negative reference method"
+    }
+  },
+  "158": {
+    "inputs": {
+      "prompt": [
+        "1",
+        15
+      ],
+      "clip": [
+        "148",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen prop-only negative conditioning"
+    }
+  },
+  "159": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "158",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen prop-only negative reference method"
+    }
+  },
+  "160": {
+    "inputs": {
+      "identity": [
+        "1",
+        11
+      ]
+    },
+    "class_type": "EZ_CharacterQwenAnglePromptBuilder",
+    "_meta": {
+      "title": "Qwen exact front / 45 / 90 angle prompts"
+    }
+  },
+  "161": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen body_45 576x1024 canvas"
+    }
+  },
+  "162": {
+    "inputs": {
+      "prompt": [
+        "160",
+        0
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen body_45 angle conditioning"
+    }
+  },
+  "163": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "162",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen body_45 reference method"
+    }
+  },
+  "164": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "163",
+        0
+      ],
+      "negative": [
+        "157",
+        0
+      ],
+      "latent_image": [
+        "161",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen body_45 sampler"
+    }
+  },
+  "165": {
+    "inputs": {
+      "samples": [
+        "164",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen body_45"
+    }
+  },
+  "166": {
+    "inputs": {
+      "width": 576,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen body_90 576x1024 canvas"
+    }
+  },
+  "167": {
+    "inputs": {
+      "prompt": [
+        "160",
+        1
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen body_90 angle conditioning"
+    }
+  },
+  "168": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "167",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen body_90 reference method"
+    }
+  },
+  "169": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "168",
+        0
+      ],
+      "negative": [
+        "157",
+        0
+      ],
+      "latent_image": [
+        "166",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen body_90 sampler"
+    }
+  },
+  "170": {
+    "inputs": {
+      "samples": [
+        "169",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen body_90"
+    }
+  },
+  "171": {
+    "inputs": {
+      "width": 768,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen face_front 768x1024 canvas"
+    }
+  },
+  "172": {
+    "inputs": {
+      "image": [
+        "150",
+        0
+      ],
+      "width": 576,
+      "height": 768,
+      "x": 0,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Crop Qwen hero upper-body facial reference"
+    }
+  },
+  "173": {
+    "inputs": {
+      "image": [
+        "172",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Normalize Qwen hero facial detail reference"
+    }
+  },
+  "174": {
+    "inputs": {
+      "prompt": [
+        "160",
+        2
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "173",
+        0
+      ],
+      "image2": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen face_front angle conditioning"
+    }
+  },
+  "175": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "174",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen face_front reference method"
+    }
+  },
+  "176": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "175",
+        0
+      ],
+      "negative": [
+        "157",
+        0
+      ],
+      "latent_image": [
+        "171",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen face_front sampler"
+    }
+  },
+  "177": {
+    "inputs": {
+      "samples": [
+        "176",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen face_front"
+    }
+  },
+  "178": {
+    "inputs": {
+      "width": 768,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen face_45 768x1024 canvas"
+    }
+  },
+  "179": {
+    "inputs": {
+      "image": [
+        "165",
+        0
+      ],
+      "width": 576,
+      "height": 768,
+      "x": 0,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Crop Qwen body_45 upper-body facial reference"
+    }
+  },
+  "180": {
+    "inputs": {
+      "image": [
+        "179",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Normalize Qwen body_45 facial detail reference"
+    }
+  },
+  "181": {
+    "inputs": {
+      "prompt": [
+        "160",
+        3
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "180",
+        0
+      ],
+      "image2": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen face_45 angle conditioning"
+    }
+  },
+  "182": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "181",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen face_45 reference method"
+    }
+  },
+  "183": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "182",
+        0
+      ],
+      "negative": [
+        "157",
+        0
+      ],
+      "latent_image": [
+        "178",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen face_45 sampler"
+    }
+  },
+  "184": {
+    "inputs": {
+      "samples": [
+        "183",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen face_45"
+    }
+  },
+  "185": {
+    "inputs": {
+      "width": 768,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen face_90 768x1024 canvas"
+    }
+  },
+  "186": {
+    "inputs": {
+      "image": [
+        "170",
+        0
+      ],
+      "width": 576,
+      "height": 768,
+      "x": 0,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Crop Qwen body_90 upper-body facial reference"
+    }
+  },
+  "187": {
+    "inputs": {
+      "image": [
+        "186",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "Normalize Qwen body_90 facial detail reference"
+    }
+  },
+  "188": {
+    "inputs": {
+      "prompt": [
+        "160",
+        4
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "187",
+        0
+      ],
+      "image2": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen face_90 angle conditioning"
+    }
+  },
+  "189": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "188",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen face_90 reference method"
+    }
+  },
+  "190": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "189",
+        0
+      ],
+      "negative": [
+        "157",
+        0
+      ],
+      "latent_image": [
+        "185",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen face_90 sampler"
+    }
+  },
+  "191": {
+    "inputs": {
+      "samples": [
+        "190",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen face_90"
+    }
+  },
+  "192": {
+    "inputs": {
+      "width": 1536,
+      "height": 2048,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "Qwen four-panel prop detail canvas"
+    }
+  },
+  "193": {
+    "inputs": {
+      "prompt": [
+        "160",
+        5
+      ],
+      "clip": [
+        "148",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ],
+      "image1": [
+        "150",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "Qwen prop detail conditioning"
+    }
+  },
+  "194": {
+    "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+        "193",
+        0
+      ]
+    },
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "_meta": {
+      "title": "Qwen prop detail reference method"
+    }
+  },
+  "195": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "155",
+        0
+      ],
+      "positive": [
+        "194",
+        0
+      ],
+      "negative": [
+        "159",
+        0
+      ],
+      "latent_image": [
+        "192",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen prop detail sampler"
+    }
+  },
+  "196": {
+    "inputs": {
+      "samples": [
+        "195",
+        0
+      ],
+      "vae": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Qwen prop detail grid"
+    }
+  },
+  "197": {
+    "inputs": {
+      "image": [
+        "196",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 0,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Split Qwen prop detail grid crop cell 1"
+    }
+  },
+  "198": {
+    "inputs": {
+      "image": [
+        "196",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 768,
+      "y": 0
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Split Qwen prop detail grid crop cell 2"
+    }
+  },
+  "199": {
+    "inputs": {
+      "image": [
+        "196",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 0,
+      "y": 1024
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Split Qwen prop detail grid crop cell 3"
+    }
+  },
+  "200": {
+    "inputs": {
+      "image": [
+        "196",
+        0
+      ],
+      "width": 768,
+      "height": 1024,
+      "x": 768,
+      "y": 1024
+    },
+    "class_type": "ImageCrop",
+    "_meta": {
+      "title": "Split Qwen prop detail grid crop cell 4"
+    }
+  },
+  "201": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "165",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select body_45 adapter output"
+    }
+  },
+  "202": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "170",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select body_90 adapter output"
+    }
+  },
+  "203": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "177",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_front adapter output"
+    }
+  },
+  "204": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "184",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_45 adapter output"
+    }
+  },
+  "205": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "191",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select face_90 adapter output"
+    }
+  },
+  "206": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "197",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_1 adapter output"
+    }
+  },
+  "207": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "198",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_2 adapter output"
+    }
+  },
+  "208": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "199",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_3 adapter output"
+    }
+  },
+  "209": {
+    "inputs": {
+      "model_family": [
+        "2",
+        0
+      ],
+      "qwen": [
+        "200",
+        0
+      ]
+    },
+    "class_type": "EZ_CharacterLazyImageSwitch",
+    "_meta": {
+      "title": "Select prop_4 adapter output"
+    }
+  },
+  "210": {
+    "inputs": {
+      "hero": [
+        "147",
+        0
+      ],
+      "body_45": [
+        "201",
+        0
+      ],
+      "body_90": [
+        "202",
+        0
+      ],
+      "face_front": [
+        "203",
+        0
+      ],
+      "face_45": [
+        "204",
+        0
+      ],
+      "face_90": [
+        "205",
+        0
+      ],
+      "prop_1": [
+        "206",
+        0
+      ],
+      "prop_2": [
+        "207",
+        0
+      ],
+      "prop_3": [
+        "208",
+        0
+      ],
+      "prop_4": [
+        "209",
+        0
+      ],
+      "strict": true,
+      "body_height_tolerance": 0.15
+    },
+    "class_type": "EZ_CharacterGeometryGate",
+    "_meta": {
+      "title": "Fail closed on cropped or mis-scaled views"
+    }
+  },
+  "211": {
+    "inputs": {
+      "hero": [
+        "210",
+        0
+      ],
+      "body_45": [
+        "210",
+        1
+      ],
+      "body_90": [
+        "210",
+        2
+      ],
+      "face_front": [
+        "210",
+        3
+      ],
+      "face_45": [
+        "210",
+        4
+      ],
+      "face_90": [
+        "210",
+        5
+      ],
+      "prop_1": [
+        "210",
+        6
+      ],
+      "prop_2": [
+        "210",
+        7
+      ],
+      "prop_3": [
+        "210",
+        8
+      ],
+      "prop_4": [
+        "210",
+        9
+      ],
+      "title": "",
+      "notes": "Generated from one identity anchor. Review unseen back-side details before production use.",
+      "layout_json": "{\n  \"title\": \"CHARACTER DESIGN SHEET\",\n  \"subtitle\": \"HEAD VIEWS · FULL BODY · PROPS · COLOR + MATERIAL REFERENCES\",\n  \"canvas\": {\n    \"width\": 2048,\n    \"height\": 2960,\n    \"auto_height\": true,\n    \"background\": \"#FFFFFF\",\n    \"text\": \"#111827\",\n    \"muted\": \"#6B7280\",\n    \"border\": \"#D1D5DB\",\n    \"placeholder\": \"#FFFFFF\",\n    \"accent\": \"#111827\"\n  },\n  \"slots\": [\n    {\"name\": \"face_front\", \"label\": \"HEAD · FRONT\", \"x\": 25, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_45\", \"label\": \"HEAD · SIDE 45°\", \"x\": 699, \"y\": 150, \"w\": 648, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"face_90\", \"label\": \"HEAD · SIDE 90°\", \"x\": 1373, \"y\": 150, \"w\": 650, \"h\": 864, \"fit\": \"face_closeup\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"hero\", \"label\": \"BODY · FRONT\", \"x\": 25, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_45\", \"label\": \"BODY · SIDE 45°\", \"x\": 699, \"y\": 1065, \"w\": 648, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"body_90\", \"label\": \"BODY · SIDE 90°\", \"x\": 1373, \"y\": 1065, \"w\": 650, \"h\": 1152, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_1\", \"label\": \"PROP DETAIL 1\", \"x\": 25, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_2\", \"label\": \"PROP DETAIL 2\", \"x\": 530, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_3\", \"label\": \"PROP DETAIL 3\", \"x\": 1035, \"y\": 2260, \"w\": 482, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"prop_4\", \"label\": \"PROP DETAIL 4\", \"x\": 1540, \"y\": 2260, \"w\": 483, \"h\": 310, \"fit\": \"subject_contain\", \"padding\": 0.04, \"margin_px\": 0},\n    {\"name\": \"palette\", \"kind\": \"palette\", \"label\": \"COLOR PALETTE + MATERIAL CARDS\", \"auto_height\": true, \"x\": 25, \"y\": 2620, \"w\": 1998, \"h\": 300}\n  ],\n  \"output\": \"character_card_base.png\"\n}\n"
+    },
+    "class_type": "EZ_CharacterCardComposer",
+    "_meta": {
+      "title": "Compose final character card"
+    }
+  },
+  "212": {
+    "inputs": {
+      "model": "seedvr2_ema_7b_sharp-Q4_K_M.gguf",
+      "device": "cuda:0",
+      "blocks_to_swap": 0,
+      "swap_io_components": false,
+      "offload_device": "cpu",
+      "cache_model": true,
+      "attention_mode": "sageattn_3"
+    },
+    "class_type": "SeedVR2LoadDiTModel",
+    "_meta": {
+      "title": "SeedVR2 sharp DiT"
+    }
+  },
+  "213": {
+    "inputs": {
+      "model": "ema_vae_fp16.safetensors",
+      "device": "cuda:0",
+      "encode_tiled": false,
+      "encode_tile_size": 1024,
+      "encode_tile_overlap": 128,
+      "decode_tiled": false,
+      "decode_tile_size": 1024,
+      "decode_tile_overlap": 128,
+      "tile_debug": "false",
+      "offload_device": "cpu",
+      "cache_model": true
+    },
+    "class_type": "SeedVR2LoadVAEModel",
+    "_meta": {
+      "title": "SeedVR2 VAE"
+    }
+  },
+  "214": {
+    "inputs": {
+      "seed": [
+        "3",
+        0
+      ],
+      "resolution": 4096,
+      "max_resolution": 4096,
+      "batch_size": 1,
+      "uniform_batch_size": false,
+      "color_correction": "lab",
+      "temporal_overlap": 0,
+      "prepend_frames": 0,
+      "input_noise_scale": 0,
+      "latent_noise_scale": 0,
+      "offload_device": "cpu",
+      "enable_debug": false,
+      "image": [
+        "211",
+        0
+      ],
+      "dit": [
+        "212",
+        0
+      ],
+      "vae": [
+        "213",
+        0
+      ]
+    },
+    "class_type": "SeedVR2VideoUpscaler",
+    "_meta": {
+      "title": "SeedVR2 4K final detail refinement"
+    }
+  },
+  "215": {
+    "inputs": {
+      "images": [
+        "214",
+        0
+      ],
+      "filename_prefix": "character-card/text"
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save final character card"
+    }
+  }
+}

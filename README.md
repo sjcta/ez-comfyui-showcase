@@ -2,7 +2,7 @@
 
 Multi-instance ComfyUI Web Management & Generation Platform.
 
-Current version: **v4.8.1**. The canonical project version is stored in [`VERSION`](VERSION) and exposed by `/api/version`.
+Current version: **v4.14.3**. The canonical project version is stored in [`VERSION`](VERSION) and exposed by `/api/version`.
 
 Built for **DGX Spark (GB10)** with 128GB unified memory, running two serially dispatched generation ComfyUI instances (A:8190 / B:8189) behind an intelligent scheduler. Prompt optimization, translation, and image reverse prompting use the configured local LLM API instead of a separate ComfyUI Prompt instance.
 
@@ -58,6 +58,10 @@ Built for **DGX Spark (GB10)** with 128GB unified memory, running two serially d
 └── README.md
 ```
 
+## Public release
+
+For v4.14.3, download the tagged release source. See [PUBLIC_RELEASE.md](PUBLIC_RELEASE.md) for validation limits and setup requirements. The default branch may contain an older version. This release snapshot omits local databases, credentials, personal media, and internal notes.
+
 ## Quick Start
 
 ```bash
@@ -66,13 +70,15 @@ git clone https://github.com/sjcta/ez-comfyui-showcase.git
 cd ez-comfyui-showcase
 
 # 安装依赖
-pip install fastapi uvicorn aiofiles pillow
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 
-# 启动（默认 :9091）
+# 启动（默认 :18000）
 python3 app.py
 
 # 指定端口
-python3 app.py --port 9091
+EZ_COMFYUI_PORT=9091 python3 app.py
 ```
 
 ### Environment Variables

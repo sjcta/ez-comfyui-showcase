@@ -1,0 +1,13 @@
+[Unit]
+Description=Qwen3.8-27B NVFP4 + DSpark A/B service on port 8008
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/sjcta/bin/start_qwen38_sglang_8008.sh
+ExecStop=-/usr/bin/docker stop -t 20 qwen38-sglang-run
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=default.target

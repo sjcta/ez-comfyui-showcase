@@ -1,0 +1,180 @@
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: block;
+}
+
+.app-frame {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(8, 20, 31, 0.96), rgba(1, 12, 22, 0.98)),
+    var(--bg);
+  box-shadow: none;
+}
+
+.app-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(25, 217, 239, 0.13), transparent 16rem),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 14%);
+}
+
+.topbar,
+.bottom-nav {
+  position: relative;
+  z-index: 5;
+}
+
+.topbar {
+  height: calc(72px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top)) 22px 10px;
+}
+
+.brand {
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.brand-mark {
+  width: 27px;
+  height: 27px;
+  color: var(--cyan);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(6px 5px 0 rgba(164, 36, 232, 0.78));
+}
+
+.brand-mark svg,
+.avatar img,
+.mode-icon svg,
+.upload-icon svg,
+.bottom-nav svg {
+  width: 100%;
+  height: 100%;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.avatar img {
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.avatar-initials {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(24, 217, 239, 0.25), rgba(164, 36, 232, 0.25));
+  color: var(--text);
+  font-weight: 850;
+  font-size: 13px;
+}
+
+.view {
+  position: absolute;
+  inset: calc(72px + env(safe-area-inset-top)) 0 calc(78px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: none;
+  overflow-y: auto;
+  padding: 0 22px 24px;
+  scrollbar-width: none;
+}
+
+.view::-webkit-scrollbar {
+  width: 0;
+}
+
+.view.is-active {
+  display: block;
+}
+
+.view-title {
+  margin: 8px 0 22px;
+  font-size: 28px;
+  line-height: 1.18;
+  font-weight: 850;
+  letter-spacing: 0;
+}
+
+.bottom-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(78px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 8px 22px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(2, 9, 17, 0), rgba(3, 10, 18, 0.96) 28%);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.bottom-nav button {
+  border: 0;
+  background: transparent;
+  color: var(--subtle);
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.bottom-nav span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+}
+
+.bottom-nav .is-active {
+  color: var(--cyan);
+}
+
+.bottom-nav svg,
+.mode-icon svg,
+.upload-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
+  .app-shell {
+    display: grid;
+    place-items: center;
+  }
+
+  .app-frame {
+    width: min(100%, 430px);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.28);
+  }
+}

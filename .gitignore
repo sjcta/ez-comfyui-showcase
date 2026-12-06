@@ -10,6 +10,8 @@ backups/
 model/
 models/
 data/*.db
+data/*.db-shm
+data/*.db-wal
 data/*.sqlite
 data/history/
 data/input/
@@ -24,6 +26,30 @@ data/jobs.json
 data/nodes.db
 data/system_settings.json
 data/jwt_secret.key
-data/labs/projects/
-data/labs/checkpoints/
-data/labs/runs/
+*.p8
+
+# Local browser and IDE state
+.playwright-cli/
+ios/**/xcuserdata/
+
+# Regenerable media and benchmark outputs
+output/
+videos/
+artifacts/tts_benchmark/
+artifacts/tts_workflow_smoke/
+artifacts/minimax_h3_addguide_experiments/
+artifacts/minimax_h3_benchmark/
+
+# Public distributions must not include local state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.key
+*.pem
+.env
+.env.local
+data/codex_backups/
+data/director_assets/
+.pytest_cache/
+.ruff_cache/

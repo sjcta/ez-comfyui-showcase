@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "workflow": "i2i_krea2_ostris_detail_enhancer_test.json",
+  "display_name": "Krea 2 Ostris Detail Enhancer 图生图测试",
+  "description": "Experimental Krea2 image-edit/detail-enhance workflow rebuilt from the Hugging Face page workflow using Ostris Krea2 edit nodes.",
+  "required_models": [
+    "diffusion_models/krea2_turbo_mxfp8.safetensors",
+    "loras/krea-detail-enhancer-exp.safetensors",
+    "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+    "vae/wan_2.1_vae.safetensors"
+  ],
+  "fields": [
+    {
+      "key": "106::__image_reference_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图模式",
+      "order": 0,
+      "type": "image_reference_mode",
+      "value": "single"
+    },
+    {
+      "key": "106::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图片",
+      "order": 1,
+      "type": "image"
+    },
+    {
+      "key": "106::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "多参考图片",
+      "order": 2,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 2,
+      "max": 3,
+      "hint": "实验入口最多 3 张；Ostris 节点会把 image1/image2/image3 编入 Krea2 conditioning"
+    },
+    {
+      "key": "109::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "编辑/增强提示词",
+      "order": 3,
+      "type": "textarea"
+    },
+    {
+      "key": "81::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "81::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "步数",
+      "order": 1,
+      "type": "number",
+      "min": 1,
+      "max": 24
+    },
+    {
+      "key": "105::strength_model",
+      "zone": "advanced",
+      "visible": true,
+      "label": "LoRA 强度",
+      "order": 2,
+      "type": "number",
+      "step": 0.05,
+      "min": 0,
+      "max": 1.5
+    },
+    {
+      "key": "81::sampler_name",
+      "zone": "advanced",
+      "visible": true,
+      "label": "采样器",
+      "order": 3,
+      "type": "select",
+      "options": [
+        "er_sde",
+        "euler",
+        "dpmpp_2m",
+        "res_multistep",
+        "uni_pc"
+      ]
+    },
+    {
+      "key": "119::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "81::cfg",
+      "zone": "hidden",
+      "visible": false,
+      "label": "CFG",
+      "order": 0,
+      "type": "number",
+      "step": 0.1,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "key": "81::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "调度器",
+      "order": 1,
+      "type": "select",
+      "options": [
+        "simple",
+        "normal",
+        "karras",
+        "beta"
+      ]
+    },
+    {
+      "key": "81::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "降噪",
+      "order": 2,
+      "type": "number",
+      "step": 0.01,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "key": "108::prompt",
+      "zone": "hidden",
+      "visible": false,
+      "label": "负面提示词",
+      "order": 3,
+      "type": "textarea"
+    },
+    {
+      "key": "105::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LoRA 文件",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "55::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Krea 2 Turbo 模型",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "55::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "weight_dtype",
+      "order": 6,
+      "type": "text"
+    },
+    {
+      "key": "57::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "vae_name",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "52::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "batch_size",
+      "order": 8,
+      "type": "number"
+    },
+    {
+      "key": "56::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "clip_name",
+      "order": 9,
+      "type": "text"
+    },
+    {
+      "key": "56::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "type",
+      "order": 10,
+      "type": "text"
+    },
+    {
+      "key": "56::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "device",
+      "order": 11,
+      "type": "text"
+    },
+    {
+      "key": "111::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "正向参考方式",
+      "order": 12,
+      "type": "text"
+    },
+    {
+      "key": "112::reference_latents_method",
+      "zone": "hidden",
+      "visible": false,
+      "label": "负向参考方式",
+      "order": 13,
+      "type": "text"
+    }
+  ],
+  "notes": "Experimental i2i workflow rebuilt from reverentelusarca's Hugging Face page workflow. The execution graph keeps the reference image -> GetImageSize -> EmptyLatentImage path and uses wan_2.1_vae.safetensors for Ostris reference_latents, matching the reference workflow's edit conditioning path. It replaces rgthree Power Lora Loader with ComfyUI LoraLoaderModelOnly and uses the currently deployed EZ Krea2 Turbo MXFP8/qwen3vl_4b_fp8_scaled assets because the reference workflow's krea2_turbo_nvfp4 and qwen3vl_4b_bf16 assets are not installed on DGX. Requires the remote ComfyUI custom node ostris/ComfyUI-Krea2-Ostris-Edit. Krea2 is still not a native edit model, so compare against Qwen/FireRed/Flux2 before promotion."
+}

@@ -199,10 +199,10 @@
     },
     {
       "key": "153::value",
-      "zone": "hidden",
-      "visible": false,
-      "label": "value",
-      "order": 11,
+      "zone": "user_input",
+      "visible": true,
+      "label": "使用 8-step 加速（关闭后为画质优先）",
+      "order": 4,
       "type": "toggle"
     },
     {

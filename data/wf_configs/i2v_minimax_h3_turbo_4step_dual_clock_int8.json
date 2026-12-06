@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "workflow": "i2v_minimax_h3_turbo_4step_dual_clock_int8.json",
+  "fields": [
+    {
+      "key": "20::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "首帧参考图",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 1,
+      "hint": "可选；上传 1 张图作为 FL2VA 首帧。输入会保持比例并居中裁切到输出画布，避免拉伸；不上传参考素材时按纯文字生成。"
+    },
+    {
+      "key": "20::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 1,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "切换质量后，比例和宽高会自动更新为官方 32 像素对齐尺寸。4-step 建议先用 0.4MP。"
+    },
+    {
+      "key": "20::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 2,
+      "type": "textarea"
+    },
+    {
+      "key": "20::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 3,
+      "type": "number"
+    },
+    {
+      "key": "20::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 4,
+      "type": "number"
+    },
+    {
+      "key": "20::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数（由时长自动换算）",
+      "order": 5,
+      "type": "number",
+      "hint": "由视频时长自动换算为 17k+5 对齐帧数。"
+    },
+    {
+      "key": "20::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 6,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [
+        5,
+        10,
+        15
+      ],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "官方固定 24fps；可选 5/10/15 秒或自定义。"
+    },
+    {
+      "key": "20::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 7,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ],
+      "hint": "原生音频由 MiniMax-H3 联合生成；其它选项通过官方结构化提示词关闭对应音频层。"
+    },
+    {
+      "key": "30::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 8,
+      "type": "seed"
+    },
+    {
+      "key": "33::steps",
+      "zone": "advanced",
+      "visible": true,
+      "label": "Turbo 采样步数",
+      "order": 0,
+      "type": "number",
+      "value": 4,
+      "min": 4,
+      "max": 8,
+      "step": 4,
+      "hint": "4 步最快；8 步通常更干净。"
+    },
+    {
+      "key": "43::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "完整 FL2VA INT8 ConvRot 扩散模型",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "2::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Heretic NVFP4 文本编码器",
+      "order": 1,
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    },
+    {
+      "key": "2::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "MiniMax CLIP 类型",
+      "order": 2,
+      "type": "text"
+    },
+    {
+      "key": "3::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "4::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "音频 VAE",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "5::lora_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Turbo 4-step LoRA",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "5::strength_model",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Turbo LoRA 强度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "33::scheduler",
+      "zone": "hidden",
+      "visible": false,
+      "label": "调度器",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "33::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "降噪强度",
+      "order": 8,
+      "type": "number"
+    },
+    {
+      "key": "42::fps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "帧率",
+      "order": 9,
+      "type": "number"
+    },
+    {
+      "key": "42::bit_depth",
+      "zone": "hidden",
+      "visible": false,
+      "label": "位深",
+      "order": 10,
+      "type": "number"
+    },
+    {
+      "key": "43::format",
+      "zone": "hidden",
+      "visible": false,
+      "label": "输出格式",
+      "order": 11,
+      "type": "text"
+    },
+    {
+      "key": "43::codec",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频编码",
+      "order": 12,
+      "type": "text"
+    }
+  ]
+}

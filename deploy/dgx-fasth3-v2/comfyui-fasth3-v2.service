@@ -1,0 +1,17 @@
+[Unit]
+Description=ComfyUI FastH3 8-Step V2 (port 8201)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/sjcta/software/ComfyUI-Project/ComfyUI-fasth3-v2-core
+ExecStart=/bin/bash /home/sjcta/software/ComfyUI-Project/ComfyUI-fasth3-v2-runtime/start_comfy_fasth3_v2.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=30
+MemoryHigh=100G
+MemoryMax=110G
+
+[Install]
+WantedBy=default.target

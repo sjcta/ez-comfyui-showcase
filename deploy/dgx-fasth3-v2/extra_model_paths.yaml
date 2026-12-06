@@ -1,0 +1,7 @@
+fasth3_v2:
+  base_path: /home/sjcta/software/ComfyUI-Project/ComfyUI-fasth3-v2-runtime
+  diffusion_models: models/diffusion_models
+h3_shared:
+  base_path: /home/sjcta/software/ComfyUI-Project/ComfyUI
+  text_encoders: models/text_encoders
+  vae: models/vae

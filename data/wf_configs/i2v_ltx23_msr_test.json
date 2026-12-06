@@ -3,52 +3,32 @@
   "workflow": "i2v_ltx23_msr_test.json",
   "fields": [
     {
-      "key": "269::image",
+      "key": "320:286::__multi_reference_images",
       "zone": "user_input",
       "visible": true,
-      "label": "主体参考 1",
+      "label": "MSR 多主体参考图",
       "order": 0,
-      "type": "image"
-    },
-    {
-      "key": "270::image",
-      "zone": "user_input",
-      "visible": true,
-      "label": "主体参考 2",
-      "order": 1,
-      "type": "image"
-    },
-    {
-      "key": "271::image",
-      "zone": "user_input",
-      "visible": true,
-      "label": "主体参考 3",
-      "order": 2,
-      "type": "image"
-    },
-    {
-      "key": "272::image",
-      "zone": "user_input",
-      "visible": true,
-      "label": "背景参考",
-      "order": 3,
-      "type": "image"
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 2,
+      "max": 5,
+      "hint": "按主体 1-4、背景的顺序上传 2-5 张图；最后一张固定作为背景图，前面的图片作为主体、服装或物件参考。"
     },
     {
       "key": "320:319::value",
       "zone": "user_input",
       "visible": true,
       "label": "提示词",
-      "order": 4,
-      "type": "text",
-      "value": "Cinematic one-second test shot using multiple subject references. Keep the identities, clothing colors, and background composition from the reference images. A calm subject turns slightly toward camera, soft daylight, stable motion, natural ambience."
+      "order": 1,
+      "type": "textarea",
+      "value": "Keep every referenced subject's identity, clothing, objects, and visual details consistent. Use the last reference image as the scene background. Compose the subjects naturally according to their roles and relationships, with coherent motion, stable temporal progression, cinematic lighting, and synchronized natural ambience."
     },
     {
       "key": "320:312::value",
       "zone": "user_input",
       "visible": true,
       "label": "宽度",
-      "order": 5,
+      "order": 2,
       "type": "number"
     },
     {
@@ -56,7 +36,7 @@
       "zone": "user_input",
       "visible": true,
       "label": "高度",
-      "order": 6,
+      "order": 3,
       "type": "number"
     },
     {
@@ -64,7 +44,7 @@
       "zone": "user_input",
       "visible": true,
       "label": "长度（秒）",
-      "order": 7,
+      "order": 4,
       "type": "number"
     },
     {
@@ -72,7 +52,7 @@
       "zone": "user_input",
       "visible": true,
       "label": "帧率",
-      "order": 8,
+      "order": 5,
       "type": "number"
     },
     {
@@ -170,7 +150,8 @@
       "visible": false,
       "label": "frame_count",
       "order": 6,
-      "type": "number"
+      "type": "text",
+      "value": "65"
     },
     {
       "key": "320:288::crop",

@@ -1,0 +1,105 @@
+.text-field {
+  margin-top: 14px;
+  display: block;
+  position: relative;
+}
+
+.text-field textarea {
+  width: 100%;
+  min-height: 70px;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: rgba(15, 26, 39, 0.76);
+  color: var(--text);
+  padding: 15px 16px 28px;
+  outline: none;
+}
+
+.text-field textarea:focus,
+.form-field input:focus {
+  border-color: rgba(24, 217, 239, 0.62);
+  box-shadow: 0 0 0 3px rgba(24, 217, 239, 0.10);
+}
+
+.text-field span {
+  position: absolute;
+  right: 13px;
+  bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.text-field .field-label {
+  position: static;
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.text-field .counter {
+  position: absolute;
+  right: 13px;
+  bottom: 10px;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 40px;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.search-row.compact {
+  grid-template-columns: 1fr;
+}
+
+.search-row label {
+  height: 42px;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px;
+}
+
+.search-row input {
+  width: 100%;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.search-row button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 24px;
+}
+
+.form-field {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.form-field span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.form-field input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0 12px;
+  outline: 0;
+}

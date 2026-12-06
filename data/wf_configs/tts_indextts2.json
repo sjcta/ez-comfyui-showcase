@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "workflow": "tts_indextts2.json",
   "fields": [
     {
@@ -18,9 +18,12 @@
       "order": 1,
       "type": "select",
       "options": [
-        "auto",
-        "Chinese",
-        "English"
+        "自动检测",
+        "中文",
+        "English",
+        "日本語",
+        "Español",
+        "العربية"
       ]
     },
     {
@@ -38,37 +41,51 @@
       "key": "1::voice_preset",
       "zone": "user_input",
       "visible": true,
-      "label": "IndexTTS2 默认参考样本",
+      "label": "克隆音色参考",
       "order": 3,
       "type": "select",
       "options": [
-        "IndexTTS2参考音频克隆（中文样本）",
-        "IndexTTS2参考音频克隆（英文样本）",
+        "IndexTTS 2.5参考音频克隆（中文样本）",
+        "IndexTTS 2.5参考音频克隆（英文样本）",
         "自定义参考音频"
       ]
     },
     {
       "key": "1::voice_description",
-      "zone": "hidden",
-      "visible": false,
-      "label": "音色文字描述（0样本）",
+      "zone": "user_input",
+      "visible": true,
+      "label": "情绪（IndexTTS 2.5）",
       "order": 4,
-      "type": "textarea"
+      "type": "select",
+      "options": [
+        "自然（跟随参考音频）",
+        "高兴",
+        "愤怒",
+        "悲伤",
+        "恐惧",
+        "反感",
+        "低落",
+        "惊讶",
+        "平静"
+      ]
     },
     {
       "key": "1::reference_audio",
       "zone": "user_input",
       "visible": true,
-      "label": "上传参考音频（克隆模式）",
+      "label": "上传自定义参考音频",
       "order": 5,
       "type": "audio",
-      "required": false
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "hint": "仅选择“自定义参考音频”时需要上传。稳定建议至少 3 秒；官方实现最多只使用前 15 秒，超过部分会被自动截断。选择单人、少噪声、无背景音乐的片段；不需要逐字稿。"
     },
     {
       "key": "1::reference_text",
-      "zone": "advanced",
-      "visible": true,
-      "label": "参考音频文本（克隆时可选）",
+      "zone": "hidden",
+      "visible": false,
+      "label": "参考音频文本（IndexTTS 2.5 不使用）",
       "order": 0,
       "type": "textarea"
     },
@@ -86,7 +103,7 @@
       "key": "1::temperature",
       "zone": "advanced",
       "visible": true,
-      "label": "temperature",
+      "label": "采样温度",
       "order": 2,
       "type": "number",
       "step": 0.05,
@@ -97,7 +114,7 @@
       "key": "1::top_p",
       "zone": "advanced",
       "visible": true,
-      "label": "top_p",
+      "label": "Top P",
       "order": 3,
       "type": "number",
       "step": 0.01,
@@ -108,12 +125,25 @@
       "key": "1::speed",
       "zone": "advanced",
       "visible": true,
-      "label": "语速",
+      "label": "语速 / 时长倍率",
       "order": 4,
       "type": "number",
       "step": 0.05,
       "min": 0.5,
-      "max": 2
+      "max": 2,
+      "hint": "官方 duration_factor：0.5 更快，1.0 正常，2.0 更慢。"
+    },
+    {
+      "key": "1::emotion_strength",
+      "zone": "advanced",
+      "visible": true,
+      "label": "情绪强度",
+      "order": 5,
+      "type": "number",
+      "step": 0.05,
+      "min": 0,
+      "max": 1,
+      "hint": "仅在选择具体情绪时生效；自然模式跟随参考音频。"
     },
     {
       "key": "1::engine",

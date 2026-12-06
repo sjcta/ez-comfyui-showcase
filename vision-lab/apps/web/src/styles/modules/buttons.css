@@ -1,0 +1,113 @@
+.chip-row,
+.filter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-row {
+  margin: -6px 0 16px;
+}
+
+.chip {
+  min-height: 36px;
+  min-width: 78px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(18, 30, 44, 0.75);
+  color: var(--muted);
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+
+.chip.is-active {
+  color: var(--text);
+  border-color: rgba(24, 217, 239, 0.78);
+  background: linear-gradient(180deg, rgba(0, 216, 232, 0.28), rgba(17, 73, 91, 0.70));
+}
+
+.primary-action,
+.sheet-apply,
+.secondary-action {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 9px;
+  font-weight: 850;
+  font-size: 16px;
+}
+
+.primary-action,
+.sheet-apply {
+  border: 0;
+  color: white;
+  background: linear-gradient(100deg, #009de9, #7126e6 62%, #ff7a32);
+  box-shadow: 0 16px 38px rgba(17, 116, 255, 0.18);
+}
+
+.primary-action {
+  margin-top: 16px;
+}
+
+.primary-action.is-busy {
+  opacity: 0.72;
+}
+
+.primary-action:disabled,
+.primary-action.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  box-shadow: none;
+}
+
+.secondary-action {
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.switch {
+  width: 47px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(150, 163, 179, 0.35);
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  transition: 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.switch span {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: white;
+  transition: transform 0.2s ease;
+}
+
+.switch.is-on,
+.switch[aria-pressed="true"] {
+  background: var(--cyan);
+}
+
+.switch.is-on span,
+.switch[aria-pressed="true"] span {
+  transform: translateX(21px);
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.row-actions button {
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  padding: 4px 8px;
+  font-size: 12px;
+}

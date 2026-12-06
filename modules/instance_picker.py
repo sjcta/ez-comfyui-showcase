@@ -10,9 +10,28 @@ Ez ComfyUI v4.0 重构。
 """
 
 import re
+import os
 from typing import Callable
 
 from modules.config import ModelGroup
+from modules.minimax_h3_workflow import H3_ADD_GUIDE_WORKFLOW_NAMES
+
+
+# Older registered T2I workflows predate the t2i-/t2i_ filename convention.
+# Keep these aliases explicit so metadata-backed legacy cards still follow the
+# same A lane as current T2I workflows. Their i2i variants retain the i2i
+# prefix and are matched by the normal rule below.
+LEGACY_T2I_WORKFLOW_HINTS = (
+    "flux2-klein-realistic",
+    "ideogram4",
+    "character_card_multi_model_text",
+    "character_card_fast_3shot_text",
+)
+
+LEGACY_I2I_WORKFLOW_HINTS = (
+    "character_card_multi_model_image",
+    "character_card_fast_3shot_image",
+)
 
 
 def extract_model_group(workflow_name: str) -> str:
@@ -51,10 +70,10 @@ async def pick_best_instance(
     调用方负责传入实例列表、健康检查和队列深度查询。
 
     选择规则:
-    1. 工作流类型只作为偏好，不再直接短路返回。
-       T2I/放大 固定优先 A，I2I/视频 固定优先 B。
-    2. 同时考虑远端 ComfyUI 队列和调用方注入的本地等待队列。
-    3. 同模型组/空模型组优先，但忙碌实例会被惩罚，避免所有任务堆到 A。
+    1. 标准 T2I 固定走 A，标准 I2I 固定走 B；视频和放大继续遵守各自现有 lane，模型亲和性不能覆盖固定 lane。
+       Bernini、H3、LTX25 等专用运行时继续固定走各自实例。
+    2. 非固定 lane 才同时考虑远端 ComfyUI 队列和调用方注入的本地等待队列。
+    3. 非固定 lane 优先复用同模型组，避免频繁卸载和重载模型。
 
     Args:
         instances: 实例字典列表，需含 name/url 字段。
@@ -76,7 +95,12 @@ async def pick_best_instance(
         raise RuntimeError("No available instances")
 
     # ── 过滤不可用实例 ─────────────────────────────────────────────────
-    available = [inst for inst in instances if health_check(inst)]
+    available = [
+        inst for inst in instances
+        if (str(inst.get("name") or "").upper() != "FIREREDTTS3"
+            or os.path.basename(workflow_name.lower()).startswith("tts_fireredtts3_"))
+        and health_check(inst)
+    ]
     if not available:
         raise RuntimeError("No healthy instances available")
 
@@ -89,10 +113,22 @@ async def pick_best_instance(
             except Exception:
                 queue_sizes[inst["name"]] = 999
 
+    profile = _workflow_profile(workflow_name)
+    strict_preferred = profile.get("strict_preferred")
+    preferred = str(profile.get("preferred") or "")
+    # A/B and dedicated model lanes are routing contracts, not scoring hints.
+    # In particular, a loaded model on the other GPU must not pull t2i/i2i
+    # across the user's selected A/B split.
+    if strict_preferred and preferred:
+        match = _find_instance(available, preferred)
+        if match:
+            return match
+        raise RuntimeError(f"Required instance {preferred} is unavailable")
+
     # ── 计算亲和信息 ───────────────────────────────────────────────────
     wf_group = extract_model_group(workflow_name) if workflow_name else ""
 
-    # ── Phase 1: 亲和性匹配 ──────────────────────────────────────────
+    # ── Phase 1: 亲和性匹配（仅非固定 lane） ──────────────────────────
     if workflow_name:
         affinity_name = affinity_getter(workflow_name)
         if affinity_name:
@@ -100,22 +136,6 @@ async def pick_best_instance(
             if match and queue_sizes.get(match["name"], 0) == 0:
                 return match
 
-    profile = _workflow_profile(workflow_name)
-    strict_preferred = profile.get("strict_preferred")
-    preferred = str(profile.get("preferred") or "")
-    if strict_preferred and preferred:
-        group_match = next(
-            (
-                inst for inst in available
-                if wf_group and _get_instance_group(inst.get("name", ""), group_getter) == wf_group
-            ),
-            None,
-        )
-        if group_match:
-            return group_match
-        match = _find_instance(available, preferred)
-        if match:
-            return match
     ranked = sorted(
         available,
         key=lambda inst: _instance_score(inst, queue_sizes, wf_group, group_getter, profile),
@@ -125,21 +145,68 @@ async def pick_best_instance(
 
 def _workflow_profile(workflow_name: str) -> dict:
     lower = (workflow_name or "").lower()
+    basename = os.path.basename(lower)
     kind = "other"
     preferred = ""
     pressure = 2
-    if "bernini" in lower:
+    if basename.startswith("tts_fireredtts3_"):
+        kind = "fireredtts3"
+        preferred = "FireRedTTS3"
+        pressure = 3
+    elif "music3" in lower or "music_3" in lower or "music-3" in lower:
+        kind = "minimax_music3"
+        preferred = "Music3"
+        pressure = 4
+    # An LTX2.5 post-process workflow may contain "mmx_h3" because its
+    # source is an MMX-H3 video.  The execution engine is still LTX25, so
+    # resolve the more specific downstream lane before the H3 source hint.
+    elif "ltx25" in lower or "ltx2.5" in lower or "ltx-2.5" in lower:
+        kind = "ltx25"
+        preferred = "LTX25"
+        pressure = 4
+    elif basename in {name.lower() for name in H3_ADD_GUIDE_WORKFLOW_NAMES}:
+        kind = "minimax_h3_addguide"
+        preferred = "H3AddGuide"
+        pressure = 4
+    elif "fasth3" in lower or "fastvideo" in lower:
+        if "fasth3-v2" in basename:
+            return {"kind": "fasth3_vsa", "preferred": "FastH3V2", "pressure": 4, "strict_preferred": True}
+        # The older VSA+Sol-Attention card contains native MiniMax-H3
+        # conditioning/sampling nodes.  Its filename includes ``fasth3``
+        # because of the local weight/profile name, but it must stay on the
+        # native H3 lane; the dedicated FastH3 lane only serves the official
+        # FastVideo ``VideoGenerator``/``InferenceArgs`` graph.
+        if "fasth3-vsa" in basename:
+            kind = "fasth3_vsa"
+            preferred = "FastH3VSA"
+        else:
+            kind = "fasth3"
+            preferred = "FastH3"
+        pressure = 4
+    elif any(token in lower for token in ("minimax_h3", "minimax-h3", "mmx_h3", "mmx-h3")):
+        kind = "minimax_h3"
+        preferred = "H3"
+        pressure = 4
+    elif "bernini" in lower:
         kind = "bernini"
         preferred = "Bernini"
         pressure = 3
-    elif _has_token(lower, "t2i"):
-        kind = "t2i"
-        preferred = "A"
-        pressure = 1
-    elif _has_token(lower, "i2i"):
+    elif "qwen_image_21_pdd" in lower:
+        kind = "qwen_image_21_pdd"
+        preferred = "Qwen21PDD"
+        pressure = 3
+    elif any(token in lower for token in ("qwen_image_21", "qwen-image-21", "qwen_image_2.1")):
+        kind = "qwen_image_21"
+        preferred = "Qwen21"
+        pressure = 3
+    elif any(hint in lower for hint in LEGACY_I2I_WORKFLOW_HINTS) or _has_token(lower, "i2i"):
         kind = "i2i"
         preferred = "B"
         pressure = 3
+    elif _has_token(lower, "t2i") or any(hint in lower for hint in LEGACY_T2I_WORKFLOW_HINTS):
+        kind = "t2i"
+        preferred = "A"
+        pressure = 1
     elif _has_token(lower, "t2v") or _has_token(lower, "i2v"):
         kind = "video"
         preferred = "B"
@@ -148,7 +215,22 @@ def _workflow_profile(workflow_name: str) -> dict:
         kind = "upscale"
         preferred = "A"
         pressure = 3
-    strict_preferred = kind in {"t2i", "i2i", "upscale", "video", "bernini"}
+    strict_preferred = kind in {
+        "fireredtts3",
+        "t2i",
+        "i2i",
+        "upscale",
+        "video",
+        "bernini",
+        "minimax_h3",
+        "minimax_h3_addguide",
+        "fasth3",
+        "fasth3_vsa",
+        "minimax_music3",
+        "ltx25",
+        "qwen_image_21",
+        "qwen_image_21_pdd",
+    }
     return {"kind": kind, "preferred": preferred, "pressure": pressure, "strict_preferred": strict_preferred}
 
 

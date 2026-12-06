@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "workflow": "i2i_qwen_image_21_viggle_turbo_bf16.json",
+  "fields": [
+    {"key": "1::__image_reference_mode", "zone": "user_input", "visible": true, "label": "参考图模式", "order": 0, "type": "image_reference_mode", "value": "single"},
+    {"key": "1::__multi_reference_images", "zone": "user_input", "visible": true, "label": "多参考图片", "order": 2, "type": "multi_image_refs", "value": "[]", "min": 2, "max": 2, "hint": "按顺序上传 2 张参考图；提示词中可使用参考图1、参考图2"},
+    {"key": "1::image", "zone": "user_input", "visible": true, "label": "参考图片", "order": 1, "type": "image"},
+    {"key": "5::prompt", "zone": "user_input", "visible": true, "label": "编辑指令", "order": 3, "type": "textarea"},
+    {"key": "13::noise_seed", "zone": "advanced", "visible": true, "label": "种子", "order": 0, "type": "seed"},
+    {"key": "5::resolution", "zone": "advanced", "visible": true, "label": "参考图分辨率（0=原图）", "order": 1, "type": "number", "value": 1024, "min": 0, "max": 2048, "step": 32},
+    {"key": "6::lora_name", "zone": "hidden", "visible": false, "label": "Viggle Turbo v0.2.1 LoRA", "order": 0, "type": "text"},
+    {"key": "6::strength", "zone": "hidden", "visible": false, "label": "LoRA 强度", "order": 1, "type": "number", "value": 1.0},
+    {"key": "8::nodes", "zone": "hidden", "visible": false, "label": "原始 Sigma 节点", "order": 2, "type": "text"},
+    {"key": "9::sampler_name", "zone": "hidden", "visible": false, "label": "采样器", "order": 3, "type": "text"},
+    {"key": "5::negative_prompt", "zone": "hidden", "visible": false, "label": "负面提示词", "order": 5, "type": "textarea", "value": ""},
+    {"key": "3::clip_name", "zone": "hidden", "visible": false, "label": "官方 BF16 文本编码器", "order": 6, "type": "text"},
+    {"key": "2::unet_name", "zone": "hidden", "visible": false, "label": "官方 BF16 模型", "order": 7, "type": "text"},
+    {"key": "4::vae_name", "zone": "hidden", "visible": false, "label": "官方 BF16 VAE", "order": 8, "type": "text"},
+    {"key": "7::device", "zone": "hidden", "visible": false, "label": "KV Cache 设备", "order": 9, "type": "text"},
+    {"key": "7::dtype", "zone": "hidden", "visible": false, "label": "KV Cache 精度", "order": 10, "type": "text"}
+  ]
+}

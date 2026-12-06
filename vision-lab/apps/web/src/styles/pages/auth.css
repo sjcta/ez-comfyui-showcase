@@ -1,0 +1,63 @@
+.auth-locked .bottom-nav,
+.auth-locked .avatar {
+  display: none;
+}
+
+.auth-locked .view {
+  inset-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+.auth-view.is-active {
+  display: block;
+}
+
+.auth-panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 28px;
+}
+
+.auth-panel h1 {
+  font-size: 30px;
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+
+.auth-panel p {
+  margin: 10px 0 22px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.auth-tabs button {
+  min-height: 42px;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-weight: 750;
+}
+
+.auth-tabs .is-active {
+  color: var(--text);
+  border-color: rgba(24, 217, 239, 0.75);
+  background: rgba(24, 217, 239, 0.12);
+}
+
+.auth-form {
+  display: grid;
+  gap: 2px;
+}
+
+.auth-form .primary-action {
+  margin-top: 16px;
+}

@@ -24,6 +24,7 @@ final class BrowserViewModel: NSObject, ObservableObject {
     private var knownJobStatuses: [String: String] = [:]
     private var hasLoadedJobNotificationBaseline = false
     private var notifiedJobIDs: Set<String> = []
+    private var nativePushObservers: [NSObjectProtocol] = []
 
     init(settingsStore: SettingsStore = .shared) {
         self.settingsStore = settingsStore
@@ -47,9 +48,8 @@ final class BrowserViewModel: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        UNUserNotificationCenter.current().delegate = self
-        requestNotificationPermission()
         loadNotifiedJobIDs()
+        observeNativePushState()
         observeWebViewState()
     }
 
@@ -135,11 +135,94 @@ private extension BrowserViewModel {
         let message: String
     }
 
-    func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+    func observeNativePushState() {
+        nativePushObservers = [
+            NotificationCenter.default.addObserver(
+                forName: .ezPushTokenDidChange,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.stopJobNotificationPolling()
+                    self?.emitNativePushRegistration()
+                }
+            },
+            NotificationCenter.default.addObserver(
+                forName: .ezPushNotificationOpened,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.openPendingPushDeepLink()
+                }
+            }
+        ]
+    }
+
+    func nativePushRegistration() -> [String: String]? {
+        let defaults = UserDefaults.standard
+        guard let token = defaults.string(forKey: NativePushState.deviceTokenKey), !token.isEmpty else {
+            return nil
+        }
+        return [
+            "device_token": token,
+            "installation_id": NativePushState.installationID,
+            "environment": defaults.string(forKey: NativePushState.environmentKey) ?? NativePushState.environment,
+            "bundle_id": Bundle.main.bundleIdentifier ?? "cn.imdjj.ezcomfyui.companion"
+        ]
+    }
+
+    func emitNativePushRegistration() {
+        guard let registration = nativePushRegistration() else { return }
+        guard
+            let data = try? JSONSerialization.data(withJSONObject: registration),
+            let json = String(data: data, encoding: .utf8)
+        else {
+            return
+        }
+        let script = "window.__EZ_NATIVE_PUSH__=\(json);window.dispatchEvent(new CustomEvent('ezNativePushToken',{detail:\(json)}));"
+        webView.evaluateJavaScript(script)
+    }
+
+    func openPendingPushDeepLink() {
+        let defaults = UserDefaults.standard
+        guard let deepLink = defaults.string(forKey: NativePushState.pendingDeepLinkKey), !deepLink.isEmpty else {
+            return
+        }
+        guard !deepLink.contains("://"), let target = apiURL(path: deepLink) else {
+            defaults.removeObject(forKey: NativePushState.pendingDeepLinkKey)
+            return
+        }
+        webView.load(URLRequest(url: target))
+    }
+
+    func emitPendingPushOpen() {
+        let defaults = UserDefaults.standard
+        guard let deepLink = defaults.string(forKey: NativePushState.pendingDeepLinkKey), !deepLink.isEmpty else {
+            return
+        }
+        let components = URLComponents(string: deepLink)
+        var detail: [String: String] = ["deep_link": deepLink]
+        for item in components?.queryItems ?? [] {
+            if let value = item.value, ["ez_push", "job_id", "notification_id"].contains(item.name) {
+                detail[item.name] = value
+            }
+        }
+        if
+            let data = try? JSONSerialization.data(withJSONObject: detail),
+            let json = String(data: data, encoding: .utf8)
+        {
+            let script = "window.__EZ_PENDING_PUSH__=\(json);window.dispatchEvent(new CustomEvent('ezNativePushOpened',{detail:\(json)}));"
+            webView.evaluateJavaScript(script)
+        }
+        defaults.removeObject(forKey: NativePushState.pendingDeepLinkKey)
     }
 
     func startJobNotificationPolling() {
+        guard nativePushRegistration() == nil else {
+            stopJobNotificationPolling()
+            return
+        }
         guard jobNotificationTimer == nil else { return }
         pollJobsForNotifications()
         jobNotificationTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
@@ -149,9 +232,13 @@ private extension BrowserViewModel {
         }
     }
 
-    func resetJobNotificationState() {
+    func stopJobNotificationPolling() {
         jobNotificationTimer?.invalidate()
         jobNotificationTimer = nil
+    }
+
+    func resetJobNotificationState() {
+        stopJobNotificationPolling()
         knownJobStatuses.removeAll()
         hasLoadedJobNotificationBaseline = false
     }
@@ -223,6 +310,14 @@ private extension BrowserViewModel {
             content.sound = .default
         }
 
+        content.userInfo = [
+            "ez": [
+                "category": "task",
+                "job_id": job.id,
+                "status": job.status,
+                "deep_link": "?ez_push=job&job_id=\(job.id)"
+            ]
+        ]
         let request = UNNotificationRequest(
             identifier: "ez-comfyui-job-\(job.id)-\(job.status)",
             content: content,
@@ -444,6 +539,8 @@ extension BrowserViewModel: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         errorMessage = nil
         startJobNotificationPolling()
+        emitNativePushRegistration()
+        emitPendingPushOpen()
     }
 
     private func handleNavigationError(_ error: Error) {
@@ -453,17 +550,18 @@ extension BrowserViewModel: WKNavigationDelegate {
     }
 }
 
-extension BrowserViewModel: UNUserNotificationCenterDelegate {
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
-    }
-}
-
 extension BrowserViewModel: WKUIDelegate {
+    func webView(
+        _ webView: WKWebView,
+        requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: @escaping (WKPermissionDecision) -> Void
+    ) {
+        // Keep WebKit in charge of the per-origin prompt once the app declares the privacy usage keys.
+        decisionHandler(.prompt)
+    }
+
     func webView(
         _ webView: WKWebView,
         runJavaScriptAlertPanelWithMessage message: String,

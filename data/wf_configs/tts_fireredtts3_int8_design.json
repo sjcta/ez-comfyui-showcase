@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "workflow": "tts_fireredtts3_int8_design.json",
+  "fields": [
+    {
+      "key": "1::repo",
+      "zone": "hidden",
+      "visible": false,
+      "order": 0
+    },
+    {
+      "key": "1::variant",
+      "zone": "hidden",
+      "visible": false,
+      "order": 1
+    },
+    {
+      "key": "1::dtype",
+      "zone": "hidden",
+      "visible": false,
+      "order": 2
+    },
+    {
+      "key": "1::device",
+      "zone": "hidden",
+      "visible": false,
+      "order": 3
+    },
+    {
+      "key": "1::attention",
+      "zone": "hidden",
+      "visible": false,
+      "order": 4
+    },
+    {
+      "key": "1::download_if_missing",
+      "zone": "hidden",
+      "visible": false,
+      "order": 5
+    },
+    {
+      "key": "3::instruction",
+      "zone": "user_input",
+      "visible": true,
+      "order": 6,
+      "label": "声音描述或编辑要求",
+      "type": "textarea",
+      "prefill": false
+    },
+    {
+      "key": "3::text",
+      "zone": "user_input",
+      "visible": true,
+      "order": 7,
+      "label": "朗读文本",
+      "type": "textarea",
+      "prefill": false
+    },
+    {
+      "key": "3::language",
+      "zone": "user_input",
+      "visible": true,
+      "order": 8,
+      "label": "语言 / 方言",
+      "type": "select",
+      "options": [
+        "auto",
+        "Chinese",
+        "English"
+      ]
+    },
+    {
+      "key": "3::text_temperature",
+      "zone": "hidden",
+      "visible": false,
+      "order": 9
+    },
+    {
+      "key": "3::text_top_p",
+      "zone": "hidden",
+      "visible": false,
+      "order": 10
+    },
+    {
+      "key": "3::text_top_k",
+      "zone": "hidden",
+      "visible": false,
+      "order": 11
+    },
+    {
+      "key": "3::text_repetition_penalty",
+      "zone": "hidden",
+      "visible": false,
+      "order": 12
+    },
+    {
+      "key": "3::n_timesteps",
+      "zone": "hidden",
+      "visible": false,
+      "order": 13
+    },
+    {
+      "key": "3::inference_cfg",
+      "zone": "hidden",
+      "visible": false,
+      "order": 14
+    },
+    {
+      "key": "3::seed",
+      "zone": "user_input",
+      "visible": true,
+      "order": 15,
+      "label": "种子",
+      "type": "number",
+      "min": 0,
+      "max": 2147483647,
+      "step": 1
+    },
+    {
+      "key": "3::max_audio_seconds",
+      "zone": "hidden",
+      "visible": false,
+      "order": 16
+    },
+    {
+      "key": "3::do_tn",
+      "zone": "hidden",
+      "visible": false,
+      "order": 17
+    },
+    {
+      "key": "3::do_split",
+      "zone": "hidden",
+      "visible": false,
+      "order": 18
+    },
+    {
+      "key": "3::cross_fade_ms",
+      "zone": "hidden",
+      "visible": false,
+      "order": 19
+    },
+    {
+      "key": "4::filename_prefix",
+      "zone": "hidden",
+      "visible": false,
+      "order": 20
+    }
+  ]
+}

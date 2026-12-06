@@ -1,0 +1,65 @@
+.category-scroll {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.category-scroll .chip {
+  flex: 0 0 auto;
+}
+
+.category-scroll::-webkit-scrollbar {
+  width: 0;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.template-card {
+  position: relative;
+  min-height: 153px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0;
+  text-align: left;
+}
+
+.template-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.template-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.76));
+}
+
+.template-card div {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 10px;
+  z-index: 2;
+}
+
+.template-card h3 {
+  font-size: 15px;
+}
+
+.template-card p {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  margin-top: 3px;
+}

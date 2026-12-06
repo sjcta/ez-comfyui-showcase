@@ -131,6 +131,16 @@
       status === 'submitting';
   }
 
+  function _normalizeJob(job) {
+    if (!job || typeof job !== 'object') return job;
+    // Durable cloud rows historically exposed only filename. Normalize at
+    // the polling boundary so older API/WS payloads still reach completion.
+    if (!job.image && job.filename) {
+      return Object.assign({}, job, { image: job.filename });
+    }
+    return job;
+  }
+
   function _isTerminalJob(job) {
     var status = job && job.status || '';
     return status === 'done' || status === 'history';
@@ -235,6 +245,7 @@
    * 处理 job 状态变更 → 触发 Toast / Gallery render / patch
    */
   PollManager.prototype.onJobUpdate = function (job) {
+    job = _normalizeJob(job);
     if (!job || !job.id) return;
     if (!_isJobVisibleToCurrentUser(job)) {
       if (jobs[job.id]) {
@@ -253,8 +264,9 @@
 
     if (!prev && _isTerminalJob(job)) {
       this._rememberTerminalJob(job.id);
-      if (window.CW.loadHistoryNoRender) {
-        Promise.resolve(window.CW.loadHistoryNoRender()).catch(function() {});
+      var historyLoader = window.CW.loadHistory || window.CW.loadHistoryNoRender;
+      if (historyLoader) {
+        Promise.resolve(historyLoader()).catch(function() {});
       }
       return;
     }
@@ -364,7 +376,8 @@
         var serverMap = {};
         for (var i = 0; i < serverJobs.length; i++) {
           if (!_isJobVisibleToCurrentUser(serverJobs[i])) continue;
-          serverMap[serverJobs[i].id] = serverJobs[i];
+          var normalizedJob = _normalizeJob(serverJobs[i]);
+          serverMap[normalizedJob.id] = normalizedJob;
         }
 
         var needRerender = false;
@@ -382,6 +395,7 @@
               if (!self._seenTerminalJobs[id]) {
                 self._rememberTerminalJob(id);
                 historyRefresh = true;
+                historyRefreshNeedsRender = true;
               }
               continue;
             }
@@ -437,10 +451,11 @@
         if (doneOrErrorProcessed) {
           if (needRerender && window.CW.forceGalleryRerender) window.CW.forceGalleryRerender();
         } else if (historyRefresh) {
-          if (historyRefreshNeedsRender && window.CW.forceGalleryRerender) window.CW.forceGalleryRerender();
           var historyLoader = historyRefreshNeedsRender ? window.CW.loadHistory : (window.CW.loadHistoryNoRender || window.CW.loadHistory);
           if (historyLoader) {
-            Promise.resolve(historyLoader()).catch(function(e) {
+            Promise.resolve(historyLoader()).then(function() {
+              if (historyRefreshNeedsRender && window.CW.forceGalleryRerender) window.CW.forceGalleryRerender();
+            }).catch(function(e) {
               console.warn('[PollManager] loadHistory after stale job failed:', e && e.message ? e.message : e);
             });
           }

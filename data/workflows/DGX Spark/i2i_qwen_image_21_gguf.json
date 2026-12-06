@@ -1,0 +1,136 @@
+{
+  "1": {
+    "inputs": {
+      "image": "qwen_image_21_reference.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "加载参考图"
+    }
+  },
+  "2": {
+    "inputs": {
+      "unet_name": "qwen-image-2.1-UC-Q8_0.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Qwen-Image 2.1 Uncensored Q8 GGUF 模型"
+    }
+  },
+  "3": {
+    "inputs": {
+      "clip_name": "qwen3vl_8b_bf16.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Qwen3-VL 8B BF16 文本编码器"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Qwen-Image 2.1 VAE"
+    }
+  },
+  "5": {
+    "inputs": {
+      "clip": [
+        "3",
+        0
+      ],
+      "images.image_1": [
+        "1",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "prompt": "Edit the reference image while preserving the subject identity, composition, and realistic details unless the instruction says otherwise.",
+      "negative_prompt": "low quality, blurry, distorted, watermark, logo, text artifacts",
+      "resolution": 0
+    },
+    "class_type": "TextEncodeQwenImage21",
+    "_meta": {
+      "title": "Qwen-Image 2.1 图像编辑编码"
+    }
+  },
+  "6": {
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "class_type": "QwenImage21Cache",
+    "_meta": {
+      "title": "Qwen-Image 2.1 KV Cache"
+    }
+  },
+  "7": {
+    "inputs": {
+      "seed": 0,
+      "steps": 25,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "6",
+        0
+      ],
+      "positive": [
+        "5",
+        0
+      ],
+      "negative": [
+        "5",
+        1
+      ],
+      "latent_image": [
+        "5",
+        2
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Qwen-Image 2.1 编辑采样"
+    }
+  },
+  "8": {
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE 解码"
+    }
+  },
+  "9": {
+    "inputs": {
+      "filename_prefix": "Qwen-Image-2.1-UC-Q8-Edit",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存编辑结果"
+    }
+  }
+}

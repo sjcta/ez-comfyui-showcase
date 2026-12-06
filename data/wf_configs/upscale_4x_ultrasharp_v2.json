@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "workflow": "upscale_4x_ultrasharp_v2.json",
+  "fields": [
+    {
+      "key": "10::image",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考图片",
+      "order": 0,
+      "type": "image"
+    },
+    {
+      "key": "13::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "文件名前缀",
+      "order": 1,
+      "type": "text"
+    },
+    {
+      "key": "11::model_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "放大模型",
+      "order": 2,
+      "type": "text"
+    }
+  ]
+}

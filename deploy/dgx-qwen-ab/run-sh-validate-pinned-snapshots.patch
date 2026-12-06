@@ -1,0 +1,15 @@
+--- run.sh
++++ run.sh
+@@ -19,9 +19,10 @@
+ [ -s "$CONFIG_DIR/api-key" ] || die "no API key at $CONFIG_DIR/api-key — run: ./install.sh --no-service"
+ [ -s "$CONFIG_DIR/chat-template-sglang.jinja" ] || die "no patched template in $CONFIG_DIR — run: ./install.sh --no-service"
+ for REPO in "$MODEL_REPO" "$DRAFT_REPO"; do
++  [ "$REPO" = "$MODEL_REPO" ] && REV="$MODEL_REV" || REV="$DRAFT_REV"
+   DIR="$HF_CACHE/hub/models--${REPO//\//--}"
+-  SNAP="$(ls -d "$DIR"/snapshots/*/ 2>/dev/null | head -1 || true)"
+-  [ -n "$SNAP" ] || die "checkpoint $REPO not found in $HF_CACHE — run: ./install.sh --no-service"
++  SNAP="$DIR/snapshots/$REV/"
++  [ -d "$SNAP" ] || die "checkpoint $REPO revision $REV not found in $HF_CACHE — run: ./install.sh --no-service"
+   # An interrupted download leaves snapshots/ in place with only the small
+   # files — so also require finished blobs and actual weights (credit: helge).
+   if compgen -G "$DIR/blobs/*.incomplete" >/dev/null 2>&1; then

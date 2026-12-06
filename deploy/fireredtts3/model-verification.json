@@ -1,0 +1,82 @@
+{
+  "repo": "drbaph/FireRedTTS3-int8",
+  "revision": "8290376ad7d187b3583e1190e124c74b56f62e4b",
+  "verified_at": 1788715849.8530817,
+  "files": [
+    {
+      "path": "README.md",
+      "size": 4727,
+      "sha256": "1209b8aa86cc30bf2d5b7ab9821a83089e0fa9ab49fd747ba0d691792b1cb092"
+    },
+    {
+      "path": "campp/campplus_voxceleb.bin",
+      "size": 29357703,
+      "sha256": "5b1a88b6f8d85826fabef804779c3372b42f3af21457fa48bd5c097c0686b2de"
+    },
+    {
+      "path": "fireredtts3_base/config.json",
+      "size": 439,
+      "sha256": "0ef8acea082718fa38ed4536b356364d6514b15da49d0e33be231ec8252fdcf5"
+    },
+    {
+      "path": "fireredtts3_base/conversion_report.json",
+      "size": 14502,
+      "sha256": "fccdb8df2ba6c9c08309a57ab82514868f667020787fe391ff88aad8391620ac"
+    },
+    {
+      "path": "fireredtts3_base/model.safetensors",
+      "size": 3298776421,
+      "sha256": "b052f78da148572980d89c7bc2ca96c32c453b1a52cb06f3d486e063f2d00bfa"
+    },
+    {
+      "path": "fireredtts3_base/quantization_manifest.json",
+      "size": 98991,
+      "sha256": "0b2bae36865f93b4c8cb109cbf36175159dfc5c4b59b8e130fa2a342ced5ca11"
+    },
+    {
+      "path": "fireredtts3_instruct/config.json",
+      "size": 421,
+      "sha256": "fbab85836a3a12719f8baec692bf4a1bffda57bfc2e15cbb875940397b05b2f9"
+    },
+    {
+      "path": "fireredtts3_instruct/conversion_report.json",
+      "size": 15673,
+      "sha256": "2d08c81d319cee558b15152f7acc3548ee1303496faaef0e0007eafc1af6a60b"
+    },
+    {
+      "path": "fireredtts3_instruct/model.safetensors",
+      "size": 3291429989,
+      "sha256": "0c73701359f0c6ab94f6332f0354c50dc51e74e890bf775d65dec3f3b145deeb"
+    },
+    {
+      "path": "fireredtts3_instruct/quantization_manifest.json",
+      "size": 99853,
+      "sha256": "2294143e481f6252ea73858a827eae7dd6cc6cb182681b852e63fbd3b33b9bd5"
+    },
+    {
+      "path": "redae/config.json",
+      "size": 853,
+      "sha256": "45156fe59707544c66d6a6f855840c39fbf3675420d3ee1bc385c2120722213c"
+    },
+    {
+      "path": "redae/model.safetensors",
+      "size": 3775160672,
+      "sha256": "0723e87fdaf46d377f01aa32ce56b43f43f9b249415bc8b8f81040eaa8b14abe"
+    },
+    {
+      "path": "text_tokenizer/tokenizer.json",
+      "size": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    {
+      "path": "text_tokenizer/tokenizer_config.json",
+      "size": 9732,
+      "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+    },
+    {
+      "path": "text_tokenizer/vocab.json",
+      "size": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  ]
+}

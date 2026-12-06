@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "workflow": "t2i_qwen_image_21_pdd_bf16.json",
+  "fields": [
+    {
+      "key": "5::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 0,
+      "type": "number",
+      "value": 1024,
+      "min": 512,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "5::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 1,
+      "type": "number",
+      "value": 1024,
+      "min": 512,
+      "max": 2048,
+      "step": 32
+    },
+    {
+      "key": "4::prompt",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 2,
+      "type": "textarea"
+    },
+    {
+      "key": "6::seed",
+      "zone": "advanced",
+      "visible": true,
+      "label": "种子",
+      "order": 0,
+      "type": "seed"
+    },
+    {
+      "key": "4::resolution",
+      "zone": "hidden",
+      "visible": false,
+      "label": "编码分辨率",
+      "order": 3,
+      "type": "number",
+      "value": 1024
+    },
+    {
+      "key": "2::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "官方 BF16 文本编码器",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "2::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器类型",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "2::device",
+      "zone": "hidden",
+      "visible": false,
+      "label": "文本编码器设备",
+      "order": 6,
+      "type": "text"
+    },
+    {
+      "key": "1::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "官方 BF16 模型",
+      "order": 7,
+      "type": "text"
+    },
+    {
+      "key": "1::weight_dtype",
+      "zone": "hidden",
+      "visible": false,
+      "label": "模型权重精度",
+      "order": 8,
+      "type": "text"
+    },
+    {
+      "key": "3::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "官方 BF16 VAE",
+      "order": 9,
+      "type": "text"
+    },
+    {
+      "key": "5::batch_size",
+      "zone": "hidden",
+      "visible": false,
+      "label": "批次大小",
+      "order": 10,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "key": "6::model_file",
+      "zone": "hidden",
+      "visible": false,
+      "label": "PDD 4NFE BF16（非商用研究）",
+      "type": "text",
+      "order": 20
+    }
+  ]
+}

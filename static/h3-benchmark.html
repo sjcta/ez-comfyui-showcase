@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MMX-H3 工作流评测</title>
+  <link rel="stylesheet" href="static/css/h3-benchmark.css?v=4">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="返回 EZ ComfyUI">
+      <img src="static/icons/ez-site-logo-64.png" alt="">
+      <span>EZ ComfyUI</span>
+    </a>
+    <div class="topbar-copy">
+      <strong>MMX-H3 工作流评测</strong>
+      <span>5 秒 · 480p · 同提示词 · 同种子</span>
+    </div>
+    <div class="topbar-actions">
+      <label for="seedSelect">样本</label>
+      <select id="seedSelect"><option value="4242">种子 4242</option><option value="92821">种子 92821</option></select>
+      <button id="refreshButton" type="button">刷新结果</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">STANDARD EZ CHAIN</p>
+        <h1>速度、画质与声音，放在同一把尺子上。</h1>
+        <p id="acceptance" class="hero-copy">正在读取评测标准…</p>
+      </div>
+      <div id="summary" class="summary-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="analytics-panel">
+      <div class="section-heading analytics-heading">
+        <div>
+          <p class="eyebrow">DATA FIELD</p>
+          <h2>全维度数据图谱</h2>
+        </div>
+        <div class="chart-legend" aria-label="工作流分支颜色">
+          <span><i class="branch-key ez"></i>EZ</span>
+          <span><i class="branch-key t8"></i>T8</span>
+          <span><i class="branch-key vsa"></i>FastH3</span>
+        </div>
+      </div>
+      <div id="insights" class="insight-strip"></div>
+      <div class="chart-grid">
+        <article class="chart-card scatter-card">
+          <div class="chart-title"><div><small>EFFICIENCY FRONTIER</small><h3>速度 × 视觉质量</h3></div><span>越靠左上越好</span></div>
+          <div id="scatterChart" class="chart-canvas" aria-label="速度与视觉质量散点图"></div>
+        </article>
+        <article class="chart-card radar-card">
+          <div class="chart-title"><div><small>A / B PROFILE</small><h3>当前 A/B 多维轮廓</h3></div><span>外圈更优</span></div>
+          <div id="radarChart" class="chart-canvas" aria-label="A/B 多维雷达图"></div>
+        </article>
+        <article class="chart-card ranking-card">
+          <div class="chart-title"><div><small>RUNTIME RANKING</small><h3>总耗时排行</h3></div><span>越短越快</span></div>
+          <div id="timeBars" class="ranking-bars"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="compare-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">A / B PLAYER</p>
+          <h2>并排人工校验</h2>
+        </div>
+        <p>建议重点看脸部漂移、手指与杯子接触、背景闪烁、嘴型和台词清晰度。</p>
+      </div>
+      <div class="compare-grid">
+        <article class="player-card" data-side="a">
+          <label for="selectA">版本 A</label>
+          <select id="selectA"></select>
+          <div id="playerA" class="player-slot"></div>
+          <div id="metricsA" class="metrics"></div>
+        </article>
+        <article class="player-card" data-side="b">
+          <label for="selectB">版本 B</label>
+          <select id="selectB"></select>
+          <div id="playerB" class="player-slot"></div>
+          <div id="metricsB" class="metrics"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="results-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">WORKFLOW MATRIX</p>
+          <h2>评测清单</h2>
+        </div>
+        <div class="legend"><span><i class="dot done"></i>通过</span><span><i class="dot pending"></i>待测</span><span><i class="dot blocked"></i>阻塞</span></div>
+      </div>
+      <div id="results" class="result-list"></div>
+    </section>
+
+    <section class="matrix-panel">
+      <div class="section-heading matrix-heading">
+        <div>
+          <p class="eyebrow">RAW METRIC MATRIX</p>
+          <h2>所有数据摊开看</h2>
+        </div>
+        <div class="matrix-controls">
+          <label>分支<select id="branchFilter"><option value="all">全部</option><option value="EZ">EZ</option><option value="T8">T8</option><option value="VSA">FastH3</option></select></label>
+          <label>排序<select id="sortMetric"><option value="total">总耗时</option><option value="detail">视觉细节</option><option value="sharpness">算法锐度</option><option value="stability">跨种子稳定</option><option value="cer">台词 CER</option></select></label>
+        </div>
+      </div>
+      <p class="matrix-note">色块按同列相对表现计算：绿色更优、红色风险更高；“—”表示当前种子没有完成或没有该项数据。</p>
+      <div class="matrix-scroll"><table id="metricMatrix" class="metric-matrix"></table></div>
+    </section>
+  </main>
+
+  <template id="emptyPlayerTemplate">
+    <div class="empty-player"><span>尚无可播放结果</span><small>完成标准 EZ 链路后会自动出现</small></div>
+  </template>
+  <script src="static/js/h3-benchmark.js?v=5"></script>
+</body>
+</html>

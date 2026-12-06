@@ -1,0 +1,266 @@
+{
+  "60": {
+    "inputs": {
+      "filename_prefix": "character-card/prompt-sheet-qwen",
+      "images": [
+        "76:8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存单次角色设定图"
+    }
+  },
+  "76:39": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE"
+    }
+  },
+  "76:38": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "加载CLIP"
+    }
+  },
+  "76:58": {
+    "inputs": {
+      "width": 1536,
+      "height": 2048,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "空Latent图像（SD3）"
+    }
+  },
+  "76:66": {
+    "inputs": {
+      "shift": 3.1000000000000005,
+      "model": [
+        "76:78",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "采样算法（AuraFlow）"
+    }
+  },
+  "76:37": {
+    "inputs": {
+      "unet_name": "qwen_image_2512_fp8_e4m3fn.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNet加载器"
+    }
+  },
+  "76:6": {
+    "inputs": {
+      "text": "One single polished character design reference sheet on a portrait 3:4 canvas, pure white studio background, exactly three horizontal bands separated by clean white gutters, no overlapping panels, no collage of unrelated images. CHARACTER: one adult Asian woman, 28 years old, exceptionally beautiful and charming, the exact same person in every view, identical facial structure, hairstyle, hair color, eye color, skin tone, body proportions, outfit construction, accessories, colors and materials. TOP BAND, about 28 percent of the canvas: three equal portrait panels arranged left to right, front facial close-up, 45-degree three-quarter facial close-up, strict 90-degree right-facing profile; head only from crown to chin and upper neck, face large and clearly readable, no shoulders or torso. MIDDLE BAND, about 42 percent: three equal full-body panels arranged left to right, front view, 45-degree three-quarter view, strict 90-degree right-facing profile; complete figure from head to feet, shoes fully visible, identical scale and ground line, neutral relaxed A-pose. BOTTOM BAND, about 30 percent: one clean horizontal row of five small isolated detail panels, left to right: magnified eye and hair detail, jewelry or accessory detail, handheld prop detail, shoe plus garment seam or fabric detail, and the character's dominant color swatches with material samples. All detail panels belong to the same character and show only close-up objects or materials, no extra people. High-end realistic character concept art, precise linework, clear facial features, consistent soft studio lighting, high detail, coherent material rendering, no written labels or lettering.",
+      "clip": [
+        "76:38",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "角色设定图纯提示词"
+    }
+  },
+  "76:7": {
+    "inputs": {
+      "text": "low quality, blurry, soft focus, noisy, bad anatomy, malformed face, asymmetrical eyes, extra limbs, missing limbs, duplicate character, extra person, inconsistent identity, different hairstyle, different hair color, different outfit, inconsistent accessories, half-body middle row, cropped head, cropped feet, missing shoes, wrong view angle, merged panels, overlapping panels, random collage, scenic background, text, letters, labels, watermark, logo, signature, subtitle, UI, frame",
+      "clip": [
+        "76:38",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "角色设定图反向提示词"
+    }
+  },
+  "76:8": {
+    "inputs": {
+      "samples": [
+        "76:3",
+        0
+      ],
+      "vae": [
+        "76:39",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE解码"
+    }
+  },
+  "76:73": {
+    "inputs": {
+      "lora_name": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "76:37",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoRA加载器（仅模型）"
+    }
+  },
+  "76:3": {
+    "inputs": {
+      "seed": 4242424242,
+      "steps": [
+        "76:82",
+        0
+      ],
+      "cfg": [
+        "76:83",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "76:66",
+        0
+      ],
+      "positive": [
+        "76:6",
+        0
+      ],
+      "negative": [
+        "76:7",
+        0
+      ],
+      "latent_image": [
+        "76:58",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "K采样器"
+    }
+  },
+  "76:78": {
+    "inputs": {
+      "switch": [
+        "76:86",
+        0
+      ],
+      "on_false": [
+        "76:37",
+        0
+      ],
+      "on_true": [
+        "76:73",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Model)"
+    }
+  },
+  "76:79": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps"
+    }
+  },
+  "76:81": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "76:82": {
+    "inputs": {
+      "switch": [
+        "76:86",
+        0
+      ],
+      "on_false": [
+        "76:84",
+        0
+      ],
+      "on_true": [
+        "76:79",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Steps)"
+    }
+  },
+  "76:83": {
+    "inputs": {
+      "switch": [
+        "76:86",
+        0
+      ],
+      "on_false": [
+        "76:85",
+        0
+      ],
+      "on_true": [
+        "76:81",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (CFG)"
+    }
+  },
+  "76:84": {
+    "inputs": {
+      "value": 20
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps"
+    }
+  },
+  "76:85": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "76:86": {
+    "inputs": {
+      "value": false
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "使用稳定 20 步模式"
+    }
+  }
+}

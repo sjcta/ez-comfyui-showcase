@@ -1,0 +1,47 @@
+.settings-group {
+  padding: 10px 0;
+  margin-bottom: 18px;
+}
+
+.settings-group h2 {
+  margin: 0 0 10px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.settings-item {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: 0 16px;
+  text-align: left;
+}
+
+.settings-item:first-of-type {
+  border-top: 0;
+}
+
+.settings-item strong {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.settings-item em {
+  font-style: normal;
+  border: 1px solid var(--line-strong);
+  color: var(--cyan);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  margin-left: auto;
+}

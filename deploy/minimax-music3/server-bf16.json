@@ -1,0 +1,33 @@
+{
+  "host": "127.0.0.1",
+  "port": 18216,
+  "backend": "cuda",
+  "device": 0,
+  "threads": 8,
+  "lazy_load": true,
+  "busy_timeout_ms": 14400000,
+  "model_spec_override": "/home/sjcta/software/minimax-music3-audiocpp/model-spec-bf16.json",
+  "models": [
+    {
+      "id": "minimax-music3-bf16",
+      "family": "minimax_music3",
+      "path": "/home/sjcta/software/minimax-music3-audiocpp/models/MiniMax-Music3-GGUF",
+      "model_spec_override": "/home/sjcta/software/minimax-music3-audiocpp/model-spec-bf16.json",
+      "task": "gen",
+      "mode": "offline",
+      "session_options": {
+        "minimax_music3.language_model_gguf": "language_model_bf16.gguf",
+        "minimax_music3.rvq_depth_decoder_gguf": "rvq_depth_decoder_bf16.gguf",
+        "minimax_music3.flow_transformer_gguf": "transformer_bf16.gguf",
+        "minimax_music3.mem_saver": true
+      },
+      "default_request_options": {
+        "duration_sec": 30,
+        "num_inference_steps": 30,
+        "guidance_scale": 1.7,
+        "ar_guidance_scale": 1.5,
+        "top_k": 50
+      }
+    }
+  ]
+}

@@ -58,8 +58,8 @@ VOICE_PRESETS = {
     "voxcpm2_voice_design": {"label": "VoxCPM2文字描述音色（0样本）", "mode": "voice_design"},
     "voxcpm2_reference_zh": {"label": "VoxCPM2参考音频克隆（中文样本）", "alias_of": "zh_aishell"},
     "voxcpm2_reference_en": {"label": "VoxCPM2参考音频克隆（英文样本）", "alias_of": "en_qwen_clone"},
-    "indextts2_reference_zh": {"label": "IndexTTS2参考音频克隆（中文样本）", "alias_of": "zh_aishell"},
-    "indextts2_reference_en": {"label": "IndexTTS2参考音频克隆（英文样本）", "alias_of": "en_qwen_clone"},
+    "indextts2_reference_zh": {"label": "IndexTTS 2.5参考音频克隆（中文样本）", "alias_of": "zh_aishell"},
+    "indextts2_reference_en": {"label": "IndexTTS 2.5参考音频克隆（英文样本）", "alias_of": "en_qwen_clone"},
     "higgs_native": {"label": "Higgs Zero-shot原生生成", "mode": "native"},
     "higgs_reference_zh": {"label": "Higgs参考音频克隆（中文样本）", "alias_of": "zh_aishell"},
     "higgs_reference_en": {"label": "Higgs参考音频克隆（英文样本）", "alias_of": "en_qwen_clone"},
@@ -79,6 +79,42 @@ VOICE_PRESETS = {
     "custom_reference": {"label": "使用上传参考音频"},
 }
 SERVICE_MODEL_CACHE: dict[str, object] = {}
+
+INDEXTTS25_LANGUAGE_CODES = {
+    "zh": "ZH",
+    "chinese": "ZH",
+    "chinese / 中文": "ZH",
+    "中文": "ZH",
+    "en": "EN",
+    "english": "EN",
+    "english / 英文": "EN",
+    "英文": "EN",
+    "ja": "JA",
+    "japanese": "JA",
+    "japanese / 日本語": "JA",
+    "日本語": "JA",
+    "日语": "JA",
+    "es": "ES",
+    "spanish": "ES",
+    "spanish / español": "ES",
+    "español": "ES",
+    "西班牙语": "ES",
+    "ar": "AR",
+    "arabic": "AR",
+    "arabic / العربية": "AR",
+    "العربية": "AR",
+    "阿拉伯语": "AR",
+}
+INDEXTTS25_EMOTION_VECTORS = {
+    "高兴": [0.8, 0, 0, 0, 0, 0, 0, 0],
+    "愤怒": [0, 0.8, 0, 0, 0, 0, 0, 0],
+    "悲伤": [0, 0, 0.8, 0, 0, 0, 0, 0],
+    "恐惧": [0, 0, 0, 0.8, 0, 0, 0, 0],
+    "反感": [0, 0, 0, 0, 0.8, 0, 0, 0],
+    "低落": [0, 0, 0, 0, 0, 0.8, 0, 0],
+    "惊讶": [0, 0, 0, 0, 0, 0, 0.8, 0],
+    "平静": [0, 0, 0, 0, 0, 0, 0, 0.8],
+}
 
 
 VOICE_INPUT_MODE_ALIASES = {
@@ -315,6 +351,8 @@ def _voice_preset_for_payload(payload: dict, engine: str) -> str:
         "indextts2英文参考音色": "indextts2_reference_en",
         "indextts2参考音频克隆（中文样本）": "indextts2_reference_zh",
         "indextts2参考音频克隆（英文样本）": "indextts2_reference_en",
+        "indextts 2.5参考音频克隆（中文样本）": "indextts2_reference_zh",
+        "indextts 2.5参考音频克隆（英文样本）": "indextts2_reference_en",
         "higgs原生默认": "higgs_native",
         "higgs zero-shot原生生成": "higgs_native",
         "higgs中文克隆音色": "higgs_reference_zh",
@@ -372,12 +410,12 @@ def _resolve_voice_reference(payload: dict, engine: str) -> tuple[Path | None, s
         return None, None, native_key, False, None
     requested_reference = str(payload.get("reference_audio") or "").strip()
     uploaded = _resolve_uploaded_reference_audio(requested_reference)
-    if uploaded is not None and mode in {"auto", "reference_audio", "ultimate_cloning"}:
+    accepts_uploaded = engine != "indextts2" or preset_key == "custom_reference"
+    use_uploaded = uploaded is not None and accepts_uploaded and mode in {"auto", "reference_audio", "ultimate_cloning"}
+    if use_uploaded:
         ref_text = str(payload.get("reference_text") or "").strip() or None
         if engine == "qwen_tts":
             return uploaded, ref_text, "custom_reference", ref_text is None, None
-        if mode == "ultimate_cloning" and not ref_text:
-            raise ValueError("VoxCPM2 极致克隆需要填写参考音频逐字稿")
         if mode != "ultimate_cloning":
             ref_text = None
         return uploaded, ref_text, "custom_reference", ref_text is None, None
@@ -385,13 +423,13 @@ def _resolve_voice_reference(payload: dict, engine: str) -> tuple[Path | None, s
         raise ValueError("VoxCPM2 可控克隆/极致克隆需要上传参考音频")
     if engine == "qwen_tts" and mode == "reference_audio" and preset_key == "custom_reference" and not requested_reference:
         raise ValueError("Qwen TTS 自定义参考音频需要上传参考音频")
-    if mode == "reference_audio" and requested_reference:
+    if mode == "reference_audio" and requested_reference and accepts_uploaded:
         input_root = Path(os.environ.get("EZ_COMFYUI_INPUT_DIR", "/home/sjcta/software/ComfyUI-Project/ComfyUI/input"))
         raise FileNotFoundError(
             f"uploaded reference audio not found or not synced: {requested_reference} "
             f"(input_root={input_root})"
         )
-    if mode == "ultimate_cloning" and requested_reference:
+    if mode == "ultimate_cloning" and requested_reference and accepts_uploaded:
         input_root = Path(os.environ.get("EZ_COMFYUI_INPUT_DIR", "/home/sjcta/software/ComfyUI-Project/ComfyUI/input"))
         raise FileNotFoundError(
             f"uploaded reference audio not found or not synced: {requested_reference} "
@@ -686,32 +724,100 @@ def _patch_indextts_normalizer() -> None:
     front.TextNormalizer.normalize = simple_normalize
 
 
+def _indextts25_language(language: str, text: str) -> str:
+    value = str(language or "").strip().lower()
+    if value in INDEXTTS25_LANGUAGE_CODES:
+        return INDEXTTS25_LANGUAGE_CODES[value]
+    if any("\u0600" <= char <= "\u06ff" for char in text):
+        return "AR"
+    if any("\u3040" <= char <= "\u30ff" for char in text):
+        return "JA"
+    if any("\u3400" <= char <= "\u9fff" for char in text):
+        return "ZH"
+    return "EN"
+
+
+def _indextts25_emotion_vector(value: str) -> list[float] | None:
+    normalized = str(value or "").strip()
+    if not normalized or normalized.startswith("自然"):
+        return None
+    for label, vector in INDEXTTS25_EMOTION_VECTORS.items():
+        if normalized.startswith(label):
+            return list(vector)
+    return None
+
+
 def _indextts2(payload: dict) -> tuple[bytes, dict]:
     _patch_indextts_normalizer()
-    from indextts.infer_v2 import IndexTTS2
 
     model = SERVICE_MODEL_CACHE.get("indextts2")
     model_dir = os.environ.get("EZ_INDEXTTS2_DIR", "/workspace/tts/index-tts/checkpoints")
+    model_version = str(os.environ.get("EZ_INDEXTTS_VERSION", "2.5") or "2.5").strip()
     if model is None:
-        model = IndexTTS2(
-            cfg_path=os.path.join(model_dir, "config.yaml"),
-            model_dir=model_dir,
-            use_fp16=True,
-            use_cuda_kernel=False,
-            use_deepspeed=False,
-        )
+        if model_version.startswith("2.5"):
+            from indextts.infer_v2_5 import IndexTTS2
+
+            model = IndexTTS2(
+                cfg_path=os.path.join(model_dir, "config.yaml"),
+                model_dir=model_dir,
+                use_bf16=True,
+                use_cuda_kernel=False,
+                use_deepspeed=False,
+                use_qwen_emo=False,
+            )
+        else:
+            from indextts.infer_v2 import IndexTTS2
+
+            model = IndexTTS2(
+                cfg_path=os.path.join(model_dir, "config.yaml"),
+                model_dir=model_dir,
+                use_fp16=True,
+                use_cuda_kernel=False,
+                use_deepspeed=False,
+            )
         SERVICE_MODEL_CACHE["indextts2"] = model
     ref_audio, _, voice_preset, _, _ = _resolve_voice_reference(payload, "indextts2")
     if ref_audio is None:
         ref_audio = _ensure_preset_reference_audio(_default_reference_preset("indextts2", payload.get("language", "zh")))
     out_path = Path(os.environ.get("EZ_TTS_TMP_DIR", "/tmp")) / f"ez_indextts2_{int(time.time() * 1000)}.wav"
-    model.infer(spk_audio_prompt=str(ref_audio), text=str(payload.get("text") or ""), output_path=str(out_path), verbose=False)
+    text = str(payload.get("text") or "")
+    language = _indextts25_language(str(payload.get("language") or ""), text)
+    duration_factor = max(0.5, min(2.0, float(payload.get("speed") or 1.0)))
+    emotion_strength_value = payload.get("emotion_strength")
+    emotion_strength = max(0.0, min(1.0, float(0.8 if emotion_strength_value in (None, "") else emotion_strength_value)))
+    temperature_value = payload.get("temperature")
+    temperature = float(0.8 if temperature_value in (None, "") else temperature_value)
+    top_p_value = payload.get("top_p")
+    top_p = float(0.8 if top_p_value in (None, "") else top_p_value)
+    emotion_vector = _indextts25_emotion_vector(str(payload.get("voice_description") or ""))
+    if model_version.startswith("2.5"):
+        model.infer(
+            spk_audio_prompt=str(ref_audio),
+            text=text,
+            lang=language,
+            output_path=str(out_path),
+            emo_vector=emotion_vector,
+            emo_alpha=emotion_strength,
+            use_random=False,
+            duration_factor=duration_factor,
+            temperature=temperature,
+            top_p=top_p,
+            verbose=False,
+        )
+    else:
+        model.infer(spk_audio_prompt=str(ref_audio), text=text, output_path=str(out_path), verbose=False)
     data = out_path.read_bytes()
     try:
         out_path.unlink()
     except Exception:
         pass
-    return data, {"reference_audio": str(ref_audio), "voice_preset": voice_preset}
+    return data, {
+        "reference_audio": str(ref_audio),
+        "voice_preset": voice_preset,
+        "model_version": model_version,
+        "language": language,
+        "duration_factor": duration_factor,
+    }
 
 
 def _higgs_audio_v3(payload: dict) -> tuple[bytes, dict]:
@@ -741,15 +847,15 @@ def _higgs_audio_v3(payload: dict) -> tuple[bytes, dict]:
             ref_wav, ref_sr = torchaudio.load(str(ref_audio))
             if ref_wav.ndim == 2 and ref_wav.shape[0] > 1:
                 ref_wav = ref_wav.mean(dim=0, keepdim=True)
-            wav = model.generate_speech(
-                str(payload.get("text") or ""),
-                tokenizer,
-                reference_audio=ref_wav,
-                reference_sample_rate=ref_sr,
-                reference_text=ref_text or DEFAULT_REF_TEXT,
-                temperature=float(payload.get("temperature") or 0.7),
-                top_p=float(payload.get("top_p") or 0.95),
-            )
+            clone_kwargs = {
+                "reference_audio": ref_wav,
+                "reference_sample_rate": ref_sr,
+                "temperature": float(payload.get("temperature") or 0.7),
+                "top_p": float(payload.get("top_p") or 0.95),
+            }
+            if ref_text:
+                clone_kwargs["reference_text"] = ref_text
+            wav = model.generate_speech(str(payload.get("text") or ""), tokenizer, **clone_kwargs)
     wav_arr = wav if isinstance(wav, np.ndarray) else wav.detach().cpu().float().numpy()
     sample_rate = int(model.config.sample_rate)
     return _wav_bytes(wav_arr, sample_rate), {"sample_rate": sample_rate, "reference_audio": str(ref_audio or ""), "voice_preset": voice_preset}
@@ -785,6 +891,10 @@ class TTSHandler(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "engines": sorted(enabled),
+                    "engine_versions": {
+                        engine: (str(os.environ.get("EZ_INDEXTTS_VERSION", "2.5")) if engine == "indextts2" else "")
+                        for engine in sorted(enabled)
+                    },
                     "disabled_engines": sorted(set(RUNNERS) - enabled),
                     "voice_presets": sorted(VOICE_PRESETS),
                     "loaded": sorted(SERVICE_MODEL_CACHE),
@@ -823,6 +933,12 @@ class TTSHandler(BaseHTTPRequestHandler):
                 headers["X-EZ-TTS-Seed"] = seed
             if meta.get("voice_preset"):
                 headers["X-EZ-TTS-Voice-Preset"] = meta["voice_preset"]
+            if meta.get("model_version"):
+                headers["X-EZ-TTS-Model-Version"] = meta["model_version"]
+            if meta.get("language"):
+                headers["X-EZ-TTS-Language"] = meta["language"]
+            if meta.get("duration_factor") is not None:
+                headers["X-EZ-TTS-Duration-Factor"] = meta["duration_factor"]
             _wav_response(self, wav_bytes, headers)
         except ValueError as exc:
             _json_response(self, 400, {"ok": False, "detail": str(exc)})

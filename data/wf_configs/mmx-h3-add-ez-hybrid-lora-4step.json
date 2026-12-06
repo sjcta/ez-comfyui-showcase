@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workflow": "mmx-h3-add-ez-hybrid-lora-4step.json",
+  "display_name": "MMX-H3-Add · EZ · Hybrid · LoRA 4步（实验）",
+  "description": "Hybrid b25-49 INT8 单文件权重 + LightX2V FL2VA 4步 LoRA v1.1 的结构兼容实验；保留 AddGuide，需实拍确认画质与音质。",
+  "required_models": ["diffusion_models/minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors", "text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors", "vae/minimax_h3_video_vae_fp16.safetensors", "vae/minimax_h3_audio_vae_fp32.safetensors", "loras/minimax_h3_fl2v_turbo_4step_v1.1_768p_comfyui_bf16.safetensors"],
+  "fields": [
+    {"key": "136::__multi_reference_images", "zone": "user_input", "visible": true, "label": "参考素材", "order": 0, "type": "multi_image_refs", "value": "[]", "min": 0, "max": 9},
+    {"key": "136::__multi_reference_videos", "zone": "hidden", "visible": false, "label": "参考视频", "type": "multi_video_refs", "value": "[]", "max": 3},
+    {"key": "136::__multi_reference_audios", "zone": "hidden", "visible": false, "label": "参考音频", "type": "multi_audio_refs", "value": "[]", "max": 3},
+    {"key": "136::__h3_resolution_quality", "zone": "user_input", "visible": true, "label": "视频质量", "order": 1, "type": "h3_resolution_quality", "value": "0.4MP", "options": ["0.4MP", "0.7MP", "1MP", "2MP"], "hint": "实验档，先用 0.4MP；基准测试统一使用 480p。"},
+    {"key": "600::creative_brief", "zone": "user_input", "visible": true, "label": "长视频脚本", "order": 2, "type": "textarea"},
+    {"key": "136::__h3_mode", "zone": "user_input", "visible": true, "label": "首段生成模式", "order": 3, "type": "h3_mode", "value": "auto", "options": [{"value": "auto", "label": "自动判断"}, {"value": "t2v", "label": "文生视频"}, {"value": "i2v", "label": "单图首帧"}, {"value": "reference", "label": "多模态参考"}]},
+    {"key": "136::width", "zone": "user_input", "visible": true, "label": "宽度", "order": 4, "type": "number"},
+    {"key": "136::height", "zone": "user_input", "visible": true, "label": "高度", "order": 5, "type": "number"},
+    {"key": "136::length", "zone": "hidden", "visible": false, "label": "视频帧数", "type": "number"},
+    {"key": "136::__duration_seconds", "zone": "user_input", "visible": true, "label": "目标视频时长", "order": 6, "type": "h3_duration", "value": "15", "presets": [5,10,15,20,25,30,35,40,45,50,55,60], "min": 5, "max": 60, "step": 5},
+    {"key": "136::__audio_mode", "zone": "user_input", "visible": true, "label": "生成音频", "order": 7, "type": "h3_audio_mode", "value": "native", "options": [{"value": "native", "label": "原生音频"}, {"value": "ambient_only", "label": "仅环境音"}, {"value": "silent", "label": "静音"}]},
+    {"key": "129::noise_seed", "zone": "user_input", "visible": true, "label": "随机种子", "order": 8, "type": "seed"},
+    {"key": "137::frame_idx", "zone": "hidden", "visible": false, "label": "AddGuide 锚定帧", "type": "number", "value": 0},
+    {"key": "124::steps", "zone": "hidden", "visible": false, "label": "采样步数", "type": "number", "value": 4},
+    {"key": "123::sampler_name", "zone": "hidden", "visible": false, "label": "采样器", "type": "text", "value": "euler"},
+    {"key": "127::unet_name", "zone": "hidden", "visible": false, "label": "Hybrid 模型", "type": "text", "value": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors"},
+    {"key": "138::lora_name", "zone": "hidden", "visible": false, "label": "4步 LoRA", "type": "text", "value": "minimax_h3_fl2v_turbo_4step_v1.1_768p_comfyui_bf16.safetensors"},
+    {"key": "146::filename_prefix", "zone": "output", "visible": true, "label": "输出文件前缀", "type": "text"}
+  ]
+}

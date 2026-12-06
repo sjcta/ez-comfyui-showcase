@@ -11,7 +11,7 @@ import asyncio
 import json
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
 import websockets.client
@@ -50,6 +50,13 @@ class PromptSubmitError(RuntimeError):
     """Raised when ComfyUI rejects the prompt before it enters the queue."""
 
 
+class WSDisconnected(Exception):
+    """Raised when the WS progress channel drops mid-track.
+
+    调用方据此用同一 client_id 重连续传，而不是立即退化 HTTP 轮询。
+    """
+
+
 def _is_transient_http_error(err: Exception) -> bool:
     """Return True for transport errors that should not stop polling."""
     text = str(err)
@@ -61,6 +68,12 @@ def _is_transient_http_error(err: Exception) -> bool:
         "Temporary failure",
         "Connection reset",
         "Remote end closed connection",
+        "HTTP Error 502",
+        "HTTP Error 503",
+        "HTTP Error 504",
+        "Bad Gateway",
+        "Service Unavailable",
+        "Gateway Timeout",
     )
     return any(marker in text for marker in transient_markers)
 
@@ -175,11 +188,19 @@ class WSTracker:
 
     # ── 常量 ────────────────────────────────────────────────────────────
     WS_RETRY_COUNT: int = 3
-    """WebSocket 连接重试次数"""
+    """WebSocket 初始连接重试次数"""
     WS_RETRY_DELAY: float = 2.0
     """重试间隔（秒）"""
-    WS_SILENT_TIMEOUT: float = 300.0
-    """WS 无消息超时（秒），退化 HTTP"""
+    WS_SILENT_TIMEOUT: float = 600.0
+    """WS 无消息超时（秒），退化 HTTP。已带 ping 保活，这里只兜底超长单节点。"""
+    WS_RECONNECT_RETRIES: int = 3
+    """追踪中 WS 断开后的自动重连次数（同一 client_id 续传）"""
+    WS_RECONNECT_DELAY: float = 2.0
+    """重连间隔（秒）"""
+    WS_PING_INTERVAL: float = 20.0
+    """WS ping 保活间隔（秒），防止远程实例被 NAT/防火墙静默掐断"""
+    WS_PING_TIMEOUT: float = 20.0
+    """WS ping 无应答超时（秒），到点即判定连接已死并重连"""
     PROMPT_START_TIMEOUT: float = 45.0
     """POST /prompt 后等待 ComfyUI 开始执行的最长时间（秒）"""
     HTTP_POLL_INTERVAL: float = 3.0
@@ -247,15 +268,25 @@ class WSTracker:
         self._completed_node_ids: set[str] = set()
         self._node_entered_at: dict[str, float] = {}  # time-estimated node → entry time
         self._time_node_units: dict[str, float] = {}  # time-estimated node → contributed units
+        self._progress_state_units: dict[str, float] = {}  # progress_state node → contributed units
+        self._active_node_base_units: dict[str, float] = {}  # node → units completed before current pass
+        self._cached_node_ids: set[str] = set()
+        self._cached_units: float = 0.0
         self._start_time: float = 0.0
         self._cancelled: bool = False
         self._workflow_done: bool = False
         self._last_pct: float = 0.0
         self._prompt_started: bool = False
+        self._executed_outputs: dict[str, dict] = {}
 
     @property
     def client_id(self) -> str:
         return self._client_id
+
+    @property
+    def executed_outputs(self) -> dict[str, dict]:
+        """Outputs received from ComfyUI ``executed`` events."""
+        return dict(self._executed_outputs)
 
     def _resolve_node(self, node_id: str) -> tuple[str, str, str]:
         """Return canonical id, class and readable title for expanded subgraph ids."""
@@ -324,6 +355,44 @@ class WSTracker:
 
     # ── 主入口 ──────────────────────────────────────────────────────────
 
+    async def _connect_ws(self, retries: int | None = None) -> Any | None:
+        """建立 ComfyUI WebSocket 连接（带 ping 保活），失败返回 None。
+
+        Args:
+            retries: 重试次数；默认用 WS_RETRY_COUNT。
+
+        Returns:
+            已连接的 ws 对象，或 None（全部重试失败）。
+        """
+        retries = self.WS_RETRY_COUNT if retries is None else int(retries)
+        ws_url = _build_ws_url(self._instance_url, self._client_id)
+        for attempt in range(retries):
+            if self._cancelled:
+                return None
+            try:
+                return await websockets.client.connect(
+                    ws_url,
+                    open_timeout=10,
+                    ping_interval=self.WS_PING_INTERVAL,
+                    ping_timeout=self.WS_PING_TIMEOUT,
+                )
+            except (ConnectionRefusedError, OSError, asyncio.TimeoutError,
+                    websockets.exceptions.WebSocketException) as e:
+                self._log("warn", "ws", f"WS 连接尝试 {attempt + 1}/{retries} 失败: {e}",
+                          self._job_id)
+                if attempt < retries - 1:
+                    await asyncio.sleep(self.WS_RETRY_DELAY)
+        return None
+
+    async def _safe_close(self, ws: Any) -> None:
+        """安全关闭 WS，忽略异常。"""
+        if ws is None:
+            return
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
     async def track(self, timeout: int = 900) -> TrackResult:
         """执行 WebSocket 追踪主流程。
 
@@ -343,29 +412,11 @@ class WSTracker:
         self._reset_runtime_state(clear_prompt_id=True)
         self._start_time = time.time()
 
-        total_units = self._step_info.total_units
-        node_weights = self._step_info.node_weights
-
-        ws_ok = False
         ws = None
 
-        # ── Phase 1: WS 连接（3 次重试） ──────────────────────────────
-        ws_url = _build_ws_url(self._instance_url, self._client_id)
-        for attempt in range(self.WS_RETRY_COUNT):
-            if self._cancelled:
-                break
-            try:
-                ws = await websockets.client.connect(ws_url, open_timeout=10)
-                ws_ok = True
-                break
-            except (ConnectionRefusedError, OSError, asyncio.TimeoutError,
-                    websockets.exceptions.WebSocketException) as e:
-                self._log("warn", "ws", f"WS 连接尝试 {attempt + 1}/{self.WS_RETRY_COUNT} 失败: {e}",
-                          self._job_id)
-                if attempt < self.WS_RETRY_COUNT - 1:
-                    await asyncio.sleep(self.WS_RETRY_DELAY)
-
-        if not ws_ok:
+        # ── Phase 1: WS 连接（3 次重试，带 ping 保活） ───────────────
+        ws = await self._connect_ws()
+        if ws is None:
             self._log("warn", "ws", "WS 连接全部失败，退化 HTTP", self._job_id)
             return await self._http_fallback_track(self._remaining_timeout(timeout))
 
@@ -385,29 +436,53 @@ class WSTracker:
                     f"ComfyUI 返回无 prompt_id: {json.dumps(resp)[:200]}"
                 )
             await self._report_progress({
-                "pct": 0, "message": "等待实例开始执行...", "current_node": ""
+                # Persist the remote identity before the first execution event.
+                # If WS drops here, the caller can still recover via queue/history.
+                "pct": 0,
+                "message": "等待实例开始执行...",
+                "current_node": "",
+                "prompt_id": self._prompt_id,
             })
         except Exception as e:
-            if ws:
-                await ws.close()
+            await self._safe_close(ws)
             self._log("error", "ws", f"提交 prompt 失败: {e}", self._job_id)
             raise PromptSubmitError(str(e)) from e
 
         self._log("info", "ws", f"Prompt 已提交: {self._prompt_id[-12:]}", self._job_id)
 
-        # ── Phase 3: WS 追踪循环 ─────────────────────────────────────
-        try:
-            result = await self._ws_track_loop(ws, timeout)
-            elapsed = time.time() - self._start_time
-            await ws.close()
-            return result
-        except Exception as e:
-            await ws.close()
-            if isinstance(e, PromptStartTimeout):
+        # ── Phase 3: WS 追踪循环（断连自动重连续传，最后才降级 HTTP） ─
+        max_reconnect = self.WS_RECONNECT_RETRIES
+        attempt = 0
+        while True:
+            try:
+                result = await self._ws_track_loop(ws, timeout)
+                await self._safe_close(ws)
+                return result
+            except WSDisconnected:
+                await self._safe_close(ws)
+                if attempt >= max_reconnect:
+                    self._log("warn", "ws", f"WS 重连 {max_reconnect} 次仍失败，退化 HTTP",
+                              self._job_id)
+                    break
+                attempt += 1
+                self._log("warn", "ws",
+                          f"WS 通道断开，重连 {attempt}/{max_reconnect}（续传同一 prompt_id）",
+                          self._job_id)
+                try:
+                    ws = await self._connect_ws(retries=1)
+                except Exception as e:
+                    self._log("warn", "ws", f"WS 重连异常: {e}", self._job_id)
+                    ws = None
+                if ws is None:
+                    continue
+            except PromptStartTimeout:
+                await self._safe_close(ws)
                 raise
-            # 退化 HTTP polling
-            self._log("warn", "ws", f"WS 异常: {e}，退化 HTTP", self._job_id)
-            return await self._http_fallback_track(self._remaining_timeout(timeout))
+            except Exception as e:
+                await self._safe_close(ws)
+                self._log("warn", "ws", f"WS 异常: {e}，退化 HTTP", self._job_id)
+                break
+        return await self._http_fallback_track(self._remaining_timeout(timeout))
 
     async def resume(self, prompt_id: str, timeout: int = 900) -> TrackResult:
         """重连已有 ComfyUI prompt 的 WebSocket，仅恢复实时事件，不重新提交。
@@ -427,7 +502,12 @@ class WSTracker:
         self._prompt_started = True
         ws_url = _build_ws_url(self._instance_url, self._client_id)
         try:
-            ws = await websockets.client.connect(ws_url, open_timeout=10)
+            ws = await websockets.client.connect(
+                ws_url,
+                open_timeout=10,
+                ping_interval=self.WS_PING_INTERVAL,
+                ping_timeout=self.WS_PING_TIMEOUT,
+            )
         except (ConnectionRefusedError, OSError, asyncio.TimeoutError,
                 websockets.exceptions.WebSocketException) as e:
             self._log("warn", "ws", f"恢复 WS 连接失败: {e}", self._job_id)
@@ -545,11 +625,10 @@ class WSTracker:
                             self._job_id,
                         )
                         raise PromptStartTimeout(self._prompt_id, self._prompt_start_timeout)
-                    self._log("warn", "ws", "WS recv 超时，退化 HTTP", self._job_id)
-                    break
+                    # 连接层面已无数据：交给上层用同一 client_id 重连续传
+                    raise WSDisconnected("WS recv 超时")
                 except websockets.exceptions.ConnectionClosed:
-                    self._log("warn", "ws", "WS 连接断开，退化 HTTP", self._job_id)
-                    break
+                    raise WSDisconnected("WS 连接断开")
 
                 if isinstance(raw, (bytes, bytearray, memoryview)):
                     try:
@@ -581,6 +660,14 @@ class WSTracker:
                     self._prompt_started = True
                     await self._handle_progress(data, total_units, node_weights)
 
+                elif msg_type == "progress_state":
+                    self._prompt_started = True
+                    await self._handle_progress_state(data)
+
+                elif msg_type == "execution_cached":
+                    self._prompt_started = True
+                    await self._handle_execution_cached(data)
+
                 elif msg_type == "executed":
                     self._prompt_started = True
                     await self._handle_executed(data)
@@ -594,7 +681,8 @@ class WSTracker:
                     self._log("info", "start", "Workflow execution started", self._job_id)
 
             # ── WS 循环结束 → 检查是否已完成 ──────────────────────────
-            if self._workflow_done and self._completed_units >= total_units and total_units > 0:
+            effective_total = self._effective_total_units()
+            if self._workflow_done and self._completed_units >= effective_total and effective_total > 0:
                 elapsed = time.time() - self._start_time
                 return TrackResult(ok=True, prompt_id=self._prompt_id, elapsed=elapsed)
 
@@ -662,8 +750,12 @@ class WSTracker:
                 last_status_report = now
                 await self._report_progress({
                     "pct": min(self._calc_pct(), 99),
-                    "message": "远端运行中（HTTP 轮询）",
+                    # /history can confirm that a task is alive, but it does
+                    # not expose sampler progress.  Never present this cached
+                    # estimate as a live percentage to the caller.
+                    "message": "任务执行中",
                     "current_node": "",
+                    "progress_source": "remote_status",
                 })
             try:
                 hist = await asyncio.to_thread(
@@ -707,7 +799,7 @@ class WSTracker:
         node_id = data.get("node")
         if node_id is None:
             # executing:null → 完成
-            self._completed_units = total_units
+            self._completed_units = self._effective_total_units()
             pct = self._calc_pct()
             await self._report_progress({
                 "pct": pct, "message": "完成", "current_node": "",
@@ -731,13 +823,17 @@ class WSTracker:
         # 采样器/超分器：不在此加 weight（由 progress 事件逐 step 累加）。
         # 普通节点也必须等 executed 事件才计入完成；否则 VAEDecode/SaveImage
         # 一开始执行就会把整体进度推到 100%。
+        if node_key in self._step_info.time_estimates:
+            self._node_entered_at[node_key] = time.time()
+            self._time_node_units.setdefault(node_key, 0.0)
         if cls in NodeCategoryDict.SAMPLER or cls in NodeCategoryDict.UPSCALE:
             self._last_prog = 0
             self._sampler_cur = 0
             self._sampler_total = 0
-            if node_key in self._step_info.time_estimates:
-                self._node_entered_at[node_key] = time.time()
-                self._time_node_units.setdefault(node_key, 0.0)
+            self._active_node_base_units[node_key] = max(
+                self._progress_state_units.get(node_key, 0.0),
+                self._time_node_units.get(node_key, 0.0),
+            )
         elif weight <= 0:
             # weight=0 节点 → 记录进入时间，供时长推算
             self._node_entered_at[node_key] = time.time()
@@ -766,19 +862,23 @@ class WSTracker:
 
         raw_node_id = str(data.get("node", "")) if data.get("node") is not None else self._current_node_id
         node_id, _display_cls, _title = self._resolve_node(raw_node_id)
+        if node_id in self._cached_node_ids:
+            return
         if cur > self._last_prog:
             weight = node_weights.get(node_id, 1.0)
             repeat_count = max(1, int(self._step_info.node_repeats.get(node_id, 1)))
             per_execution_weight = weight / repeat_count
-            if node_id in self._step_info.time_estimates and weight > 0:
-                contribution = min(max(cur / max(total, 1), 0.0), 0.98) * per_execution_weight
-                previous = self._time_node_units.get(node_id, 0.0)
-                if contribution > previous:
-                    self._completed_units += contribution - previous
-                    self._time_node_units[node_id] = contribution
-            elif weight > 0:
-                delta = (cur - self._last_prog) / total * per_execution_weight
-                self._completed_units += delta
+            if weight > 0:
+                ratio = min(max(cur / max(total, 1), 0.0), 1.0)
+                base_units = self._active_node_base_units.get(
+                    node_id,
+                    max(
+                        self._progress_state_units.get(node_id, 0.0),
+                        self._time_node_units.get(node_id, 0.0),
+                    ),
+                )
+                contribution = min(weight, base_units + ratio * per_execution_weight)
+                self._apply_progress_state_contribution(node_id, contribution)
             else:
                 delta = (cur - self._last_prog) / total * 1.0
                 self._completed_units += delta
@@ -802,6 +902,162 @@ class WSTracker:
             "sampler_total": self._sampler_total,
         })
 
+    async def _handle_progress_state(self, data: dict) -> None:
+        """处理 ComfyUI 新版 progress_state 消息。
+
+        progress_state 是官方前端当前使用的节点状态事件：它会带上所有
+        非 pending 节点的 value/max/state。这里把每个节点的状态转换为
+        StepCalculator 的加权 units，和旧 progress/executed 事件共用同一套 pct。
+        """
+        nodes = data.get("nodes", {})
+        if not isinstance(nodes, dict) or not nodes:
+            return
+
+        running_node_id = ""
+        running_cls = ""
+        running_value = 0
+        running_max = 0
+
+        for raw_node_id, raw_state in nodes.items():
+            if not isinstance(raw_state, dict):
+                continue
+            state = str(raw_state.get("state") or "").lower()
+            display_id = raw_state.get("display_node_id") or raw_state.get("node_id") or raw_node_id
+            node_id, display_cls, _title = self._resolve_node(str(display_id))
+            cls = self._node_types.get(node_id, display_cls)
+            if not node_id or not cls:
+                continue
+            if node_id in self._cached_node_ids:
+                continue
+
+            weight = self._step_info.node_weights.get(node_id, 0.0)
+            if state == "running":
+                running_node_id = node_id
+                running_cls = cls
+                if node_id in self._step_info.time_estimates:
+                    self._node_entered_at.setdefault(node_id, time.time())
+                    self._time_node_units.setdefault(node_id, 0.0)
+                contribution = self._progress_state_contribution(node_id, raw_state, weight)
+                if contribution > 0:
+                    self._apply_progress_state_contribution(node_id, contribution)
+                    try:
+                        running_value = int(float(raw_state.get("value") or 0))
+                        running_max = int(float(raw_state.get("max") or 0))
+                    except (TypeError, ValueError):
+                        running_value = 0
+                        running_max = 0
+            elif state == "finished":
+                if weight > 0:
+                    repeat_count = max(1, int(self._step_info.node_repeats.get(node_id, 1)))
+                    if repeat_count > 1:
+                        base_units = self._active_node_base_units.get(
+                            node_id,
+                            max(
+                                self._progress_state_units.get(node_id, 0.0),
+                                self._time_node_units.get(node_id, 0.0),
+                            ),
+                        )
+                        contribution = min(weight, base_units + weight / repeat_count)
+                    else:
+                        contribution = weight
+                    self._apply_progress_state_contribution(node_id, contribution)
+                    self._time_node_units[node_id] = max(
+                        self._time_node_units.get(node_id, 0.0),
+                        contribution,
+                    )
+                self._completed_node_ids.add(node_id)
+                entered = self._node_entered_at.pop(node_id, None)
+                if entered and node_id in self._step_info.time_estimates:
+                    TimeEstimator.record(cls, max(0.0, time.time() - entered))
+
+        if running_node_id:
+            self._current_node_id = running_node_id
+            self._current_node_cls = running_cls
+            if running_max > 0:
+                self._sampler_cur = running_value
+                self._sampler_total = running_max
+
+        pct = self._calc_pct()
+        await self._report_progress({
+            "pct": pct,
+            "message": self._build_status_message(pct),
+            "current_node": self._current_node_cls,
+            "sampler_cur": self._sampler_cur,
+            "sampler_total": self._sampler_total,
+        })
+
+    async def _handle_execution_cached(self, data: dict) -> None:
+        """处理 ComfyUI execution_cached 消息。
+
+        缓存命中的节点没有本次真实耗时；把它们从本次有效总量中移除，
+        而不是立即加到 completed_units，避免热启动一开始就虚高。
+        """
+        raw_nodes = data.get("nodes", [])
+        if not isinstance(raw_nodes, list):
+            return
+
+        changed = False
+        for raw_node_id in raw_nodes:
+            node_id, _display_cls, _title = self._resolve_node(str(raw_node_id))
+            if not node_id or node_id in self._cached_node_ids:
+                continue
+            weight = max(0.0, float(self._step_info.node_weights.get(node_id, 0.0) or 0.0))
+            already_contributed = max(
+                self._progress_state_units.get(node_id, 0.0),
+                self._time_node_units.get(node_id, 0.0),
+            )
+            cached_units = max(0.0, weight - already_contributed)
+            self._cached_units += cached_units
+            self._cached_node_ids.add(node_id)
+            self._completed_node_ids.add(node_id)
+            self._node_entered_at.pop(node_id, None)
+            changed = changed or cached_units > 0
+
+        if changed:
+            pct = self._calc_pct()
+            await self._report_progress({
+                "pct": pct,
+                "message": self._build_status_message(pct),
+                "current_node": self._current_node_cls,
+            })
+
+    def _progress_state_contribution(self, node_id: str, state: dict, weight: float) -> float:
+        """Convert a progress_state node entry into weighted completed units."""
+        if weight <= 0:
+            return 0.0
+        try:
+            value = float(state.get("value") or 0.0)
+            max_value = float(state.get("max") or 0.0)
+        except (TypeError, ValueError):
+            return 0.0
+        if max_value <= 0:
+            return 0.0
+        ratio = min(max(value / max_value, 0.0), 0.98)
+        if ratio <= 0:
+            return 0.0
+        repeat_count = max(1, int(self._step_info.node_repeats.get(node_id, 1)))
+        per_execution_weight = weight / repeat_count
+        base_units = self._active_node_base_units.get(
+            node_id,
+            max(
+                self._progress_state_units.get(node_id, 0.0),
+                self._time_node_units.get(node_id, 0.0),
+            ),
+        )
+        return min(weight, base_units + ratio * per_execution_weight)
+
+    def _apply_progress_state_contribution(self, node_id: str, contribution: float) -> None:
+        """Apply monotonic progress_state contribution for one node."""
+        previous = max(
+            self._progress_state_units.get(node_id, 0.0),
+            self._time_node_units.get(node_id, 0.0),
+        )
+        if contribution > previous:
+            self._completed_units += contribution - previous
+            self._progress_state_units[node_id] = contribution
+            if node_id in self._step_info.time_estimates:
+                self._time_node_units[node_id] = contribution
+
     async def _handle_executed(self, data: dict) -> None:
         """处理 executed 消息。
 
@@ -809,6 +1065,9 @@ class WSTracker:
             data: 消息 data 字段。
         """
         enode = data.get("node")
+        output = data.get("output")
+        if enode is not None and isinstance(output, dict):
+            self._executed_outputs[str(enode)] = output
         if enode is not None:
             raw_node_id = str(enode)
             node_id, display_cls, title = self._resolve_node(raw_node_id)
@@ -831,6 +1090,8 @@ class WSTracker:
         """Mark a non-progress-reporting node done once ComfyUI moves past it."""
         node_id = str(node_id or "")
         if not node_id or node_id in self._completed_node_ids:
+            return
+        if node_id in self._cached_node_ids:
             return
         cls = self._node_types.get(node_id, "")
         if (
@@ -865,7 +1126,7 @@ class WSTracker:
     # ── 时长推算节点刷新循环 ─────────────────────────────────────────────
 
     async def _refresh_delayed_node_loop(self) -> None:
-        """定时刷新 weight=0 的时长推算节点的进度。
+        """定时刷新时长推算节点的进度。
 
         每 PROGRESS_REFRESH_INTERVAL 秒检查一次，
         通过 TimeEstimator.progress() 计算已进入节点的时间占比，
@@ -882,6 +1143,8 @@ class WSTracker:
 
         now = time.time()
         for node_id, entered in list(self._node_entered_at.items()):
+            if node_id in self._cached_node_ids:
+                continue
             cls = self._node_types.get(node_id, "")
             if not cls:
                 continue
@@ -909,7 +1172,7 @@ class WSTracker:
         Returns:
             0~100 的浮点数。
         """
-        total = self._step_info.total_units
+        total = self._effective_total_units()
         if total <= 0:
             raw = 0.0
         else:
@@ -920,6 +1183,11 @@ class WSTracker:
             pct = min(raw * 100.0, 99.0)
         self._last_pct = max(self._last_pct, pct)
         return self._last_pct
+
+    def _effective_total_units(self) -> float:
+        """Return runtime total units after removing cached nodes."""
+        total = float(getattr(self._step_info, "total_units", 0.0) or 0.0)
+        return max(0.0, total - self._cached_units)
 
     def _build_status_message(self, pct: float) -> str:
         """构造可读的状态消息。

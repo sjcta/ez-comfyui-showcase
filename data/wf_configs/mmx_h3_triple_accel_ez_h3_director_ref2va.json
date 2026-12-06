@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "workflow": "mmx_h3_triple_accel_ez_h3_director_ref2va.json",
+  "fields": [
+    {
+      "key": "136::__multi_reference_images",
+      "zone": "user_input",
+      "visible": true,
+      "label": "参考素材（图 / 视频 / 音频）",
+      "order": 0,
+      "type": "multi_image_refs",
+      "value": "[]",
+      "min": 0,
+      "max": 9,
+      "hint": "可选；支持最多 9 张参考图、3 个参考视频、3 个独立参考音频。EZ H3 Director 会读取实际图像/视频帧和原始用户提示词，生成官方 Ref2VA 提示词；音频不发送给 VLM，只作为原生 H3 音频参考输入。"
+    },
+    {
+      "key": "136::__multi_reference_videos",
+      "zone": "hidden",
+      "visible": false,
+      "label": "多参考视频",
+      "order": 1,
+      "type": "multi_video_refs",
+      "value": "[]",
+      "max": 3
+    },
+    {
+      "key": "136::__multi_reference_audios",
+      "zone": "hidden",
+      "visible": false,
+      "label": "多参考音频",
+      "order": 2,
+      "type": "multi_audio_refs",
+      "value": "[]",
+      "max": 3
+    },
+    {
+      "key": "136::__h3_resolution_quality",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频质量",
+      "order": 3,
+      "type": "h3_resolution_quality",
+      "value": "0.4MP",
+      "options": [
+        "0.4MP",
+        "0.7MP",
+        "1MP",
+        "2MP"
+      ],
+      "hint": "这里是第一阶段的基础分辨率；LBH 3D learned latent upscaler 会在采样中途放大视频 latent，再由 H3 完成剩余去噪。建议从 0.4MP 开始，2x 的最终像素量约为基础画质的 4 倍。"
+    },
+    {
+      "key": "153::__h3_upscale_scale",
+      "zone": "user_input",
+      "visible": true,
+      "label": "Latent 放大倍率",
+      "order": 4,
+      "type": "select",
+      "value": "2x",
+      "options": [
+        "1.5x",
+        "2x",
+        "2.5x"
+      ],
+      "hint": "放大宽和高，不改变视频时长。0.4MP + 1.5x 已通过 15 秒/362 帧真实尺寸 smoke；2x 为默认，2.5x 显存和耗时最高。不同倍率使用独立的 DGX 实测安全预算，未验证的更高画质/更长组合仍会在入队前明确拒绝。"
+    },
+    {
+      "key": "600::creative_brief",
+      "zone": "user_input",
+      "visible": true,
+      "label": "提示词",
+      "order": 5,
+      "type": "textarea",
+      "hint": "输入动作与镜头意图，可使用 @图片1~9、@视频1~3、@音频1~3；EZ H3 Director 会在采样前读取已上传参考素材并生成 Ref2VA 提示词。"
+    },
+    {
+      "key": "136::width",
+      "zone": "user_input",
+      "visible": true,
+      "label": "宽度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "136::height",
+      "zone": "user_input",
+      "visible": true,
+      "label": "高度",
+      "order": 7,
+      "type": "number"
+    },
+    {
+      "key": "136::length",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频帧数（由时长自动换算）",
+      "order": 7,
+      "type": "number",
+      "hint": "由「视频时长」自动换算为 17k+5 对齐帧数（官方 24fps）。"
+    },
+    {
+      "key": "136::__duration_seconds",
+      "zone": "user_input",
+      "visible": true,
+      "label": "视频时长",
+      "order": 7,
+      "type": "h3_duration",
+      "value": "5",
+      "presets": [
+        5,
+        10,
+        15
+      ],
+      "min": 1,
+      "max": 15,
+      "step": 1,
+      "hint": "官方固定 24fps；可选 5/10/15 秒或自定义，模型时长上限约 15 秒。"
+    },
+    {
+      "key": "136::__audio_mode",
+      "zone": "user_input",
+      "visible": true,
+      "label": "音频",
+      "order": 8,
+      "type": "h3_audio_mode",
+      "value": "native",
+      "options": [
+        {
+          "value": "native",
+          "label": "原生音频"
+        },
+        {
+          "value": "ambient_only",
+          "label": "仅环境音（无配乐）"
+        },
+        {
+          "value": "silent",
+          "label": "静音"
+        }
+      ],
+      "hint": "原生音频含模型生成的配乐；「仅环境音」用 non_diegetic_music: N/A 关掉配乐；「静音」同时关掉环境声与配乐。"
+    },
+    {
+      "key": "129::noise_seed",
+      "zone": "user_input",
+      "visible": true,
+      "label": "随机种子",
+      "order": 9,
+      "type": "seed"
+    },
+    {
+      "key": "136::ref_image_size",
+      "zone": "advanced",
+      "visible": true,
+      "label": "参考图精度",
+      "order": 0,
+      "type": "select",
+      "options": [
+        "match",
+        "max"
+      ],
+      "hint": "match 更省显存且更快；max 最长边参考精度更高但显著变慢。",
+      "value": "max"
+    },
+    {
+      "key": "124::steps",
+      "visible": false,
+      "zone": "hidden",
+      "label": "固定总采样步数",
+      "order": 1,
+      "type": "number",
+      "value": 20
+    },
+    {
+      "key": "124::scheduler",
+      "visible": false,
+      "zone": "hidden",
+      "label": "固定调度器",
+      "order": 2,
+      "type": "select",
+      "options": [
+        "simple",
+        "beta",
+        "normal"
+      ],
+      "value": "simple"
+    },
+    {
+      "key": "151::step",
+      "zone": "hidden",
+      "visible": false,
+      "label": "第一阶段切分步数",
+      "order": 3,
+      "type": "number",
+      "value": 12
+    },
+    {
+      "key": "153::model_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "LBH H3 3D Learned Latent Upscaler",
+      "order": 4,
+      "type": "text",
+      "value": "minimax_h3_latent_upscaler_3d_fp16.safetensors"
+    },
+    {
+      "key": "146::filename_prefix",
+      "zone": "output",
+      "visible": true,
+      "label": "输出文件前缀",
+      "order": 0,
+      "type": "text"
+    },
+    {
+      "key": "127::unet_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Ref2VA INT8 ConvRot 扩散模型",
+      "order": 0,
+      "type": "text",
+      "value": "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    },
+    {
+      "key": "128::clip_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "Heretic NVFP4 文本编码器",
+      "order": 1,
+      "type": "text",
+      "value": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+    },
+    {
+      "key": "128::type",
+      "zone": "hidden",
+      "visible": false,
+      "label": "MiniMax CLIP 类型",
+      "order": 2,
+      "type": "text",
+      "value": "minimax"
+    },
+    {
+      "key": "119::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频 VAE",
+      "order": 3,
+      "type": "text"
+    },
+    {
+      "key": "120::vae_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "音频 VAE",
+      "order": 4,
+      "type": "text"
+    },
+    {
+      "key": "123::sampler_name",
+      "zone": "hidden",
+      "visible": false,
+      "label": "采样器",
+      "order": 5,
+      "type": "text"
+    },
+    {
+      "key": "124::denoise",
+      "zone": "hidden",
+      "visible": false,
+      "label": "降噪强度",
+      "order": 6,
+      "type": "number"
+    },
+    {
+      "key": "145::fps",
+      "zone": "hidden",
+      "visible": false,
+      "label": "帧率",
+      "order": 7,
+      "type": "number"
+    },
+    {
+      "key": "145::bit_depth",
+      "zone": "hidden",
+      "visible": false,
+      "label": "位深",
+      "order": 8,
+      "type": "number"
+    },
+    {
+      "key": "146::format",
+      "zone": "hidden",
+      "visible": false,
+      "label": "输出格式",
+      "order": 9,
+      "type": "text"
+    },
+    {
+      "key": "146::codec",
+      "zone": "hidden",
+      "visible": false,
+      "label": "视频编码",
+      "order": 10,
+      "type": "text"
+    }
+  ]
+}

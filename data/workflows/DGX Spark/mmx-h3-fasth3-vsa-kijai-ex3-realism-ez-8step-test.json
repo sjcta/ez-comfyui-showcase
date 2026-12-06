@@ -1,0 +1,21 @@
+{
+  "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors", "weight_dtype": "default"}, "_meta": {"title": "Kijai FastH3 VSA INT8"}},
+  "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": "h3-realism-people-t2v-i2v-r2v.safetensors", "strength_model": 0.75}, "_meta": {"title": "Realism People LoRA（不向提示词注入触发词）"}},
+  "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "type": "minimax", "device": "default"}},
+  "4": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"}},
+  "5": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_h3_audio_vae_fp32.safetensors"}},
+  "6": {"class_type": "LoadImage", "inputs": {"image": "community-sample/reference_identity.png"}, "_meta": {"title": "人物参考图"}},
+  "8": {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": {"prompt": ["600", 0], "width": 864, "height": 480, "length": 102, "ref_image_size": "match", "clip": ["3", 0], "vae": ["4", 0], "audio_vae": ["5", 0], "ref_images.ref_image_0": ["6", 0], "ref_audios.ref_audio_0": ["310", 0]}, "_meta": {"title": "社区 Sample Ref2VA Conditioning"}},
+  "9": {"class_type": "RandomNoise", "inputs": {"noise_seed": 4242}},
+  "10": {"class_type": "BasicGuider", "inputs": {"model": ["2", 0], "conditioning": ["8", 0]}},
+  "11": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "res_multistep"}},
+  "12": {"class_type": "BasicScheduler", "inputs": {"model": ["2", 0], "scheduler": "simple", "steps": 8, "denoise": 1.0}},
+  "13": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["9", 0], "guider": ["10", 0], "sampler": ["11", 0], "sigmas": ["12", 0], "latent_image": ["8", 1]}},
+  "14": {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["4", 0]}},
+  "15": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["13", 0], "vae": ["5", 0]}},
+  "16": {"class_type": "CreateVideo", "inputs": {"images": ["14", 0], "audio": ["15", 0], "fps": 24.0, "bit_depth": 8}},
+  "17": {"class_type": "SaveVideo", "inputs": {"video": ["16", 0], "filename_prefix": "video/community/mmx-h3-fasth3-vsa-kijai-ex3-realism-ez-8step", "format": "mp4", "codec": "h264"}},
+  "310": {"class_type": "LoadAudio", "inputs": {"audio": "community-sample/reference_voice.wav"}, "_meta": {"title": "声音参考"}},
+  "600": {"class_type": "EZ_H3_MultimodalPromptDirector", "inputs": {"creative_brief": "@图1定义唯一出镜人物 S1，严格保持她的身份、脸部、身材比例、发型和白色针织连衣裙。@音频1仅用于 S1 的音色与说话方式参考，不复述参考音频中的任何词句。一个连续的 4 秒写实手持自拍 Vlog 镜头：早晨繁忙的城市街道上，S1 手持相机快步向前，步伐带来自然的上半身起伏，头发和针织面料随运动响应，行人和店铺在背景中形成清晰视差；相机在跟随运动的同时平稳缓慢推近。保持自然手部、清晰脸部细节、连续行走，不切镜，不出现字幕或可见文字。\n\n[0-4秒｜S1现场开口对白]\nS1 看向镜头，以清晰自然的普通话逐字说出：「快速看懂优势、劣势、机会和威胁。」\n\n环境声为轻微车流、脚步与远处模糊人声，均低于对白；加入克制、轻快的打击乐律动并压在对白下方。只有以上引号内的句子允许成为可听语音，人物不得朗读模型名、LoRA 名、控制词、标签、元数据或制作指令。", "task_mode": "Ref2VA", "duration": 4.0, "audio_mode": "native", "temperature": 0.0, "max_tokens": 1800, "image_1": ["6", 0], "audio_1": ["310", 0]}, "_meta": {"title": "EZ H3 多模态提示词导演（无裸触发词）"}},
+  "601": {"class_type": "EZ_H3_FinalPromptCapture", "inputs": {"prompt": ["600", 0]}, "_meta": {"title": "最终采样提示词记录"}}
+}

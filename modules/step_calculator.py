@@ -9,7 +9,6 @@ denoise 未考虑、steps 链路解析不完整等系统性缺陷。
 依赖: config.py (NodeCategory), time_estimator.py (TimeEstimator)
 """
 
-import json
 import math
 from dataclasses import dataclass, field
 from typing import Any
@@ -32,7 +31,7 @@ class StepInfo:
         sampler_steps: {node_id: effective_steps} — 采样器/超分器有效步数。
         node_repeats: {node_id: repeat_count} — 循环节点的预估重复次数。
         node_order: 节点拓扑排序（processing order）。
-        time_estimates: {node_id: expected_seconds} — 仅 weight=0 的节点。
+        time_estimates: {node_id: expected_seconds} — 用时长平滑推进的节点。
     """
     total_units: float = 0.0
     node_weights: dict[str, float] = field(default_factory=dict)
@@ -58,6 +57,8 @@ class StepCalculator:
     # ── 进度预算：采样/真超分是主要等待时间，其它节点只占准备/收尾 ──
     LONG_RUNNING_BUDGET: float = 90.0
     OTHER_NODE_BUDGET: float = 10.0
+    SAMPLER_SECONDS_PER_STEP: float = 4.0
+    MIN_ACTIVE_SECONDS: float = 1.0
 
     # ── 主入口 ───────────────────────────────────────────────────────────
 
@@ -85,7 +86,9 @@ class StepCalculator:
                     node_titles[str(nid)] = title
 
         active_nodes: list[str] = []
+        active_expected_seconds: dict[str, float] = {}
         normal_node_units: dict[str, float] = {}
+        resolution_hint = self._resolve_resolution_hint(workflow)
 
         # 第二步：按节点类型收集权重意图
         for nid in self._topological_sort(workflow):
@@ -115,6 +118,9 @@ class StepCalculator:
                 result.sampler_steps[nid] = steps
                 result.node_repeats[nid] = self._estimate_node_repeats(nid, workflow)
                 active_nodes.append(nid)
+                active_expected_seconds[nid] = self._sampler_expected_seconds(
+                    steps, result.node_repeats[nid]
+                )
 
             elif cat == "upscale":
                 steps = self._calc_upscale_steps(nid, workflow)
@@ -122,20 +128,37 @@ class StepCalculator:
                 result.node_repeats[nid] = self._estimate_node_repeats(nid, workflow)
                 if steps == 0:
                     # 无 steps 参数节点 → 时长推算
-                    resolution = self._resolve_resolution_hint(workflow)
-                    expected = TimeEstimator.estimate(cls, resolution)
+                    expected = TimeEstimator.estimate(cls, resolution_hint)
                     result.time_estimates[nid] = expected
+                    active_expected_seconds[nid] = expected
+                else:
+                    active_expected_seconds[nid] = self._sampler_expected_seconds(
+                        steps, result.node_repeats[nid]
+                    )
                 active_nodes.append(nid)
+
+            elif self._is_time_estimated_loader(cls):
+                expected = TimeEstimator.estimate(cls, resolution_hint)
+                result.time_estimates[nid] = expected
+                active_nodes.append(nid)
+                active_expected_seconds[nid] = expected
 
             else:
                 # LOADER / WEIGHT_1 / 未归类 → weight=1
                 normal_node_units[nid] = 1.0
 
-        # 第三步：把采样/超分固定在 90% 预算里，其它节点共享 10%。
+        # 第三步：把采样/超分/冷启动 loader 放进长耗时预算，并按预计耗时分配。
         if active_nodes:
-            active_weight = self.LONG_RUNNING_BUDGET / len(active_nodes)
+            total_active_seconds = sum(
+                max(self.MIN_ACTIVE_SECONDS, active_expected_seconds.get(nid, self.MIN_ACTIVE_SECONDS))
+                for nid in active_nodes
+            )
             for nid in active_nodes:
-                result.node_weights[nid] = active_weight
+                seconds = max(
+                    self.MIN_ACTIVE_SECONDS,
+                    active_expected_seconds.get(nid, self.MIN_ACTIVE_SECONDS),
+                )
+                result.node_weights[nid] = self.LONG_RUNNING_BUDGET * (seconds / total_active_seconds)
 
             normal_total = sum(normal_node_units.values())
             if normal_total > 0:
@@ -240,6 +263,8 @@ class StepCalculator:
 
     def _resolve_sampler_steps(self, nid: str, workflow: dict) -> int:
         """Resolve sampler steps, including custom samplers fed by scheduler nodes."""
+        if workflow.get(nid, {}).get("class_type") == "T8QwenImage21FunAccPDD4Step":
+            return 4
         direct_steps = self._resolve_steps_or_default(nid, "steps", 0, workflow)
         if direct_steps > 0:
             return direct_steps
@@ -314,6 +339,18 @@ class StepCalculator:
                 return 1
 
         return max(1, self._estimate_scail2_loop_count(workflow))
+
+    def _sampler_expected_seconds(self, steps: int, repeats: int = 1) -> float:
+        """Estimate sampler-like runtime from effective step count."""
+        return max(
+            self.MIN_ACTIVE_SECONDS,
+            float(max(1, int(steps))) * float(max(1, int(repeats))) * self.SAMPLER_SECONDS_PER_STEP,
+        )
+
+    @staticmethod
+    def _is_time_estimated_loader(class_type: str) -> bool:
+        """Loaders can dominate cold starts, so include calibrated ones in active progress."""
+        return class_type in NodeCategory.LOADER and TimeEstimator.has_default(class_type)
 
     def _estimate_scail2_loop_count(self, workflow: dict) -> int:
         """Estimate SCAIL-2 easy-forLoop iterations from frame cap and segment length."""

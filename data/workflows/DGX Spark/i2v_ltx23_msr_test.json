@@ -5,7 +5,7 @@
         "320:310",
         0
       ],
-      "filename_prefix": "video/LTX_2.3_MSR_test",
+      "filename_prefix": "video/LTX_2.3_MSR_V2",
       "format": "auto",
       "codec": "auto"
     },
@@ -48,6 +48,15 @@
     "class_type": "LoadImage",
     "_meta": {
       "title": "背景参考"
+    }
+  },
+  "273": {
+    "inputs": {
+      "image": "subject_reference_4.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "主体参考 4"
     }
   },
   "320:276": {
@@ -179,7 +188,7 @@
         "320:316",
         0
       ],
-      "lora_name": "ltx/LTX-2.3-Licon-MSR-V1.safetensors",
+      "lora_name": "ltx/LTX-2.3-Licon-MSR-V2.safetensors",
       "strength_model": 1
     },
     "class_type": "LTXICLoRALoaderModelOnly",
@@ -201,6 +210,10 @@
         "271",
         0
       ],
+      "4": [
+        "273",
+        0
+      ],
       "background": [
         "272",
         0
@@ -213,7 +226,7 @@
         "320:299",
         0
       ],
-      "frame_count": 25
+      "frame_count": "65"
     },
     "class_type": "LiconMSR",
     "_meta": {
@@ -310,7 +323,7 @@
   },
   "320:299": {
     "inputs": {
-      "value": 768
+      "value": 1280
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -328,7 +341,7 @@
   },
   "320:301": {
     "inputs": {
-      "value": 1
+      "value": 8
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -438,7 +451,7 @@
   },
   "320:312": {
     "inputs": {
-      "value": 512
+      "value": 720
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -497,7 +510,7 @@
   },
   "320:319": {
     "inputs": {
-      "value": "Cinematic one-second test shot using multiple subject references. Keep the identities, clothing colors, and background composition from the reference images. A calm subject turns slightly toward camera, soft daylight, stable motion, natural ambience."
+      "value": "Keep every referenced subject's identity, clothing, objects, and visual details consistent. Use the last reference image as the scene background. Compose the subjects naturally according to their roles and relationships, with coherent motion, stable temporal progression, cinematic lighting, and synchronized natural ambience."
     },
     "class_type": "PrimitiveStringMultiline",
     "_meta": {

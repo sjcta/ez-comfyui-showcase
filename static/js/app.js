@@ -23,17 +23,7 @@
   let historyItems = [];
   let currentTargetInstance = '';
   let currentTargetNodeId = '';
-  let _histVisibleCount = 0;
-  let _lastRenderedHistCount = 0;
-
-  /** Calculate how many columns the masonry grid currently has */
-  
-
-  /** Load 2 rows worth of items */
-  
-
-  /** Initialize first batch (called once after first history load) */
-  
+  let activeConfirmResolver = null;
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);
@@ -71,6 +61,24 @@
       if (opts.removeAfterClose && el.parentNode) el.parentNode.removeChild(el);
       if (typeof opts.afterClose === 'function') opts.afterClose(el);
     }, delay);
+  }
+  function resolveVisibleConfirm(value) {
+    const resolver = activeConfirmResolver;
+    activeConfirmResolver = null;
+    const modal = $('#confirmModal');
+    if (modal) setModalOpen(modal, false);
+    if (resolver) resolver(Boolean(value));
+  }
+  function requestVisibleConfirm(message) {
+    const modal = $('#confirmModal');
+    const text = $('#confirmText');
+    if (!modal || !text) return Promise.resolve(window.confirm(message));
+    if (activeConfirmResolver) resolveVisibleConfirm(false);
+    text.textContent = String(message || '确认？');
+    setModalOpen(modal, true);
+    return new Promise((resolve) => {
+      activeConfirmResolver = resolve;
+    });
   }
   function initSiteVersionBadge() {
     const badge = $('#siteVersionBadge');
@@ -118,8 +126,14 @@
   function getWFType(name) {
     if (!name) return '';
     const n = name.toLowerCase();
-    if (n.startsWith('i2v') || n.includes('-i2v') || n.includes('_i2v')) return { text: '图生视频', cls: 'wf-tag-i2v' };
-    if (n.startsWith('t2v') || n.includes('-t2v') || n.includes('_t2v')) return { text: '文生视频', cls: 'wf-tag-t2v' };
+    if (n === '__cloud_minimax_text_to_music__') return { text: '音乐', cls: 'wf-tag-music' };
+    if (n === '__cloud_minimax_text_to_speech__') return { text: '语音TTS', cls: 'wf-tag-speech' };
+    const isH3Video = /(?:mmx[_-]?h3|minimax[_-]?h3|fasth3|fastvideo)/.test(n);
+    const isLtxVideo = /(?:^|[-_])ltx(?:\d|video)?(?:[-_.]|$)/.test(n) || n.includes('ltx');
+    const isVideo = /(?:^|[-_])(?:t2v|i2v|r2v|v2v|rv2v|video)(?:[-_.]|$)/.test(n) || n.includes('longcat_avatar');
+    if (isLtxVideo) return { text: '视频(LTX)', cls: 'wf-tag-video' };
+    if (isH3Video) return { text: '视频(MMX-H3)', cls: 'wf-tag-video' };
+    if (isVideo) return { text: '视频（其他）', cls: 'wf-tag-video' };
     if (n.startsWith('i2i') || n.includes('-i2i') || n.includes('_i2i')) return { text: '图生图', cls: 'wf-tag-i2i' };
     if (n.startsWith('t2i') || n.includes('-t2i') || n.includes('_t2i')) return { text: '文生图', cls: 'wf-tag-t2i' };
     return '';
@@ -130,6 +144,9 @@
     if (t === '图生图') return 'wf-tag-i2i';
     if (t === '文生视频') return 'wf-tag-t2v';
     if (t === '图生视频') return 'wf-tag-i2v';
+    if (t === '视频(MMX-H3)' || t === '视频(LTX)' || t === '视频（其他）') return 'wf-tag-video';
+    if (t === '音乐' || /音乐|music/i.test(t)) return 'wf-tag-music';
+    if (/语音|TTS/i.test(t)) return 'wf-tag-speech';
     if (/视频/.test(t)) return 'wf-tag-video';
     if (t === '放大') return 'wf-tag-cat';
     if (/^\d+K$/i.test(t)) return 'wf-tag-res';
@@ -138,6 +155,10 @@
   /** Prefer metadata tags[0] over filename guess, keep CSS class from filename. */
   function wfTag(name, metaTags) {
     const fallback = getWFType(name);
+    // Video family is derived from the workflow identity, so stale legacy
+    // primary tags such as 文生图/视频制作 cannot put a video card in an
+    // image category.
+    if (fallback && /^视频/.test(fallback.text)) return fallback;
     if (metaTags && metaTags.length > 0) {
       return { text: metaTags[0], cls: tagClassForText(metaTags[0], fallback) };
     }
@@ -241,24 +262,24 @@
   }
   function _queueBarHtml(running, pending) {
     var total = running + pending;
-    if (total === 0) return '<span style="color:var(--dim);font-size:11px">\u65e0</span>';
+    if (total === 0) return '<span class="inst-queue-empty">\u65e0</span>';
     var html = '';
     // Running segment(s) — green
     for (var i = 0; i < running; i++) {
-      html += '<div style="flex:1;height:8px;background:var(--green);border-radius:2px;min-width:4px"></div>';
+      html += '<div class="inst-queue-segment is-running"></div>';
     }
     // Pending segment(s) — yellow dashed
     for (var i = 0; i < pending; i++) {
-      html += '<div style="flex:1;height:8px;background:#f59e0b;border-radius:2px;opacity:0.6;min-width:4px"></div>';
+      html += '<div class="inst-queue-segment is-pending"></div>';
     }
-    if (!html) html = '<div style="flex:1;height:8px;background:var(--border);border-radius:2px"></div>';
+    if (!html) html = '<div class="inst-queue-segment is-idle"></div>';
     return html;
   }
 
   async function _refreshInstCards() {
     var box = $('#instCards');
     if (!box) return;
-    box.innerHTML = '<div style="color:var(--dim);font-size:12px;padding:8px">\u52a0\u8f7d\u4e2d...</div>';
+    box.innerHTML = '<div class="inst-card-message">\u52a0\u8f7d\u4e2d...</div>';
     try {
       var r = await fetch(API + '/api/comfyui/status');
       var d = await r.json();
@@ -281,7 +302,7 @@
         for (var idx = 0; idx < group.items.length; idx++) {
         var inst = group.items[idx];
         var statusCls = inst.up ? 'on' : 'off';
-        var btnLabel = inst.up ? '<svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:3px"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/></svg>\u505c\u6b62' : '<svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:3px"><polygon points="5,3 22,12 5,21" fill="currentColor"/></svg>\u542f\u52a8';
+        var btnLabel = inst.up ? '<svg class="inst-card-btn-icon" width="12" height="12" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/></svg>\u505c\u6b62' : '<svg class="inst-card-btn-icon" width="12" height="12" viewBox="0 0 24 24"><polygon points="5,3 22,12 5,21" fill="currentColor"/></svg>\u542f\u52a8';
         var btnCls = inst.up ? 'stop' : 'start';
         var groupLabel = groupMap[inst.loaded_group] || inst.loaded_group || '';
         var stateText = !inst.up
@@ -298,7 +319,7 @@
           statusCls +
           '"></span> \u5b9e\u4f8b ' +
           inst.name +
-          ' <span style="color:var(--dim);font-size:11px">:' +
+          ' <span class="inst-card-port">:' +
           inst.port +
           '</span></div>' +
           '<button class="inst-card-btn ' +
@@ -336,17 +357,17 @@
         html += '</div>';
         }
       }
-      if (!html) html = '<div style="color:var(--dim);font-size:12px;padding:8px">\u6682\u65e0 ComfyUI \u5b9e\u4f8b</div>';
+      if (!html) html = '<div class="inst-card-message">\u6682\u65e0 ComfyUI \u5b9e\u4f8b</div>';
       box.innerHTML = html;
     } catch (e) {
       box.innerHTML =
-        '<div style="color:#ef4444;font-size:12px;padding:8px">\u52a0\u8f7d\u5931\u8d25: ' + escH(e.message) + '</div>';
+        '<div class="inst-card-message is-error">\u52a0\u8f7d\u5931\u8d25: ' + escH(e.message) + '</div>';
     }
   }
   async function _refreshGpuCards() {
     var box = $('#instCards');
     if (!box) return;
-    box.innerHTML = '<div style="color:var(--dim);font-size:12px;padding:8px">\u52a0\u8f7d\u4e2d...</div>';
+    box.innerHTML = '<div class="inst-card-message">\u52a0\u8f7d\u4e2d...</div>';
     try {
       var r = await fetch(API + '/api/gpu-processes');
       var d = await r.json();
@@ -354,7 +375,7 @@
       var html = '<div class="popup-section-title">\u5360\u7528 GPU \u663e\u5b58\u7684\u8fdb\u7a0b</div>';
       if (procs.length === 0)
         html +=
-          '<div style="color:var(--dim);font-size:12px;padding:8px">\u65e0\u5176\u4ed6\u663e\u5b58\u5360\u7528\u8fdb\u7a0b</div>';
+          '<div class="inst-card-message">\u65e0\u5176\u4ed6\u663e\u5b58\u5360\u7528\u8fdb\u7a0b</div>';
       for (var i = 0; i < procs.length; i++) {
         var p = procs[i];
         html +=
@@ -384,7 +405,7 @@
       box.innerHTML = html;
     } catch (e) {
       box.innerHTML =
-        '<div style="color:#ef4444;font-size:12px;padding:8px">\u52a0\u8f7d\u5931\u8d25: ' + escH(e.message) + '</div>';
+        '<div class="inst-card-message is-error">\u52a0\u8f7d\u5931\u8d25: ' + escH(e.message) + '</div>';
     }
   }
   async function toggleInst(name, start) {
@@ -451,15 +472,6 @@
   
 
   
- // zone-aware field metadata for current workflow
-
-  
-
-  
-
-  
-
-  // initDropZone removed — upload card is built into loadWorkflows
   console.log("[BOOT] mid-1");
 
   
@@ -495,7 +507,7 @@
 
   function formatJobElapsedWithEstimate(startTime, estimateLabel) {
     const elapsed = formatElapsed(startTime);
-    return estimateLabel ? `${elapsed} (${estimateLabel})` : elapsed;
+    return estimateLabel ? `${elapsed}（${estimateLabel}）` : elapsed;
   }
 
 
@@ -510,17 +522,6 @@
 
   
 
-  
-
-  
-
-  /** Build a single history card HTML string */
-  
-
-  /** Append newly visible history cards without rebuilding the DOM (no flicker) */
-  
-
-  
   
 
   
@@ -542,11 +543,87 @@
     var label = '终止本次出图？';
     if (!confirm(label)) return;
     try {
-      await window.CW.auth.apiFetch(`${API}/api/jobs/${jobId}`, { method: 'DELETE' });
+      const r = await window.CW.auth.apiFetch(`${API}/api/jobs/${jobId}`, { method: 'DELETE' });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || r.status);
+      }
       delete jobs[jobId];
       window.CW.renderGallery();
     } catch (e) {
-      console.error('cancelJob:', e);
+      alert('取消失败: ' + e.message);
+    }
+  }
+
+  function isCloudJob(job) {
+    return !!job && (job.executor_type === 'cloud_api' || String(job.workflow || '').indexOf('__cloud_minimax_') === 0);
+  }
+
+  function rerenderAfterCloudControl() {
+    if (window.CW.forceGalleryRerender) window.CW.forceGalleryRerender();
+    else if (window.CW.renderGallery) window.CW.renderGallery();
+  }
+
+  async function pauseCloudJob(jobId) {
+    var j = jobs[jobId];
+    if (!j) return;
+    try {
+      const r = await window.CW.auth.apiFetch(`${API}/api/me/cloud-jobs/${encodeURIComponent(jobId)}/pause`, { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || r.status);
+      if (d.job) jobs[jobId] = d.job;
+      rerenderAfterCloudControl();
+    } catch (e) {
+      alert('暂停云端任务失败: ' + e.message);
+    }
+  }
+
+  async function resumeCloudJob(jobId) {
+    var j = jobs[jobId];
+    if (!j) return;
+    try {
+      const r = await window.CW.auth.apiFetch(`${API}/api/me/cloud-jobs/${encodeURIComponent(jobId)}/resume`, { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || r.status);
+      if (d.job) jobs[jobId] = d.job;
+      rerenderAfterCloudControl();
+    } catch (e) {
+      alert('恢复云端任务失败: ' + e.message);
+    }
+  }
+
+  async function retryCloudJob(jobId) {
+    var j = jobs[jobId];
+    if (!j) return;
+    try {
+      const r = await window.CW.auth.apiFetch(`${API}/api/me/cloud-jobs/${encodeURIComponent(jobId)}/retry`, { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || r.status);
+      if (d.job) jobs[jobId] = d.job;
+      if (window.CW.toast) window.CW.toast(d.remote_task_reused ? '继续获取已有 MiniMax 任务结果，不会重复提交' : '云端任务已重新排队', 'success');
+      rerenderAfterCloudControl();
+    } catch (e) {
+      alert('重试云端任务失败: ' + e.message);
+    }
+  }
+
+  async function cancelCloudJob(jobId) {
+    var j = jobs[jobId];
+    if (!j) return;
+    var activeRemote = !!j.provider_task_id && ['submitting', 'generating', 'downloading'].includes(String(j.status || ''));
+    if (activeRemote) {
+      alert('该任务已提交到 MiniMax，当前不能删除本地记录；请等待远端任务结束。');
+      return;
+    }
+    if (!await requestVisibleConfirm(j.status === 'done' ? '删除云端任务记录？已保存的结果文件会保留。' : '删除这条云端任务？')) return;
+    try {
+      const r = await window.CW.auth.apiFetch(`${API}/api/me/cloud-jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || r.status);
+      delete jobs[jobId];
+      rerenderAfterCloudControl();
+    } catch (e) {
+      alert('删除云端任务失败: ' + e.message);
     }
   }
 
@@ -648,15 +725,6 @@
 
   
 
-  /** Enable drag-to-scroll on horizontal scroll containers */
-  
-
-  /** Show a floating toast notification */
-
-
-/** Clear the prompt textarea and hide the clear button */
-
-
 function init() {
   if (window.CW.__appInitDone) return;
   window.CW.__appInitDone = true;
@@ -678,7 +746,12 @@ function init() {
     }
   // Clear button clears prompt and focuses input
   // (always visible — toggled in HTML)
-  (()=>{var el=$('#btnGenerate');if(el)el.addEventListener('click',function(){if(window.CW.doGenerate)window.CW.doGenerate();});})();
+  (()=>{
+    var direct = $('#btnGenerate');
+    if (direct) direct.addEventListener('click', function() {
+      if (window.CW.doGenerate) window.CW.doGenerate({ optimizeBeforeSubmit: false });
+    });
+  })();
     ($('#lightbox')||{})['addEventListener']('click', (e) => {
       var stage = $('#lbStage');
       if (e.target === $('#lbImg') && stage && stage.classList.contains('lb-image-zoomed')) return;
@@ -921,6 +994,13 @@ function init() {
   console.log('[BOOT] before Object.assign');
   Object.assign(window.CW, {
     cancelJob,
+    cancelCloudJob,
+    _confirmResolve: resolveVisibleConfirm,
+    requestVisibleConfirm,
+    pauseCloudJob,
+    resumeCloudJob,
+    retryCloudJob,
+    isCloudJob,
     pauseJob,
     resumeJob,
     dismissJob,

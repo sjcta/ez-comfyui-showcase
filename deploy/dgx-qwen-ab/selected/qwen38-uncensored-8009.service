@@ -1,0 +1,13 @@
+[Unit]
+Description=Qwen3.8-27B Unsloth NVFP4 MTP-3 selected secondary on8009
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/sjcta/.config/qwen-selected/start_selected.py
+ExecStop=-/usr/bin/docker stop -t 20 qwen38-uncensored-llm
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=default.target

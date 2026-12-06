@@ -1,0 +1,29 @@
+[
+  {
+    "job_id": "job_1788801615379_8797",
+    "mode": "音色设计",
+    "status": "done",
+    "instance": "FireRedTTS3",
+    "execution_sec": 21.1,
+    "asr": "欢迎来到语音工作室今天我们测试统一入口",
+    "output": "8cf58bf5/2026-09-08/tts_fireredtts3_int8_0001.flac"
+  },
+  {
+    "job_id": "job_1788801630907_1546",
+    "mode": "声音克隆",
+    "status": "done",
+    "instance": "FireRedTTS3",
+    "execution_sec": 19.3,
+    "asr": "统一入口已经接通声音克隆功能",
+    "output": "8cf58bf5/2026-09-08/tts_fireredtts3_int8_0002.flac"
+  },
+  {
+    "job_id": "job_1788801631862_4553",
+    "mode": "声学编辑（实验）",
+    "status": "done",
+    "instance": "FireRedTTS3",
+    "execution_sec": 15.6,
+    "asr": "你好欢迎来到声音实验室今天我们一起探索语音的无限可能",
+    "output": "8cf58bf5/2026-09-08/tts_fireredtts3_int8_0003.flac"
+  }
+]

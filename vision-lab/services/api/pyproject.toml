@@ -1,0 +1,9 @@
+[project]
+name = "vision-lab-api"
+version = "0.1.0"
+description = "Independent API service for Vision Lab."
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Vision Lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="src/styles.css?v=20260629-composer-v1" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="app-frame" aria-label="Vision Lab">
+        <header class="topbar">
+          <button class="brand" type="button" data-view="studio" aria-label="回到 Studio">
+            <span class="brand-mark">
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M16 3 29 26H18l-2-4-2 4H3L16 3Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+                <path d="M16 9 23 22h-5l-2-4-2 4H9l7-13Z" fill="currentColor" opacity=".35" />
+              </svg>
+            </span>
+            <span>Vision Lab</span>
+          </button>
+          <button class="avatar" type="button" data-view="me" aria-label="个人中心">
+            <span class="avatar-initials" id="avatarInitials">VL</span>
+          </button>
+        </header>
+
+        <section class="view auth-view" data-panel="auth" id="authGate">
+          <div class="auth-panel">
+            <h1>开始使用 Vision Lab</h1>
+            <p>游客每天可试用 3 次；登录后同步历史与收藏。</p>
+            <div class="auth-tabs" aria-label="账号操作">
+              <button class="is-active" type="button" id="authTabRegister" data-auth-mode="register">注册</button>
+              <button type="button" id="authTabLogin" data-auth-mode="login">登录</button>
+            </div>
+            <form class="auth-form" id="registerForm">
+              <label class="form-field">
+                <span>用户名</span>
+                <input id="registerUsername" name="username" autocomplete="username" minlength="2" maxlength="24" required placeholder="例如 djj" />
+              </label>
+              <label class="form-field">
+                <span>邮箱</span>
+                <input id="registerEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+              </label>
+              <label class="form-field">
+                <span>密码</span>
+                <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="至少 6 位" />
+              </label>
+              <button class="primary-action" type="submit">注册并进入</button>
+            </form>
+            <form class="auth-form" id="loginForm" hidden>
+              <label class="form-field">
+                <span>用户名或邮箱</span>
+                <input id="loginIdentifier" name="identifier" autocomplete="username" required placeholder="用户名 / 邮箱" />
+              </label>
+              <label class="form-field">
+                <span>密码</span>
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="输入密码" />
+              </label>
+              <button class="primary-action" type="submit">登录</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="view is-active" data-panel="studio">
+          <div class="studio-step is-active" id="studioHome">
+            <section class="home-hero">
+              <h1>你想做什么？</h1>
+              <p>用最少选择完成图像反推与提示词优化。</p>
+            </section>
+            <div class="home-action-grid" aria-label="主功能">
+              <button class="home-action-card" type="button" data-studio-action="reverse_image">
+                <span class="mode-icon image" aria-hidden="true">
+                  <svg viewBox="0 0 32 32">
+                    <rect x="5" y="6" width="22" height="20" rx="4" />
+                    <circle cx="12" cy="13" r="2.4" />
+                    <path d="m8 23 6.2-6.4 4.4 4.3 2.8-3.2L25 23" />
+                  </svg>
+                </span>
+                <strong>图像反推</strong>
+                <small>上传图片，提取可复制提示词</small>
+              </button>
+              <button class="home-action-card" type="button" data-studio-action="optimize_image">
+                <span class="mode-icon magic" aria-hidden="true">
+                  <svg viewBox="0 0 32 32">
+                    <path d="m7 25 12.4-12.4" />
+                    <path d="m17.2 9.2 5.6 5.6" />
+                    <path d="M22.5 5.5v4" />
+                    <path d="M20.5 7.5h4" />
+                    <path d="M9 5.8v3" />
+                    <path d="M7.5 7.3h3" />
+                    <path d="M25 20.5v3" />
+                    <path d="M23.5 22h3" />
+                  </svg>
+                </span>
+                <strong>提示词优化</strong>
+                <small>图片或视频提示词一处完成</small>
+              </button>
+            </div>
+            <section class="home-rail-section">
+              <div class="section-heading">
+                <h2>最近项目</h2>
+                <button class="link-button" type="button" data-view="history">全部</button>
+              </div>
+              <div class="home-rail" id="homeRecentRail"></div>
+              <p class="empty-state compact" id="homeRecentEmpty">还没有项目，先生成一个结果。</p>
+            </section>
+            <section class="home-rail-section">
+              <div class="section-heading">
+                <h2>推荐模板</h2>
+                <button class="link-button" type="button" data-view="templates">模板库</button>
+              </div>
+              <div class="home-rail" id="homeTemplateRail"></div>
+            </section>
+          </div>
+
+          <div class="studio-step" id="taskInput" hidden>
+            <header class="flow-header">
+              <button class="icon-button" type="button" data-studio-action="home" aria-label="返回">‹</button>
+              <div>
+                <h1 id="taskTitle">图像反推</h1>
+                <p id="taskSubtitle">上传一张图片，选择语言和颗粒度。</p>
+              </div>
+            </header>
+
+            <section class="input-panel composer-panel" id="imageInputPanel">
+              <div class="section-heading">
+                <h2 id="imageInputTitle">图片与说明</h2>
+                <span id="imageRequirementLabel">必需</span>
+              </div>
+              <div class="composer-box">
+                <div class="field-label" id="sourceTextLabel">补充说明</div>
+                <div class="upload-zone composer-attachment" id="uploadZone" hidden>
+                  <span class="upload-empty" hidden></span>
+                  <span class="upload-preview" hidden>
+                    <button class="clear-image" type="button" aria-label="移除图片">×</button>
+                    <img id="previewImage" alt="上传预览" />
+                    <span class="upload-badge" id="uploadStatusBadge">上传中</span>
+                  </span>
+                </div>
+                <textarea id="sourceText" maxlength="1000" placeholder="可选：补充用途、风格或画面重点..."></textarea>
+                <div class="composer-footer">
+                  <label class="attach-image-button" for="imageInput" aria-label="上传图片">
+                    <input id="imageInput" type="file" accept="image/*" />
+                    <span aria-hidden="true">+</span>
+                  </label>
+                  <span class="composer-hint" id="uploadHint">点击 + 上传图片，文字可选</span>
+                  <span class="counter"><b id="charCount">0</b>/1000</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="simple-options">
+              <div class="option-group">
+                <h3>输出语言</h3>
+                <div class="chip-row" data-choice="outputLanguage">
+                  <button class="chip is-active" type="button" data-value="中文">中文</button>
+                  <button class="chip" type="button" data-value="英文">英文</button>
+                </div>
+              </div>
+              <div class="option-group">
+                <h3>颗粒度</h3>
+                <div class="chip-row" data-choice="depth">
+                  <button class="chip is-active" type="button" data-value="standard">标准</button>
+                  <button class="chip" type="button" data-value="advanced">高级</button>
+                  <button class="chip" type="button" data-value="expert">专家</button>
+                </div>
+              </div>
+              <div class="option-group" id="optimizeTypeGroup" hidden>
+                <h3>优化类型</h3>
+                <div class="chip-row" data-choice="optimizePipeline">
+                  <button class="chip is-active" type="button" data-value="optimize_image">图片提示词</button>
+                  <button class="chip" type="button" data-value="optimize_video">视频提示词</button>
+                </div>
+              </div>
+              <div class="compact-options" id="imageOptimizeOptions" hidden>
+                <label class="form-field"><span>用途</span><input id="imagePurposeInput" maxlength="80" placeholder="例如：生图、商业海报、角色设定" /></label>
+                <label class="form-field"><span>风格方向</span><input id="imageStyleInput" maxlength="80" placeholder="例如：电影感、写实、广告感" /></label>
+                <label class="form-field"><span>主体保留程度</span><input id="subjectKeepInput" maxlength="80" placeholder="例如：严格保留主体、可轻微变化" /></label>
+              </div>
+              <div class="compact-options" id="videoOptimizeOptions" hidden>
+                <label class="form-field"><span>视频长度</span><input id="videoDurationInput" maxlength="24" value="8秒" /></label>
+                <label class="form-field"><span>分辨率</span><input id="videoResolutionInput" maxlength="24" value="9:16" /></label>
+                <label class="form-field"><span>镜头风格</span><input id="videoCameraInput" maxlength="80" placeholder="例如：电影长镜头、自然跟拍" /></label>
+                <label class="form-field"><span>画面节奏</span><input id="videoPaceInput" maxlength="80" placeholder="例如：舒缓、紧凑、情绪递进" /></label>
+              </div>
+            </section>
+
+            <button class="primary-action" type="button" id="runButton">开始反推</button>
+          </div>
+
+          <div class="studio-step" id="taskResult" hidden>
+            <header class="flow-header">
+              <button class="icon-button" type="button" data-studio-action="input" aria-label="返回输入">‹</button>
+              <div>
+                <h1 id="resultTitle">反推提示词</h1>
+                <p id="resultSubtitle">默认显示可复制提示词。</p>
+              </div>
+            </header>
+            <section class="result-toolbar" aria-label="结果设置">
+              <div class="chip-row compact" data-result-choice="depth">
+                <button class="chip is-active" type="button" data-result-depth="standard">标准</button>
+                <button class="chip" type="button" data-result-depth="advanced">高级</button>
+                <button class="chip" type="button" data-result-depth="expert">专家</button>
+              </div>
+              <div class="chip-row compact" data-result-choice="language">
+                <button class="chip is-active" type="button" data-result-language="中文">中文</button>
+                <button class="chip" type="button" data-result-language="英文">英文</button>
+              </div>
+              <button class="json-toggle" type="button" id="toggleJsonView">JSON</button>
+            </section>
+            <article class="result-card result-page-card" id="resultCard">
+              <div class="result-card-head">
+                <h3 id="resultCardTitle">纯提示词</h3>
+                <span id="resultVersion">V1</span>
+              </div>
+              <textarea id="resultText" readonly></textarea>
+              <pre id="resultJsonText" hidden></pre>
+              <div class="result-tools">
+                <button type="button" id="copyResult">复制</button>
+                <button type="button" id="saveResult">保存</button>
+                <button type="button" id="regenerateResult">重新生成</button>
+              </div>
+            </article>
+            <div class="login-nudge" id="guestPrompt" hidden>
+              <span>登录后可同步历史与收藏。</span>
+              <button type="button" data-view="auth">登录 / 注册</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-panel="history">
+          <h1 class="view-title">历史记录</h1>
+          <div class="search-row">
+            <label><span>⌕</span><input id="historySearch" type="search" placeholder="搜索历史记录" /></label>
+            <button type="button" id="clearHistory" aria-label="清空历史">×</button>
+          </div>
+          <div class="filter-row" aria-label="历史筛选">
+            <button class="chip is-active" type="button" data-history-filter="all">全部</button>
+            <button class="chip" type="button" data-history-filter="reverse">图像反推</button>
+            <button class="chip" type="button" data-history-filter="optimize">图片优化</button>
+            <button class="chip" type="button" data-history-filter="video">视频优化</button>
+          </div>
+          <div class="history-list" id="historyList"></div>
+          <p class="empty-state" id="historyEmpty" hidden>没有匹配的历史记录</p>
+        </section>
+
+        <section class="view" data-panel="templates">
+          <h1 class="view-title">模板库</h1>
+          <div class="search-row compact">
+            <label><span>⌕</span><input id="templateSearch" type="search" placeholder="搜索模板" /></label>
+          </div>
+          <div class="category-scroll">
+            <button class="chip is-active" type="button" data-template-category="全部">全部</button>
+            <button class="chip" type="button" data-template-category="摄影风景">摄影风景</button>
+            <button class="chip" type="button" data-template-category="人物">人物</button>
+            <button class="chip" type="button" data-template-category="产品摄影">产品摄影</button>
+            <button class="chip" type="button" data-template-category="建筑">建筑</button>
+          </div>
+          <div class="template-grid" id="templateGrid"></div>
+          <p class="empty-state" id="templateEmpty" hidden>没有匹配的模板</p>
+        </section>
+
+        <section class="view" data-panel="settings">
+          <h1 class="view-title">设置</h1>
+          <div class="settings-group">
+            <h2>账户</h2>
+            <button class="settings-item" type="button" data-info="profile">个人资料 <span>›</span></button>
+            <button class="settings-item" type="button" data-info="pro">账户状态 <em id="settingPlanLabel">基础版</em><span>›</span></button>
+            <button class="settings-item" type="button" data-info="shared">我的共享内容 <em>待开放</em><span>›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>通用</h2>
+            <button class="settings-item" type="button" data-setting="api">模型与 API <strong id="settingProvider">Mock</strong><span>›</span></button>
+            <button class="settings-item" type="button" data-setting="language">语言 <strong id="settingLanguage">简体中文</strong><span>›</span></button>
+            <button class="settings-item" type="button" data-setting="theme">外观 <strong id="settingTheme">暗色模式</strong><span>›</span></button>
+            <button class="settings-item" type="button" data-setting="cache">清除缓存 <strong id="settingCache">128.3 MB</strong><span>›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>偏好</h2>
+            <button class="settings-item" type="button" data-setting="outputLanguage">默认输出语言 <strong id="settingOutputLanguage">中文</strong><span>›</span></button>
+            <button class="settings-item" type="button" data-setting="outputFormat">默认输出格式 <strong id="settingOutputFormat">MP4</strong><span>›</span></button>
+            <button class="settings-item" type="button" data-setting="autosave">自动保存历史 <span class="switch is-on" id="autosaveSwitch"><span></span></span></button>
+          </div>
+          <div class="settings-group">
+            <h2>关于</h2>
+            <button class="settings-item" type="button" data-info="about">关于 Vision Lab <strong>v1.2.0</strong><span>›</span></button>
+          </div>
+        </section>
+
+        <section class="view" data-panel="me">
+          <div class="profile-card">
+            <div class="profile-initials" id="profileInitials">VL</div>
+            <div>
+              <h1 id="profileName">未登录</h1>
+              <p id="profileEmail">登录后显示邮箱</p>
+            </div>
+          </div>
+          <div class="pro-banner">★ <span id="profilePlanBanner">基础版</span> <span id="profilePlanNote">Vision Lab 独立账号</span></div>
+          <div class="stats-card">
+            <span><b id="profileRunCount">0</b>生成次数</span>
+            <span><b id="profileFavoriteCount">0</b>收藏内容</span>
+            <span><b id="profilePlanStat">基础版</b>账号状态</span>
+          </div>
+          <div class="profile-menu">
+            <button type="button" data-info="favorites">☆ 我的收藏 <span>›</span></button>
+            <button type="button" data-info="pro">▣ 账户状态 <span>›</span></button>
+            <button type="button" data-info="stats">▥ 使用统计 <span>›</span></button>
+            <button type="button" data-info="exports">▤ 导出记录 <span>›</span></button>
+            <button type="button" data-info="help">? 帮助与反馈 <span>›</span></button>
+            <button type="button" data-view="settings">⚙ 设置 <span>›</span></button>
+            <button type="button" data-auth-logout>退出登录 <span>›</span></button>
+          </div>
+          <p class="version-text">Vision Lab v1.2.0</p>
+        </section>
+
+        <nav class="bottom-nav">
+          <button class="is-active" type="button" data-view="studio">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 11 8-7 8 7" /><path d="M7 10.5V20h10v-9.5" /></svg></span>
+            Studio
+          </button>
+          <button type="button" data-view="history">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2" /><path d="M4.3 12A7.7 7.7 0 1 0 6 7.1" /><path d="M4 5v4h4" /></svg></span>
+            History
+          </button>
+          <button type="button" data-view="templates">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg></span>
+            Templates
+          </button>
+          <button type="button" data-view="settings">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z" /><path d="M19 12a6.8 6.8 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a7.8 7.8 0 0 0-1.8-1L14.4 3h-4.8l-.3 3.1a7.8 7.8 0 0 0-1.8 1l-2.4-1-2 3.4 2 1.5A6.8 6.8 0 0 0 5 12c0 .3 0 .7.1 1l-2 1.5 2 3.4 2.4-1c.6.4 1.2.8 1.8 1l.3 3.1h4.8l.3-3.1c.6-.2 1.2-.6 1.8-1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z" /></svg></span>
+            Settings
+          </button>
+        </nav>
+      </main>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+    <aside class="detail-view" id="detailView" hidden>
+      <header>
+        <button type="button" id="closeDetails">‹</button>
+        <h2>结果详情</h2>
+      </header>
+      <div class="detail-tabs">
+        <button class="is-active" type="button" data-detail-tab="main">主要结果</button>
+        <button type="button" data-detail-tab="formats">其他格式</button>
+        <button type="button" data-detail-tab="quality">质量信息</button>
+      </div>
+      <article class="result-card detail-card detail-pane" data-detail-pane="main">
+        <div class="result-card-head">
+          <h3>中文提示词</h3>
+          <span>v2</span>
+        </div>
+        <p id="detailMainText"></p>
+        <div class="result-tools">
+          <button type="button" data-detail-action="copy">复制</button>
+          <button type="button" data-detail-action="save">保存</button>
+          <button type="button" data-detail-action="share">分享</button>
+        </div>
+      </article>
+      <article class="format-card detail-pane" data-detail-pane="formats" hidden>
+        <h3>英文提示词（Prompt）</h3>
+        <p id="detailEnglishText">Santorini at sunset, white buildings on the cliff, blue dome church, golden sunlight over the Mediterranean sea, cinematic lighting.</p>
+        <button type="button" data-copy-target="detailEnglishText">复制</button>
+      </article>
+      <article class="format-card detail-pane" data-detail-pane="formats" hidden>
+        <h3>结构化输出（JSON）</h3>
+        <p id="detailJsonText">JSON 格式数据</p>
+        <button type="button" data-copy-target="detailJsonText">复制</button>
+      </article>
+      <article class="format-card detail-pane" data-detail-pane="quality" hidden>
+        <h3>质量信息</h3>
+        <p id="detailQualityText">当前为本地 mock 结果，用于验证交互与接口合同。</p>
+        <button type="button" data-copy-target="detailQualityText">复制</button>
+      </article>
+    </aside>
+
+    <aside class="bottom-sheet" id="refineSheet" aria-label="继续优化" hidden>
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>继续优化</h2>
+        <button type="button" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-content">
+        <div class="chip-row">
+          <button class="chip is-active" type="button">更忠实原图</button>
+          <button class="chip" type="button">更短</button>
+          <button class="chip" type="button">更电影感</button>
+          <button class="chip" type="button">更详细</button>
+        </div>
+        <label class="text-field">
+          <textarea placeholder="也可以直接写要求..."></textarea>
+        </label>
+        <button class="sheet-apply" type="button" id="makeVersion">生成新版</button>
+      </div>
+    </aside>
+
+    <aside class="bottom-sheet" id="infoSheet" aria-label="详情" hidden>
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="infoTitle">详情</h2>
+        <button type="button" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-content" id="infoContent"></div>
+    </aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="src/js/main.js?v=20260629-composer-v1"></script>
+  </body>
+</html>

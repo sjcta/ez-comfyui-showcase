@@ -1,0 +1,13 @@
+[Unit]
+Description=Qwen3.6-35B-A3B llama.cpp A/B service on port 8009
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/sjcta/bin/start_qwen36_llamacpp_8009.sh
+ExecStop=-/usr/bin/docker stop -t 20 qwen36-llamacpp-ab
+TimeoutStopSec=30
+Restart=no
+
+[Install]
+WantedBy=default.target

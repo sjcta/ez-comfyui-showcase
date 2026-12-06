@@ -1,5 +1,230 @@
 # 更新日志
 
+## v4.14.3 — 2026-10-23
+
+- 清理本地未跟踪的 Python/pytest/ruff 缓存与 Finder 临时文件，保留源码、测试、业务数据、模型、工作树与验证产物。
+- 增加设备迁移清单和当前 Python 依赖快照，明确数据库一致性、外部密钥与工作树迁移边界；尚未在新设备重建或部署。
+
+## v4.14.2 — 2026-09-30
+
+- H3 生成目录收敛至5项：FastH3 V2 文生视频/首帧图生视频、Hybrid 4步全能、ESS 20步原版全能、已验收的对白两阶段1.5x。停用19个原启用的重复/实验入口，既有已停用变体保持停用。
+- 保留所有模型、工作流、配置、权限和历史记录；LTX2.5 视频放大不属于 H3 生成，保持原状态。清单、已有测试依据及恢复说明见 `docs/H3_CURATED_CATALOG.md`。
+
+## v4.14.1 — 2026-09-30
+
+- 整理本地既有 Qwen21、FastH3 V2、FireRedTTS3 与 H3 提示词捕获改动；补齐辅助 LLM 启动前的 H3AddGuide/Qwen21/FastH3V2 队列检查。验证合同覆盖新增 EZ H3 节点、媒体控件回退和 NEW 标记过期，不改变私有工作流权限。
+
+- 新增 Viggle v0.2.1 8步密集文字私有文生图入口；编辑候选已跑完链路但文字修改/背景质量失败，保留文件并禁用，复用现有 r256 权重、unmerged 节点和 Qwen21 隔离实例；保留6步及官方/UC入口。
+- 固定上游文字专用 sigma、Euler、无CFG和强度1；复用Qwen提示词策略与既有最多两图提交合同。仅供非商用研究/评估。
+- 修复同权重Viggle文生图/编辑及6/8步切换被误判为不同模型组而清缓存的问题；切换到官方BF16、UC或其它模型仍走原释放策略。
+- 本轮不下载模型、不安装新软件、不升级远端核心或依赖。端到端结果见独立审计报告。
+
+## 2026-08-22 — MiniMax-Music3 独立本地工作流
+
+- 在 DGX Spark 部署 `audio-cpp/MiniMax-Music3-GGUF` 固定提交的完整 BF16 组件与 CUDA worker，不依赖 ComfyUI 执行。
+- 新增“MiniMax-Music3 本地音乐生成”工作流，分离音乐描述与歌词，支持 10–300 秒、seed、段落标签和使用权确认。
+- 卡片可切换“有人声/纯音乐”；纯音乐会自动隐藏歌词框并在后端清除残留歌词，防止误唱。输出可选原生 WAV、MP3 320 kbps 或 OGG。
+- 生成前先核对 DGX 所有 ComfyUI 队列，只有空队列才释放缓存；Music3 服务按需启动并沿用本地音频服务空闲回收策略。
+- 音频按用户选择的格式进入现有任务历史与播放器；通用图片提示词优化不再误用于该音乐工作流。
+
+## v4.14.0
+
+- 重新收敛 MiniMax 普通 API 与 Token Plan（原 Coding Plan）的卡片范围：H3 仅普通 API；Hailuo 的 Token Plan 卡片要求额度接口真实返回 `video` 权益；Image/Speech 两类 Key 均可用；Music 只保留历史授权账号。旧 Token Plan H3 和已被 `2153` 拒绝的 Music 卡片会原位停用，历史任务不删除。
+- 修复 MiniMax Music `2153` 的错误归因：官方当前推荐模型仍是 `music-3.0`，真正限制是 2026-08-20 后新用户不再获得付费 Music API 权限。Worker 现在把 `2153` 记录为账号级 capability refusal，同一 Key 的音乐卡片停止提交并显示可执行的原因；更换 Key 时才清除该状态。
+- 修复 iOS 点击 APNs 通知进入 App 后又出现一条错误本地通知：已有 APNs token 时停止旧版 15 秒任务轮询，只在 APNs 无法注册时保留 fallback；iOS build number 提升到 `3`。
+- iOS Companion 接入真正的 APNs 远程推送：Debug 使用 sandbox、Release 使用 production entitlement，App 可在后台或未运行时接收任务完成、任务失败和管理员系统通知。
+- 原生 App 注册 APNs device token 后，通过 WKWebView 当前登录态绑定到 EZ 用户；退出登录会停用当前 installation，避免上一位用户继续收到通知。
+- 服务端新增用户设备表和持久化 push outbox；任务线程只负责幂等入队，APNs 网络失败不会阻塞或误判 ComfyUI/云端生成任务，并对失效 token 自动停用、临时错误指数退避。
+- 通知锁屏文案默认不包含提示词或失败详情；点击完成通知会打开对应历史结果，失败通知会定位到对应任务卡。
+- `quick-start.sh` 支持将 `EZ_APNS_KEY_FILE`、`EZ_APNS_KEY_ID`、`EZ_APNS_TEAM_ID` 和 `EZ_APNS_BUNDLE_ID` 写入主服务 LaunchAgent；私钥仅记录文件路径，不写入 plist 或 Git。
+- 项目 minor 版本提升到 `v4.14.0`，iOS Marketing Version 同步为 `4.14.0`、当前 build number 为 `3`。
+
+## v4.13.0
+
+- 修复所有工作流（含 SeedVR2 / FlashVSR / RandomNoise 等非 KSampler 节点）的 seed 自动随机化兜底。原 `job_runner.py` 与 `app.py` preflight 的"无脑覆盖 seed"逻辑只识别 `KSampler`，导致 SeedVR2 7B FP8 等放大工作流即使前端"随机种子"按钮亮着，每次提交仍是工作流里硬编码的同一 seed。
+  - `modules/job_runner.py` `_run_attempt`：覆盖所有 `_seed_limits_for_field` 识别的节点（KSampler / KSamplerAdvanced / RandomNoise / SamplerCustom / SeedVR2VideoUpscaler / FlashVSRNode*）。
+  - `app.py` preflight：同上扩展，提交阶段与排队后双保险。
+- 前端 `static/js/modules/generate.js`：新增 `_randomizeSeedInputsOnRender()`，在 `renderAdvFields` 渲染完成时**以及**用户切换"随机种子"开关为开启时，把所有 `.seed-group input[type="number"]` 同步刷成新随机数（按 input 上的 min/max 限定），让 UI 即时反映"已随机化"而不是显示工作流硬编码的旧 seed。
+- 前端 `static/js/modules/generate.js`：`renderAdvFields` 末尾新增"自动展开'详细参数'按钮"逻辑，当工作流包含任意 `type=seed` 字段时自动把 `#advToggle` / `#advBody` 设为 `open` 状态，使 seed 输入立即可见（之前 KSampler / SeedVR2 / FlashVSR 等含 seed 的工作流默认折叠在"详细参数"面板里，用户必须主动点开才看到）。
+- 部署 5 个新增图片放大模型到 DGX Spark 算力机，全部经 `deploy/dgx-comfyui-v027/download_upscale_models.sh` 拉取并 sha256 校验：
+  - 4x-UltraSharp V2（DAT2，140 MB）— 通用兜底 4x，最快速度
+  - RealESRGAN x4plus（64 MB）— 经典 ESRGAN 4x，泛用
+  - 4x-Nomos8kHAT-L_otf（166 MB）— 写实照片高质
+  - 4x_foolhardy_Remacri（66.9 MB）— 纹理重建强
+  - SeedVR2 7B FP8 mixed（≈8 GB，扩散式）— 慢速高质补全，与现有 7B GGUF Q4 形成"快/慢"两条线
+- 在 `data/workflows/DGX Spark/` 和 `data/wf_configs/` 同步新增 5 个独立工作流 JSON，**与现有 4 个 SeedVR2 放大工作流并列**，在"放大"标签下用户可自由选择不同模型；所有工作流固定走 A 实例（upscale lane），前后端零代码改动（已确认 `instance_picker._workflow_profile` / `app.UPSCALE_ACT_NODES` / `generate.js` isUpscale 全部覆盖）。
+- 5 个新工作流均带专属占位缩略图（512×288，渐变背景 + 模型名 + 4x 放大暗示），由 `scripts/gen_upscale_thumbnails.py` 生成；`wf_meta.json` thumbnail 字段同步指向各自路径，不再共用 SeedVR2 占位图。可在网页"工作流管理 → 编辑"中随时上传真实效果图替换。
+- 静态资源缓存版本 bump，便于部署后强制刷新。
+
+## v4.12.11
+
+- 汇总当前 4.12 版本线的工作流、H3 多参考、角色卡、运行时调度、历史画廊和 Vision Lab 更新，并同步对应测试与部署配置。
+- 修正出图历史、收藏和回收站大图浏览的下一张图片必须遵循当前筛选结果，避免跳回任务总列表。
+- 加强 Qwen 多角度左右偏转的屏幕方向约束，区分“控制相机”和“只控制主体”，并将距离控件改为 20/50/75/100/120mm 镜头焦段选项。
+- 移除相机调整标题旁重复的“启用/关闭”状态标记，保留右侧状态按钮作为唯一开关入口；同步优化移动端大图视口适配与缩放控件布局。
+- 更新静态资源缓存版本和发布版本号，当前版本为 `v4.12.11`。
+
+## v4.12.10
+
+- FireRed 1.1 图生图 workflow 增加可见的 8-step 加速/画质优先切换：默认保持 Lightning v1.2 快速模式，关闭后使用 40-step 无 LoRA 质量分支。
+- 修正 FireRed 输出目录残留的 1.0 名称为 1.1。
+
+## v4.12.9
+
+- 统一工作流 `NEW` 标记为“最近 7 天新增或更新”，并覆盖 IndexTTS 2.5 与 FireRed 等近期工作流。
+- 修正 FireRed 图生图工作流及多图参考配置，补齐当前工作流元数据迁移。
+- 统一版本源、README、`/api/version` 回归测试与当前发布版本号。
+
+## v4.12.8
+
+- API 卡片恢复为“一卡一 Key”：普通 API 与 Token Plan 通过分别添加两张卡片管理，保存时自动识别 Key 类型并探测国内/海外接口。
+- API 能力按 Key 类型过滤并自动匹配：H3 只启用普通 API，其他兼容能力优先 Token Plan；同一模型避免在多个接入点重复启用。
+- 保留旧版双 Key 连接和历史任务兼容；编辑旧连接并输入新 Key 后可迁移为单 Key 卡片。
+- 静态缓存版本更新至 `1786546353`。
+
+## v4.12.7
+
+- MiniMax API 接入点支持同一连接分别保存普通 API 与 Token Plan 两组加密 Key，弹窗以 Tab 切换输入且可只配置其中一组。
+- 按卡片能力自动选择凭据：H3 强制普通 API，语音/音乐/图片/Hailuo 优先 Token Plan，缺失时回退普通 API；旧版单 Key 连接保持兼容。
+- 连接测试、额度查询和云端 Worker 均按 Key 类型分别探测/路由，不回显明文；更新 API 接入弹窗的移动端排版与能力说明。
+- 静态缓存版本更新至 `1786527000`。
+
+## v4.12.6
+
+- 修复 MiniMax 图片、语音和音乐同步接口长时间停留在“任务准备中”；远端调用期间现在显示“任务执行中”，提交阶段显示“云端提交中”。
+- 修复云端任务完成后只有手动刷新才进入历史列表：`/api/jobs` 补齐 `image` 完成结果字段，WS/HTTP 首次发现已完成任务时主动刷新历史。
+- 静态缓存版本更新至 `1786513196`。
+
+## v4.12.5
+
+- 修复 IndexTTS 2.5 预设名称与 ComfyUI 节点枚举不一致导致的提交失败；预置中文/英文音色不再显示上传区，仅自定义音色要求上传参考音频。
+- 工作流编辑器支持双击标签进入原位编辑，回车保存、Esc 取消、失焦提交，并保留拖拽排序与删除操作。
+- 标签编辑增加重复值和空值校验，避免保存后出现不可区分或无效标签。
+- 静态缓存版本更新至 `1786509646`。
+
+## v4.12.4
+
+- 任务历史卡片区分 MiniMax Music 3.0 与 Speech 2.8 HD 的分类、图标、配色和播放标签，并支持按音乐/语音筛选。
+- 云端音乐与语音工作流补齐后端历史分类，避免完成后再次被归入同一类音频。
+- 静态缓存版本更新至 `1786506298`。
+
+## v4.12.3
+
+- 将原有 IndexTTS2 工作流原位升级为官方 IndexTTS 2.5：增加中/英/日/西/阿五语言、情绪预设和 0.5–2.0 时长倍率，并保持按任务启动的独立 DGX 服务与旧模型回滚路径。
+- 修复云端 Worker 启动脚本的 plist 生成 heredoc 结构，避免 LaunchAgent 解析失败。
+- 将 MiniMax 媒体请求超时提高到 120 秒，并允许 Hailuo 返回的官方 OSS 签名视频地址安全下载。
+- 完成 MiniMax 五张卡片真实端到端验证：Image-01、Speech 2.8 HD、Music 3.0、Hailuo 2.3 成功；H3 由当前 Token Plan 账号能力拒绝。
+
+## v4.12.2
+
+- 修复云端任务删除使用浏览器原生确认框导致在内置浏览器中不可见、点击后像无响应的问题，改为使用页面内可见确认弹窗。
+- 静态缓存版本更新至 `1786470650`。
+
+## v4.12.1
+
+- 云端 API 任务新增暂停、恢复和安全删除控制；尚未提交到 MiniMax 的任务可以从任务列表直接操作。
+- 已提交远端的任务显示保护状态，禁止删除本地记录造成远端任务失踪或重复计费；云端按钮不再误调用本地 ComfyUI 任务接口。
+- 静态缓存版本更新至 `1786468867`。
+
+## v4.12.0
+
+- 新增 MiniMax-H3 V2 云端卡片，支持文生视频、首帧、首尾帧及图片/视频/音频多模态参考，覆盖 4–15 秒和 768P/2K。
+- 新增 Music 3.0 音乐卡片，支持自填歌词、自动作词和纯音乐，Worker 将结果保存为 MP3 并写入统一任务历史。
+- 保留 Hailuo 2.3 旧卡兼容已有任务；补齐 H3 V2 状态、错误与结果 URL 解析，并限制本地 Data URI 素材合计 45MB，避免 Base64 后超过官方 64MB 请求体。
+- 静态缓存版本更新至 `1786467522`。
+
+## v4.11.0
+
+- MiniMax Provider Hub 从单一图生视频扩展为三类独立卡片：Hailuo 2.3 图生视频、Image 01 图片生成和 Speech 2.8 HD 语音合成。
+- 图片任务支持纯文生图与可选人物参考，语音任务支持音色、情绪、语速；同步结果由独立 Worker 保存进统一历史。
+- API 服务卡新增 Token Plan 官方模型额度、EZ 本地提交/完成/处理中/失败次数；按量付费明确跳转 MiniMax 账单入口，不伪造余额。
+- 保持额度查询 best-effort：查询失败、剩余为 0 或套餐不覆盖时仍允许提交，最终远端错误反馈给用户。
+- 静态缓存版本更新至 `1786466235`。
+
+## v4.10.8
+
+- 修复云端 MiniMax 生成弹窗中“提示词 / 时长 / 分辨率”标题继承设备编辑器固定宽度与右对齐规则，导致手机端标题视觉错位的问题。
+- 云端生成字段标题改为自适应宽度并与输入框左边缘统一左对齐。
+- 静态缓存版本更新至 `1786465291`。
+
+## v4.10.7
+
+- 修复 `quick-start.sh restart` 仅执行 `launchctl kickstart`、导致已修改 plist 的 `EZ_PROVIDER_SECRET_FILE` 没有进入运行进程的问题。
+- 启动和重启现在都会先卸载旧 LaunchAgent，等待任务完全退出后再按最新 plist 重新注册，确保 Python 路径、端口和 Provider 密钥文件配置真实生效，避免 `bootout`/`bootstrap` 竞态。
+- 新增 LaunchAgent 重注册回归测试。
+
+## v4.10.6
+
+- 修复 MiniMax API 连接保存时因 LaunchAgent 未注入 `EZ_PROVIDER_SECRET_KEY` 而无法加密保存的问题。
+- `quick-start.sh` 现在通过 `EZ_PROVIDER_SECRET_FILE` 传递本机密钥文件路径，主密钥不写入 LaunchAgent plist；应用直接启动时仍支持 `EZ_PROVIDER_SECRET_KEY`。
+- 新增文件密钥回归测试，并将服务配置版本提升至 v4.10.6。
+
+## v4.10.4
+
+- 修复 MiniMax API 连接弹窗移动端“连接名称”等字段标签与输入框左边缘未对齐的问题。
+- 缓存版本更新至 `1786439832`。
+
+## v4.10.3
+
+- 统一设备管理中的实例展示名称：内部路由 A/B/H3 显示为产品资源实例 P1/P2/V，与主界面右上角 P/V 指示保持一致；后端路由名和操作契约不变。
+- 缓存版本更新至 `1786439746`。
+
+## v4.10.2
+
+- 修复设备管理“全部 / 计算设备 / API 服务”页签只切换选中状态、内容列表未随页签隐藏的问题。
+- 缓存版本更新至 `1786439442`。
+
+## v4.10.1
+
+- 优化 MiniMax API 连接弹窗的移动端排版：授权、首期能力和额度说明分层展示，避免长文案挤在同一段中。
+- 缓存版本更新至 `1786439169`。
+
+## v4.10.0
+
+本版本将 API Provider Hub 从策划落地为首期可运行的 MiniMax Hailuo 2.3 云端图生视频链路。
+
+- 新增私有 MiniMax API 接入点、AES-256-GCM 密钥加密、连接测试和能力清单。
+- 新增独立云端生成卡片、1 张参考图上传、6/10 秒、768P/1080P 参数及幂等提交。
+- 新增 `scripts/cloud_worker.py`，负责异步提交、轮询、结果下载和统一历史写入；Worker 不会重复创建已有远端 task。
+- 额度/费用查询调整为 best-effort 提示；查询失败或为 0 不阻止提交，MiniMax 远端错误直接反馈用户。
+- 设备管理增加“API 服务”页签，云端卡片与本地 workflow 在首期独立展示。
+- 缓存版本更新至 `1786437282`。
+
+## v4.9.0
+
+v4.9.0 引入 MiniMax-H3 专属提示词优化，针对 minimax / h3 / hailuo 视频工作流自动锁定 H3 六块结构改写与端点分流。
+
+- 新增 `minimax_h3` 提示词策略：六块结构（风格契证 / 字面时间线 / 摄像机 / 同步音频 / 字面拼写文字 / 否定列表），LLM 走独立 system_prompt 与 JSON schema，并自带 7,000 字符官方上限的截断兜底。
+- 新增 `_detect_minimax_h3_endpoint_hint`：按当前工作流字段自动推荐 `minimax/h3/text-to-video` / `image-to-video` / `reference-to-video` 端点与比例，t2v 强制写明 ratio 避免 API 拒绝 `adaptive`。
+- `_resolve_auto_prompt_strategy` 把 MiniMax-H3 workflow 优先解析为 `minimax_h3`，与现有图片风格互斥；后端确定性 fallback 在 LLM 不可用时仍能产出六块骨架。
+- 任务面板的提示词优化菜单在 H3 workflow 下只显示「minimax-h3 视频优化」一个入口，绿色徽标 + 副标题「六块结构 + 端点分流 + 同步音频 + 否定列表」，其他图片策略全部隐藏。
+- `_runStrategyPromptOptimize` 在 H3 策略下补 toast 提示「推荐端点 image-to-video · 16:9」等，把后端解析出的端点和比例同步到用户界面。
+- 接口目录 `/api/interfaces` 的「策略提示词优化」说明同步 H3 端点分流语义，response 列出 `endpoint_recommendation`、`recommended_ratio`、`endpoint_hint`。
+- 修复：策略优化成功 toast 在 `prompt_strategy_label` 为空字符串或为「不优化」时，会被前端兜底为通用「提示词已写入」文案，避免出现「不优化已写入提示词」这种自相矛盾的提示。
+- 缓存版本号 1785960000 → 1785961000，确保浏览器拉到带 H3 修复的 `generate.js`。
+- 修复（关键）：H3 workflow 的"优化提示词"按钮现在直接触发 H3 专属六块改写，不再二次弹出菜单。`openPromptOptimizeMenu` 在检测到 H3 workflow 时直接调 `runPromptOptimizeChoice('strategy', 'minimax_h3')`。
+- 修复（关键）：`_runStrategyPromptOptimize` 之前把 `selected.id === 'none'` 的请求原样发给后端（strategy='none'），导致后端 `_compile_prompt_strategy_prompt` 原样返回 `base`，提示词"没有变化"。改为把 sentinel 转成 `auto`，由后端 `_resolve_auto_prompt_strategy` 路由到 `minimax_h3`。
+- 修复：toast 文案从用户选择（可能是不优化）切换到后端实际解析的 `data.prompt_strategy_label`，避免文案与实际策略不一致。缓存版本号 1785961000 → 1785962000。
+- 验证（imdjj.cn:1313/comfy）：H3 workflow 命中 minimax 专属路径，后端 H3 路由返回六块结构，端点推荐 `minimax/h3/text-to-video` 正常，但 provider 端 LLM 45s 超时，已确认 fallback 路径正确。Toast 在 LLM 不可用时新增「LLM 不可用，使用本地骨架模板」提示，让用户清楚区分 LLM 改写与本地模板。缓存版本号 1785962000 → 1785963000。
+- MiniMax-H3 vllm 路径升级：`_llm_compile_minimax_h3_prompt` 现在接收参考图（`first_frame_path` / `end_image_path` / `ref_images.*`）作为多模态 `image_url` content，让本地 vllm 真正"看图"再改写，而不是只读 user_prompt 文本。`_collect_minimax_h3_reference_inputs` 从 wf + fields 提取绝对路径、视频长度、输出尺寸、workflow 默认 prompt，一并进 LLM 上下文；system_prompt 重写为"先看图、再读文本、再按六块写"显式指令。`LLMVisionUnsupportedError` 触发时自动降级为 text-only 重试，ref_inputs 中 `vision_used` 标志区分真实 vision 改写与降级改写。缓存版本号 1785963000 → 1785964000。
+- 视频时长对齐：`length` 字段从帧数（24fps）换算成秒，system_prompt 明确要求 LLM 把 timeline 切片到 `video_length_sec`，并给出 5s/8s/15s 切片模板。`_normalize_minimax_h3_llm_result` 在 vllm 漏填 `six_block.timeline` 时从 final_prompt 反向解析 beats，并在最后一片不足时用 `_build_minimax_h3_fallback_timeline` 自动补齐到 `video_length_sec`。fallback 模板 `_deterministic_minimax_h3_prompt` 也按 5s/8s/12s/15s+ 区间动态切时间线，不再写死 10s。`_parse_minimax_h3_timeline_label` / `_parse_minimax_h3_timeline_from_text` 工具函数提取 `[Xs-Ys]` 边值。缓存版本号 1785964000 → 1785965000。
+- 修复 final_prompt 内部指令泄漏：`_harden_prompt_strategy_prompt` 的 `minimax_h3` 分支原本会追加「按 MiniMax-H3 六块结构改写：... 不漂移参考图身份」这种内部 system prompt 文案到用户能看到的 final_prompt 末尾，导致 H3 模型把"按 MiniMax-H3 六块结构改写"当成画面描述。改为空字符串，hardening 流程不再追加任何内容，final_prompt 完全由 LLM 改写或 fallback 模板决定。同时把 system_prompt 的 negatives 描述改成"六个 universal bans（不要软溶解 / 不要添加字幕 / 不要添加水印 / 不要拼错任何英文 / 不要添加未拼写的文字 / 不要变形）+ 2-4 个场景特定 bans"，fallback negatives 第 6 项从「不要 3D 化插画或漫画风格」对齐为「不要变形」与 LLM 思路一致。缓存版本号 1785965000 → 1785966000。
+- 时间切片动态化：system_prompt 移除"每片 2-3s 固定区间"硬规则，改为"按场景行为动态切：一个 slice = 一个离散事件（跳剪、特写变化、新角色入场、对白节拍、镜头运动），切片数 2-8 自由裁量，允许亚秒级切片（眨眼/快击）"。`_build_minimax_h3_fallback_timeline` 也从 4-5 段硬编码简化为 2 段（起手建立 + 推进收束），仅作 LLM 不可用时的兜底。`_normalize_minimax_h3_llm_result` 兜底逻辑改为"只补最后一片到 video_length_sec，不替换 LLM 切片"，避免 LLM 真动态切片被覆盖。缓存版本号 1785966000 → 1785967000。
+- 修复 LLM 切片末段不收尾到 video_length_sec：vllm 改写有时候把最后一片写成 `[3s-5.2s]`（短 5s 场景）或 `[10s-12.3s]`（15s 场景）就停了，没用 video_length_sec。`_normalize_minimax_h3_llm_result` 加第二道保险——`re.finditer` 找到 final_prompt 里最后一个 `-Xs]`，**就地替换**为 `-video_length_sec]`，同时 timeline list 同步 patch。这样不管 LLM 输出 5.2s 还是 12.3s，最终 prompt 一定收尾到 workflow 实际秒数，行为文案原样保留。缓存版本号 1785967000 → 1785968000。
+- H3 提示词编排采用内部 VisualReference/shot-list 约定：每个镜头有连续的 start/end 时间，参考图按 role/retention 描述并在最终提示词中使用 `<Picture N>`；该约定属于提示词辅助层，不再依赖已移除的独立导演台文档或运行时。
+- 前端 toast 把 VisualReference 显式打印：用户在 H3 workflow 点优化后，toast 会显示「…已写入 · 推荐端点 image-to-video · 16:9 · 已识别 1 张参考图（Picture 1=exact_first_frame）」+「vLLM 已看图编排」。Mismatch 或 LLM 未引用时也会单独告警。缓存版本号 1785970000 → 1785971000。
+- 修复 vllm 在「无参考图」时输出空话：之前 vllm 看到 user_prompt 没有图，会写「保持与参考图一致」「与上传素材相符」这种空引用，污染 H3 提示词。step 1 加无图规则：必须从 user_prompt 文本中提取主体并正面描写（衣服 / 光线 / 镜头质感），禁止空引用短语，必要时扩出可信的视觉默认值。带图场景 vllm 继续真读图输出 `<Picture N>` 标签。缓存版本号 1785971000 → 1785972000。
+
+## v4.8.2
+
+v4.8.2 清理失效工作流测试与孤儿配置，修正状态/UI 回归契约，并收口节点状态映射与死导入。
+
+- 将 `NODE_STATUS_MAP` 统一到 `modules/config.py`，补齐 Boogu 与高级采样节点，避免 `app.py` 与模块配置漂移。
+- 修正实例启动宽限测试的全局状态泄漏，并对齐画廊 patch、暂停/恢复、内容保护和首页历史分页的当前实现契约。
+- 移除已无对应 workflow 的 LTX 测试和孤儿 `wf_config`，并按当前 Director 拓扑、工作流可见性和中文元数据标签更新断言。
+- 负面提示词测试改为按任务语义校验，不再把人体、视觉和音频词汇强加给所有模型与版本快照。
+- 清理无用 Python 导入，保留 `app.get_image_protection_settings` 作为显式兼容导出。
+
 ## v4.8.1
 
 v4.8.1 发布语音 TTS/ASR 工作流与历史卡片音频体验，并补齐多参考图提示词入口。

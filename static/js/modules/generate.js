@@ -6,17 +6,13 @@
   var A = window.__APP__ || {};
   var $ = A.$, $$ = A.$$, escH = A.escH, escA = A.escA;
   var API = A.API, jobs = A.jobs, jobFields = A.jobFields, historyItems = A.historyItems;
-  var PROMPT_TRANSLATION_CACHE_KEY = 'cw_prompt_translation_cache_v2';
-  var _promptTranslationCache = _loadPromptTranslationCache();
   var _ideogramCanvasState = { mode: 'text', activeTool: 'rect', shapes: [], selectedId: '', nextId: 1 };
   var _promptVoiceRecorder = null;
   var _promptVoiceStream = null;
   var _promptVoiceChunks = [];
   var _promptVoiceBusy = false;
-
-  function _normalizePromptCacheText(text) {
-    return String(text || '').trim().replace(/\s+/g, ' ');
-  }
+  var _promptOptimizationToggleState = null;
+  var _lastPromptTranslation = { target: '', translated: '' };
 
   function _detectPromptTargetLanguage(text) {
     return /[\u4e00-\u9fff]/.test(String(text || '')) ? 'en' : 'zh';
@@ -30,50 +26,217 @@
     }
   }
 
-  function _promptTranslationCacheKey(text, target) {
-    return String(target || '') + '\n' + _normalizePromptCacheText(text);
+  function _samePromptText(left, right) {
+    return String(left || '').trim().replace(/\s+/g, ' ') === String(right || '').trim().replace(/\s+/g, ' ');
   }
 
-  function _loadPromptTranslationCache() {
-    try {
-      var raw = sessionStorage.getItem(PROMPT_TRANSLATION_CACHE_KEY);
-      var parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (e) {
-      return {};
+  function _promptTranslationTarget(text) {
+    if (_lastPromptTranslation.translated && _samePromptText(text, _lastPromptTranslation.translated)) {
+      return _lastPromptTranslation.target === 'en' ? 'zh' : 'en';
     }
+    return _detectPromptTargetLanguage(text);
   }
 
-  function _savePromptTranslationCache() {
-    try {
-      var keys = Object.keys(_promptTranslationCache);
-      if (keys.length > 160) {
-        keys.slice(0, keys.length - 160).forEach(function(key) { delete _promptTranslationCache[key]; });
+  var PROMPT_CAMERA_GROUPS = [
+    {
+      id: 'device',
+      label: '设备',
+      icon: 'camera',
+      options: [
+        { id: 'arri_alexa_35', label: 'ARRI Alexa 35 / Mini', prompt: 'shot on ARRI Alexa 35, cinematic film look, natural skin tones', summary: '电影质感、肤色通透', visual: 'cinema' },
+        { id: 'red_v_raptor', label: 'RED V-Raptor / Komodo', prompt: 'shot on RED V-Raptor, high-resolution, crisp digital image', summary: '数字锐利、高分辨率', visual: 'cinema' },
+        { id: 'sony_venice', label: 'Sony VENICE / FX6 / FX3', prompt: 'shot on Sony VENICE, excellent low-light, clean image', summary: '低光强、干净', visual: 'cinema' },
+        { id: 'canon_cinema', label: 'Canon Cinema EOS', prompt: 'shot on Canon C70, warm organic skin tones', summary: '暖调肤色', visual: 'cinema' },
+        { id: 'blackmagic_pocket', label: 'Blackmagic Pocket 6K', prompt: 'shot on Blackmagic Pocket Cinema 6K, indie film look', summary: '独立电影感', visual: 'cinema' },
+        { id: 'panavision_anamorphic', label: 'Panavision / Hawk 变形宽银幕', prompt: 'anamorphic lens, 2.39:1 aspect ratio, horizontal lens flare, oval bokeh', summary: '椭圆光斑、横向拉伸、宽幅', visual: 'cinema' },
+        { id: 'imax_65mm', label: 'IMAX 65mm / 70mm', prompt: 'shot on IMAX 65mm, epic scale, immersive detail', summary: '宏大、极致细节', visual: 'cinema' },
+        { id: 'sixteen_mm', label: '16mm / Super 16 胶片', prompt: 'shot on 16mm film, visible grain, vintage texture', summary: '颗粒、复古', visual: 'film' },
+        { id: 'super_eight', label: 'Super 8 / 8mm 胶片', prompt: 'Super 8 film look, flickering home-movie texture', summary: '家庭录像、闪烁', visual: 'film' },
+        { id: 'vhs_camcorder', label: 'VHS 摄像机', prompt: 'VHS camcorder look, CRT scanlines, tape noise', summary: '录像带、扫描线', visual: 'camcorder' },
+        { id: 'gopro', label: 'GoPro / 运动相机', prompt: 'GoPro POV, wide fisheye action cam', summary: '第一人称、鱼眼', visual: 'action' },
+        { id: 'iphone', label: 'iPhone / 智能手机', prompt: 'shot on iPhone, vertical UGC, casual smartphone footage', summary: '用户生成、竖屏', visual: 'phone' },
+        { id: 'canon_dslr', label: 'Canon 5D DSLR', prompt: 'shot on Canon 5D DSLR, shallow documentary feel', summary: '纪实、轻量', visual: 'dslr' },
+        { id: 'aerial_drone', label: '航拍无人机', prompt: 'aerial drone shot, high altitude, sweeping landscape', summary: '俯瞰、宏大', visual: 'drone' },
+        { id: 'dashcam', label: '行车记录仪', prompt: 'dashcam footage, windshield POV, jittery', summary: '第一人称、抖动画面', visual: 'camcorder' }
+      ]
+    },
+    {
+      id: 'lens',
+      label: '镜头',
+      icon: 'sliders',
+      options: [
+        { id: 'lens_24mm', label: '24mm', prompt: '24mm wide-angle lens, environmental framing', summary: '环境广角、轻微畸变' },
+        { id: 'lens_28mm', label: '28mm', prompt: '28mm lens, immersive neighborhood view', summary: '沉浸、近人眼' },
+        { id: 'lens_35mm', label: '35mm', prompt: '35mm lens, natural cinematic perspective', summary: '自然、叙事首选' },
+        { id: 'lens_50mm', label: '50mm', prompt: '50mm standard lens, neutral natural compression', summary: '接近人眼、平和' },
+        { id: 'lens_85mm', label: '85mm', prompt: '85mm portrait lens, flattering facial compression', summary: '人像、背景虚化' },
+        { id: 'lens_100mm', label: '100mm', prompt: '100mm lens, detailed close-up compression', summary: '细节、轻压缩' },
+        { id: 'lens_135mm', label: '135mm', prompt: '135mm telephoto, compressed background', summary: '背景压缩、特写' },
+        { id: 'lens_200mm', label: '200mm', prompt: '200mm telephoto lens, strong distant compression', summary: '远摄、强压缩' },
+        { id: 'lens_tilt_shift', label: '移轴', prompt: 'tilt-shift lens, miniature diorama effect', summary: '模型感、微缩' },
+        { id: 'lens_fisheye', label: '鱼眼', prompt: 'fisheye lens, strong barrel distortion, curved horizon', summary: '夸张弯曲、趣味' }
+      ]
+    },
+    {
+      id: 'aperture',
+      label: '光圈',
+      icon: 'settings-2',
+      options: [
+        { id: 'aperture_f14', label: 'f/1.4 大光圈', prompt: 'f/1.4, shallow depth of field, soft bokeh background', summary: '浅景深、背景虚化' },
+        { id: 'aperture_f28', label: 'f/2.8 中光圈', prompt: 'f/2.8, shallow-mid depth of field', summary: '半虚化' },
+        { id: 'aperture_f56', label: 'f/5.6', prompt: 'f/5.6, balanced depth of field, natural separation', summary: '平衡景深、自然分离' },
+        { id: 'aperture_f11', label: 'f/11', prompt: 'f/11, deep focus, crisp environmental detail', summary: '深景深、环境清晰' }
+      ]
+    }
+  ];
+  var _promptCameraMenuState = {
+    selections: { device: '', lens: '', aperture: '' },
+    query: '',
+    anchor: null,
+    anchorMode: 'button',
+    activeIndex: 0,
+    editingValue: '',
+    mobileStep: 'device'
+  };
+
+  function _promptCameraDeviceVisual(option) {
+    var kind = option && option.visual ? option.visual : 'cinema';
+    var shapes = {
+      cinema: '<rect x="17" y="16" width="49" height="20" rx="4"/><circle cx="74" cy="26" r="8"/><path d="M30 16v-6h23v6M22 21h7M22 27h7"/><path d="M17 31h49"/>',
+      dslr: '<path d="M17 18a3 3 0 0 1 3-3h17l4-5h12l4 5h8a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3z"/><circle cx="51" cy="27" r="9"/><circle cx="51" cy="27" r="4"/><rect x="24" y="12" width="9" height="4" rx="1"/><circle cx="63" cy="20" r="2"/>',
+      camcorder: '<path d="M13 18a3 3 0 0 1 3-3h45a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z"/><circle cx="74" cy="26" r="8"/><path d="M25 15v-6h28v6M20 38l-4 5M28 38l-2 5"/><path d="M21 22h13"/>',
+      action: '<rect x="24" y="13" width="43" height="26" rx="5"/><circle cx="68" cy="26" r="6"/><circle cx="46" cy="26" r="8"/><circle cx="46" cy="26" r="3"/><path d="M35 39v5h22v-5M29 13l4-5h12l3 5"/>',
+      phone: '<rect x="34" y="5" width="28" height="42" rx="5"/><rect x="39" y="10" width="18" height="4" rx="2"/><circle cx="48" cy="19" r="3"/><circle cx="56" cy="19" r="2"/><path d="M44 42h8"/>',
+      drone: '<ellipse cx="48" cy="27" rx="13" ry="7"/><path d="M38 23 24 15M58 23l14-8M38 31 24 39M58 31l14 8"/><path d="M18 13h12M66 13h12M18 41h12M66 41h12"/><circle cx="24" cy="15" r="4"/><circle cx="72" cy="15" r="4"/><circle cx="24" cy="39" r="4"/><circle cx="72" cy="39" r="4"/>',
+      film: '<rect x="22" y="14" width="43" height="27" rx="3"/><circle cx="35" cy="27" r="8"/><circle cx="35" cy="27" r="3"/><circle cx="53" cy="27" r="8"/><circle cx="53" cy="27" r="3"/><path d="M65 21h10v12H65"/>'
+    };
+    return '<span class="prompt-camera-device-visual prompt-camera-device-visual-' + escA(kind) + '" aria-hidden="true"><svg viewBox="0 0 96 52" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (shapes[kind] || shapes.cinema) + '</svg></span>';
+  }
+
+  function _promptCameraCombinationPattern() {
+    return /#设备([A-Z]+)【camera:([^|】]+)\|([^|】]+)\|([^】]+)】\u2063[\s\S]*?\u2063/g;
+  }
+
+  function _promptCameraDisplayCombinationPattern() {
+    return /#设备([A-Z]+)（设备：([\s\S]*?)；镜头：([\s\S]*?)；光圈：([\s\S]*?)）/g;
+  }
+
+  function _promptCameraOptionPrompt(groupId, prompt) {
+    var group = _promptCameraGroup(groupId);
+    return group.options.find(function(option) { return option.prompt === prompt; }) || null;
+  }
+
+  function _promptCameraCombinationFromMatch(match, displayValue) {
+    if (!match) return null;
+    var label = '#设备' + match[1];
+    var selections;
+    if (displayValue) {
+      var device = _promptCameraOptionPrompt('device', match[2]);
+      var lens = _promptCameraOptionPrompt('lens', match[3]);
+      var aperture = _promptCameraOptionPrompt('aperture', match[4]);
+      if (!device || !lens || !aperture) return null;
+      selections = { device: device.id, lens: lens.id, aperture: aperture.id };
+    } else {
+      selections = { device: match[2], lens: match[3], aperture: match[4] };
+      if (!_promptCameraOption('device', selections.device) || !_promptCameraOption('lens', selections.lens) || !_promptCameraOption('aperture', selections.aperture)) return null;
+    }
+    return {
+      label: label,
+      selections: selections,
+      key: selections.device + '|' + selections.lens + '|' + selections.aperture,
+      value: match[0]
+    };
+  }
+
+  function _promptCameraCombinationEntries(text) {
+    text = String(text || '');
+    var entries = [];
+    var internal = _promptCameraCombinationPattern(), match;
+    while ((match = internal.exec(text)) !== null) {
+      var entry = _promptCameraCombinationFromMatch(match, false);
+      if (entry) {
+        entry.start = match.index;
+        entry.end = match.index + match[0].length;
+        entries.push(entry);
       }
-      sessionStorage.setItem(PROMPT_TRANSLATION_CACHE_KEY, JSON.stringify(_promptTranslationCache));
-    } catch (e) {}
+    }
+    var display = _promptCameraDisplayCombinationPattern();
+    while ((match = display.exec(text)) !== null) {
+      var displayEntry = _promptCameraCombinationFromMatch(match, true);
+      if (displayEntry) {
+        displayEntry.start = match.index;
+        displayEntry.end = match.index + match[0].length;
+        entries.push(displayEntry);
+      }
+    }
+    entries.sort(function(left, right) {
+      return left.start - right.start || (right.end - right.start) - (left.end - left.start);
+    });
+    return entries.filter(function(entry, index) {
+      return !index || entry.start >= entries[index - 1].end;
+    });
   }
 
-  function _getPromptTranslationCache(text, target) {
-    var entry = _promptTranslationCache[_promptTranslationCacheKey(text, target)];
-    return entry && entry.text ? String(entry.text).trim() : '';
+  function _promptCameraCombinationLabel(index) {
+    var number = Math.max(0, Number(index) || 0) + 1;
+    var letters = '';
+    while (number > 0) {
+      number -= 1;
+      letters = String.fromCharCode(65 + (number % 26)) + letters;
+      number = Math.floor(number / 26);
+    }
+    return '#设备' + letters;
   }
 
-  function _rememberPromptTranslationPair(source, targetLang, translated) {
-    var src = String(source || '').trim();
-    var dst = String(translated || '').trim();
-    var lang = targetLang === 'zh' ? 'zh' : 'en';
-    if (!src || !dst || src === dst) return;
-    _promptTranslationCache[_promptTranslationCacheKey(src, lang)] = { text: dst, ts: Date.now() };
-    _promptTranslationCache[_promptTranslationCacheKey(dst, lang === 'en' ? 'zh' : 'en')] = { text: src, ts: Date.now() };
-    _savePromptTranslationCache();
+  function _promptCameraNextCombinationLabel(text, key) {
+    var entries = _promptCameraCombinationEntries(text);
+    var same = entries.find(function(entry) { return entry.key === key; });
+    if (same) return same.label;
+    var used = {};
+    entries.forEach(function(entry) { used[entry.label] = true; });
+    var manualLabels = String(text || '').match(/#设备[A-Z]+/g) || [];
+    manualLabels.forEach(function(label) { used[label] = true; });
+    var index = 0, label = _promptCameraCombinationLabel(index);
+    while (used[label]) {
+      index += 1;
+      label = _promptCameraCombinationLabel(index);
+    }
+    return label;
   }
 
-  function registerPromptTranslationPair(promptZh, promptEn) {
-    var zh = String(promptZh || '').trim();
-    var en = String(promptEn || '').trim();
-    if (!zh || !en) return;
-    _rememberPromptTranslationPair(zh, 'en', en);
+  function _promptCameraCombinationValue(label, selections) {
+    var device = _promptCameraOption('device', selections.device);
+    var lens = _promptCameraOption('lens', selections.lens);
+    var aperture = _promptCameraOption('aperture', selections.aperture);
+    if (!device || !lens || !aperture) return '';
+    return label + '【camera:' + device.id + '|' + lens.id + '|' + aperture.id + '】\u2063'
+      + '设备：' + device.prompt + '；镜头：' + lens.prompt + '；光圈：' + aperture.prompt + '\u2063';
+  }
+
+  function _promptCameraSelectionComplete(selections) {
+    return !!(selections && selections.device && selections.lens && selections.aperture);
+  }
+
+  function _compilePromptCameraBindings(prompt) {
+    // Music3 has no camera-device contract; leave music text untouched.
+    if (_isMusic3LocalWorkflow()) return String(prompt || '').replace(/\u2063/g, '');
+    prompt = String(prompt || '');
+    var entries = _promptCameraCombinationEntries(prompt);
+    if (!entries.length) return prompt.replace(/\u2063/g, '');
+    var output = '';
+    var cursor = 0;
+    entries.forEach(function(entry) {
+      if (entry.start < cursor) return;
+      var device = _promptCameraOption('device', entry.selections.device);
+      var lens = _promptCameraOption('lens', entry.selections.lens);
+      var aperture = _promptCameraOption('aperture', entry.selections.aperture);
+      if (!device || !lens || !aperture) return;
+      output += prompt.slice(cursor, entry.start);
+      output += entry.label + '（设备：' + device.prompt + '；镜头：' + lens.prompt + '；光圈：' + aperture.prompt + '）';
+      cursor = entry.end;
+    });
+    output += prompt.slice(cursor);
+    return output.replace(/\u2063/g, '');
   }
 
   var FLUX2_MAX_PIXELS = 2048 * 2048;
@@ -131,6 +294,41 @@
     [768, 576, '4:3', '24px', '18px'],
     [896, 512, '16:9', '28px', '16px']
   ];
+  var MINIMAX_H3_RESOLUTION_PRESETS = {
+    '0.4MP': [
+      [480, 864, '9:16', '14px', '24px'],
+      [576, 736, '3:4', '18px', '24px'],
+      [640, 640, '1:1', '22px', '22px'],
+      [736, 576, '4:3', '24px', '18px'],
+      [864, 480, '16:9', '28px', '16px'],
+      [992, 416, '21:9', '30px', '12px']
+    ],
+    '0.7MP': [
+      [640, 1120, '9:16', '14px', '24px'],
+      [736, 960, '3:4', '18px', '24px'],
+      [832, 832, '1:1', '22px', '22px'],
+      [960, 736, '4:3', '24px', '18px'],
+      [1120, 640, '16:9', '28px', '16px'],
+      [1312, 576, '21:9', '30px', '12px']
+    ],
+    '1MP': [
+      [768, 1376, '9:16', '14px', '24px'],
+      [896, 1184, '3:4', '18px', '24px'],
+      [1024, 1024, '1:1', '22px', '22px'],
+      [1184, 896, '4:3', '24px', '18px'],
+      [1376, 768, '16:9', '28px', '16px'],
+      [1568, 672, '21:9', '30px', '12px']
+    ],
+    '2MP': [
+      [1088, 1920, '9:16', '14px', '24px'],
+      [1248, 1664, '3:4', '18px', '24px'],
+      [1440, 1440, '1:1', '22px', '22px'],
+      [1664, 1248, '4:3', '24px', '18px'],
+      [1920, 1088, '16:9', '28px', '16px'],
+      [2208, 960, '21:9', '30px', '12px']
+    ]
+  };
+  var MINIMAX_H3_RATIO_PRESETS = MINIMAX_H3_RESOLUTION_PRESETS['0.4MP'];
   var STYLE_PROMPT_VERSION = 4;
   var STYLE_CATEGORIES = [
     { id: 'photography', label: '摄影/人像' },
@@ -306,9 +504,21 @@ function _isTtsPromptWorkflow(fields) {
     return _hasFieldClass(fields, /^EZ_TTS_Service$/);
   }
 
-function _shouldRenderStylePresetControl(fields) {
-    return !_isTtsPromptWorkflow(fields);
+function _isImagePromptWorkflow(fields) {
+    var workflow = String(A.currentWF || A._wfFieldWorkflow || '').split(/[\\/]/).pop();
+    var meta = (A._wfMeta || {})[A.currentWF || workflow] || {};
+    var tags = meta.tags || [];
+    if (tags.some(function(tag) { return tag === '文生图' || tag === '图生图'; })) return true;
+    if (tags.some(function(tag) { return /视频|放大|语音|tts/i.test(String(tag || '')); })) return false;
+    var typeTag = window.CW && CW.getWFType ? CW.getWFType(workflow) : null;
+    if (typeTag && typeTag.text) return typeTag.text === '文生图' || typeTag.text === '图生图';
+    if (/^(?:t2i|i2i)(?:[-_.]|$)/i.test(workflow) || /[-_.](?:t2i|i2i)(?:[-_.]|$)/i.test(workflow)) return true;
+    return false;
   }
+
+function _shouldRenderStylePresetControl(fields) {
+    return !_isTtsPromptWorkflow(fields) && _isImagePromptWorkflow(fields);
+}
 
 function _stylePresetById(id) {
     var key = String(id || '');
@@ -349,8 +559,9 @@ function _currentStyleSelect() {
     return select ? String(select.value || '') : '';
   }
 
+  var PROMPT_STRATEGY_NONE_ID = 'none';
   var PROMPT_STRATEGY_OPTIONS = [
-    { id: 'none', label: '不优化', summary: '按原提示词直接提交' },
+    { id: PROMPT_STRATEGY_NONE_ID, label: '不优化', summary: '按原提示词直接提交' },
     { id: 'auto', label: '智能推荐', summary: 'LLM先汇总画面brief，再按工作流补全要求' },
     { id: 'xhs_cover', label: '小红书封面', summary: 'LLM拆解点击理由、主体和标题安全区' },
     { id: 'product_poster', label: '产品海报', summary: 'LLM拆解产品主体、商业光影和卖点留白' },
@@ -359,8 +570,50 @@ function _currentStyleSelect() {
     { id: 'realistic_scene', label: '写实场景', summary: 'LLM拆解空间、透视、环境和真实镜头' },
     { id: 'illustration', label: '插画/二次元', summary: 'LLM拆解线条、色彩、角色轮廓和完成度' },
     { id: 'text_poster', label: '文字海报', summary: 'LLM拆解文字层级、对比和阅读留白' },
-    { id: 'reference_edit', label: '参考图改图', summary: 'LLM拆解参考图保留项和局部修改边界' }
+    { id: 'reference_edit', label: '参考图改图', summary: 'LLM拆解参考图保留项和局部修改边界' },
+    { id: 'qwen_image_21', label: 'Qwen-Image 2.1 专属优化', summary: '按专属 T2I / Edit Skill 重写，并在改图时分析参考图' },
+    { id: 'minimax_h3', label: 'minimax-h3 视频优化', summary: '按官方 T2VA / I2VA / FL2VA / L2VA / Ref2VA 结构编排画面、镜头与声音' },
+    { id: 'minimax_music3', label: 'MiniMax Music3 音乐描述优化', summary: '按官方 Global Metadata / Vocal Details / Arrangement 三段重写 Caption，不改写歌词' }
   ];
+
+  function _isMinimaxH3WorkflowName(name) {
+    var base = String(name || '').split(/[\\/]/).pop().toLowerCase();
+    if (!base) return false;
+    if (_isMusic3WorkflowName(base)) return false;
+    return base.indexOf('minimax') >= 0 || base.indexOf('h3') >= 0 || base.indexOf('hailuo') >= 0;
+  }
+
+  function _isH3VideoWorkflowName(name) {
+    var base = String(name || '').split(/[\\/]/).pop().toLowerCase();
+    if (!base || _isMusic3WorkflowName(base)) return false;
+    return /minimax[\\s_.-]*h3|mmx[\\s_.-]*h3|fasth3/i.test(base);
+  }
+
+  function _isMusic3WorkflowName(name) {
+    var base = String(name || '').split(/[\\/]/).pop().toLowerCase();
+    return base.indexOf('minimax_music3') >= 0 || (base.indexOf('music3') >= 0 && base.indexOf('minimax') >= 0);
+  }
+
+  function _isQwenImage21WorkflowName(name) {
+    var base = String(name || '').split(/[\\/]/).pop().toLowerCase();
+    return /^(?:t2i|i2i)_qwen_image_21_(?:gguf|bf16|viggle_turbo_bf16|pdd_bf16)\.json$/.test(base);
+  }
+
+  function _currentWorkflowNameForOptimize() {
+    return String(A.currentWF || A._wfFieldWorkflow || '').split(/[\\/]/).pop();
+  }
+
+  function _isMinimaxH3CurrentWorkflow() {
+    return _isMinimaxH3WorkflowName(_currentWorkflowNameForOptimize());
+  }
+
+  function _isMusic3CurrentWorkflow() {
+    return _isMusic3WorkflowName(_currentWorkflowNameForOptimize());
+  }
+
+  function _isQwenImage21CurrentWorkflow() {
+    return _isQwenImage21WorkflowName(_currentWorkflowNameForOptimize());
+  }
 
 function _promptStrategyById(id) {
     var key = String(id || 'none');
@@ -370,17 +623,42 @@ function _promptStrategyById(id) {
     return PROMPT_STRATEGY_OPTIONS[0];
   }
 
-function _currentPromptStrategyId() {
+  function _currentPromptStrategyId() {
+    if (_isQwenImage21CurrentWorkflow()) return 'qwen_image_21';
+    if (_isMinimaxH3CurrentWorkflow()) return 'minimax_h3';
+    if (_isMusic3CurrentWorkflow()) return 'minimax_music3';
     return 'none';
   }
 
-function _promptOptimizeMenuItemsHtml() {
+  function _promptOptimizeMenuItemsHtml() {
+    if (_isQwenImage21CurrentWorkflow()) {
+      return '<button class="prompt-optimize-choice" type="button" data-optimize-kind="strategy" data-prompt-strategy="qwen_image_21">'
+        + '<span>Qwen-Image 2.1 专属优化</span>'
+        + '<small>T2I / Edit Skill；改图会分析参考图</small>'
+        + '</button>';
+    }
+    // MiniMax-H3 workflow locks the menu to a single model-specific option; the
+    // official mode rewrite and endpoint routing only make sense in this
+    // context, so we hide the generic image strategies and standard optimizer
+    // to keep the user's choices aligned with the model.
+    if (_isMinimaxH3CurrentWorkflow()) {
+      return '<button class="prompt-optimize-choice" type="button" data-optimize-kind="strategy" data-prompt-strategy="minimax_h3">'
+        + '<span>minimax-h3 视频优化</span>'
+        + '<small>官方模式结构 + 参考标签 + 同步音频</small>'
+        + '</button>';
+    }
+    if (_isMusic3CurrentWorkflow()) {
+      return '<button class="prompt-optimize-choice" type="button" data-optimize-kind="strategy" data-prompt-strategy="minimax_music3">'
+        + '<span>Music3 音乐描述优化</span>'
+        + '<small>三段 Structured Caption；歌词保持独立</small>'
+        + '</button>';
+    }
     var out = '<button class="prompt-optimize-choice" type="button" data-optimize-kind="standard" data-prompt-strategy="">'
       + '<span>标准优化</span>'
       + '</button>';
     for (var i = 0; i < PROMPT_STRATEGY_OPTIONS.length; i++) {
       var item = PROMPT_STRATEGY_OPTIONS[i];
-      if (!item || item.id === 'none') continue;
+      if (!item || item.id === 'none' || item.id === 'minimax_h3' || item.id === 'qwen_image_21') continue;
       var label = item.id === 'auto' ? '智能优化' : item.label;
       out += '<button class="prompt-optimize-choice" type="button" data-optimize-kind="strategy" data-prompt-strategy="' + escA(item.id) + '">'
         + '<span>' + escH(label) + '</span>'
@@ -418,8 +696,23 @@ function openPromptOptimizeMenu(event) {
     var copy = _promptOptimizeCopy();
     if (!raw) {
       if (window.CW && CW.toast) CW.toast(copy.empty, 'warn');
-      if (input) input.focus();
+      if (input) _focusPromptInput(input);
       return;
+    }
+    if (_isQwenImage21CurrentWorkflow()) {
+      closePromptOptimizeMenu();
+      return runPromptOptimizeChoice('strategy', 'qwen_image_21');
+    }
+    // MiniMax-H3 workflow only has one optimization path (the official
+    // mode-specific rewrite with endpoint routing); run it directly so the user
+    // does not have to click twice for a non-decision.
+    if (_isMinimaxH3CurrentWorkflow()) {
+      closePromptOptimizeMenu();
+      return runPromptOptimizeChoice('strategy', 'minimax_h3');
+    }
+    if (_isMusic3CurrentWorkflow()) {
+      closePromptOptimizeMenu();
+      return runPromptOptimizeChoice('strategy', 'minimax_music3');
     }
     closePromptOptimizeMenu();
     var html = '<div class="prompt-optimize-menu-layer" id="promptOptimizeMenuLayer" onclick="CW.closePromptOptimizeMenu()">'
@@ -506,6 +799,17 @@ async function _promptStrategyOptimizationFields(rawPrompt) {
         fields[key] = _currentImageReferenceMode();
       } else if (_isMultiImageRefsField(f)) {
         fields[key] = JSON.stringify(_multiUploadedRefNames());
+      } else if (_isMultiVideoRefsField(f)) {
+        fields[key] = JSON.stringify(_multiReferenceVideoNames());
+      } else if (_isMultiAudioRefsField(f)) {
+        fields[key] = JSON.stringify(_multiReferenceAudioNames());
+      } else if (_isH3DurationField(f)) {
+        var durationControl = document.querySelector('input[data-type="h3_duration"]');
+        fields[key] = durationControl ? durationControl.value : f.value;
+      } else if (_isH3ModeField(f)) {
+        fields[key] = _currentH3Mode(metas);
+      } else if (_isH3PromptorModeField(f)) {
+        fields[key] = _currentH3PromptorMode(metas);
       } else if (f.class_type === 'LoadImage' && f.field === 'image') {
         fields[key] = _primaryReferenceImageValue() || f.value || '';
       } else if (_isReferenceVideoField(f)) {
@@ -549,13 +853,22 @@ async function _runStandardPromptOptimize(raw) {
 
 async function _runStrategyPromptOptimize(raw, strategyId) {
     var selected = _promptStrategyById(strategyId || 'auto');
+    // The 'none' sentinel means "no user choice"; the backend would echo the
+    // raw prompt back, which is useless. Forward as 'auto' so the backend's
+    // _resolve_auto_prompt_strategy can pick the right model-specific strategy
+    // (e.g. minimax_h3 when the workflow is a MiniMax-H3 video).
+    var requestStrategy = (selected.id === PROMPT_STRATEGY_NONE_ID || !selected.id) ? 'auto' : selected.id;
+    await _waitForRefImageUpload();
+    await _waitForMultiRefsUpload();
+    await _waitForRefVideoUpload();
+    await _waitForRefAudioUpload();
     var fields = await _promptStrategyOptimizationFields(raw);
     var fetcher = (window.CW && CW.auth && CW.auth.apiFetch) ? CW.auth.apiFetch : fetch;
     var response = await fetcher(
       API + '/api/prompt/strategy-optimize',
       _promptStrategyFetchOptions({
         prompt: raw,
-        strategy: selected.id || 'auto',
+        strategy: requestStrategy,
         workflow: A.currentWF || '',
         fields: fields
       })
@@ -565,11 +878,37 @@ async function _runStrategyPromptOptimize(raw, strategyId) {
     var optimized = String(data.optimized_prompt || data.prompt || '').trim();
     if (!optimized) throw new Error('优化结果为空');
     window.CW.lastPromptStrategyOptimization = data;
+    // The selected object is the user's pre-resolution choice; the actual
+    // strategy that ran is whatever the backend resolved. Trust the backend
+    // label so the toast never claims '不优化' for a path that actually ran.
+    var resolvedLabel = data.prompt_strategy_label || '';
+    var resolvedId = String(data.prompt_strategy || '');
+    var resolvedOption = _promptStrategyById(resolvedId);
+    var rawLabel = resolvedLabel || resolvedOption.label || selected.label || '出图优化';
+    var labelText = (rawLabel === '不优化' || resolvedId === PROMPT_STRATEGY_NONE_ID)
+      ? '提示词'
+      : (resolvedId === 'auto' ? '智能优化' : rawLabel);
+    var toastText = labelText + '已写入提示词';
+    if (resolvedId === 'minimax_h3' || (requestStrategy === 'minimax_h3')) {
+      var engine = String(data.prompt_strategy_engine || '').trim();
+      toastText = engine === 'deterministic'
+        ? '视频脚本优化完成（本地模板）'
+        : '视频脚本优化完成';
+    }
+    if (resolvedId === 'minimax_music3' || (requestStrategy === 'minimax_music3')) {
+      var musicEngine = String(data.prompt_strategy_engine || '').trim();
+      toastText = musicEngine === 'deterministic'
+        ? 'Music3 音乐描述优化完成（本地模板）'
+        : 'Music3 音乐描述优化完成';
+    }
+    if (resolvedId === 'qwen_image_21' || requestStrategy === 'qwen_image_21') {
+      toastText = 'Qwen-Image 2.1 提示词优化完成';
+    }
     return {
       optimized: optimized,
       data: data,
-      label: selected.id === 'auto' ? '智能优化' : (data.prompt_strategy_label || selected.label || '出图优化'),
-      toast: (selected.id === 'auto' ? '智能优化' : (data.prompt_strategy_label || selected.label || '出图优化')) + '已写入提示词'
+      label: labelText,
+      toast: toastText
     };
   }
 
@@ -578,9 +917,10 @@ async function runPromptOptimizeChoice(kind, strategyId) {
     var raw = (input && input.value ? input.value : '').trim();
     var btn = $('#optimizePromptBtn');
     var copy = _promptOptimizeCopy();
+    if (copy.mode === 'video_script' && _restorePromptOptimizationIfActive()) return;
     if (!raw) {
       if (window.CW && CW.toast) CW.toast(copy.empty, 'warn');
-      if (input) input.focus();
+      if (input) _focusPromptInput(input);
       return;
     }
     closePromptOptimizeMenu();
@@ -595,6 +935,7 @@ async function runPromptOptimizeChoice(kind, strategyId) {
         ? await _runStrategyPromptOptimize(raw, strategyId)
         : await _runStandardPromptOptimize(raw);
       _setPromptInputValue(result.optimized);
+      if (copy.mode === 'video_script') _setPromptOptimizationToggle(raw, result.optimized);
       if (kind === 'strategy') {
         _clearPromptOptimizationVariants();
       } else {
@@ -728,7 +1069,8 @@ function _promptWithStylePreset(prompt, styleInfo) {
 
 function _stylePresetOptionsHtml(selectedId) {
     var selected = String(selectedId || '');
-    var out = '<option value="">无风格增强</option>';
+    var emptyLabel = arguments.length > 1 && arguments[1] ? '画面风格增强' : '无风格增强';
+    var out = '<option value="">' + emptyLabel + '</option>';
     for (var i = 0; i < STYLE_CATEGORIES.length; i++) {
       var category = STYLE_CATEGORIES[i];
       var presets = _stylePresetsForCategory(category.id);
@@ -743,13 +1085,36 @@ function _stylePresetOptionsHtml(selectedId) {
     return out;
   }
 
-function _stylePresetControlHtml(fields) {
+function _stylePresetMenuItemsHtml() {
+    var selected = _currentStylePresetId();
+    var out = '<button type="button" class="style-preset-choice style-preset-choice-none' + (!selected ? ' is-selected' : '') + '" data-style-preset-value="" aria-pressed="' + (!selected ? 'true' : 'false') + '">'
+      + (window.CW && CW.icon ? CW.icon('sliders', 16) : '')
+      + '<span class="style-preset-choice-copy"><strong>无风格增强</strong><small>保留当前提示词的原始画面方向</small></span></button>';
+    for (var i = 0; i < STYLE_CATEGORIES.length; i++) {
+      var category = STYLE_CATEGORIES[i];
+      var presets = _stylePresetsForCategory(category.id);
+      if (!presets.length) continue;
+      out += '<section class="style-preset-menu-category"><div class="style-preset-menu-category-title">' + escH(category.label) + '</div><div class="style-preset-menu-category-grid">';
+      for (var j = 0; j < presets.length; j++) {
+        var preset = presets[j];
+        var active = preset.id === selected;
+        out += '<button type="button" class="style-preset-choice' + (active ? ' is-selected' : '') + '" data-style-preset-value="' + escA(preset.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">'
+          + (window.CW && CW.icon ? CW.icon('palette', 14) : '')
+          + '<span class="style-preset-choice-copy"><strong>' + escH(preset.label) + '</strong><small>' + escH(preset.summary || '') + '</small></span></button>';
+      }
+      out += '</div></section>';
+    }
+    return out;
+  }
+
+function _stylePresetControlHtml(fields, h3Mode, actionMode) {
     var family = _styleFamilyForWorkflow(fields);
     var familyLabel = STYLE_FAMILY_LABELS[family] || STYLE_FAMILY_LABELS.generic;
-    return '<div class="style-preset-fg style-preset-integrated" data-style-preset-root data-style-family="' + escA(family) + '">'
+    var rootClass = 'style-preset-fg style-preset-integrated' + (h3Mode ? ' h3-style-preset-action' : '') + (actionMode ? ' style-preset-action' : '');
+    return '<div class="' + rootClass + '" data-style-preset-root data-style-family="' + escA(family) + '">'
       + '<div class="style-preset-row">'
-      + '<label for="stylePresetSelect" class="style-preset-inline-label">画面风格增强</label>'
-      + '<select id="stylePresetSelect" class="style-preset-select" aria-label="画面风格增强">' + _stylePresetOptionsHtml() + '</select>'
+      + '<button id="stylePresetBtn" type="button" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-style style-preset-trigger is-compact-disabled" title="画面风格增强" aria-label="画面风格增强" aria-haspopup="dialog" aria-expanded="false" onclick="CW.openStylePresetMenu(event)">' + (window.CW && CW.icon ? CW.icon('palette', 15) : '') + '<span class="prompt-tool-label">画面风格增强</span></button>'
+      + '<select id="stylePresetSelect" class="style-preset-select style-preset-native" aria-label="画面风格增强" tabindex="-1" aria-hidden="true">' + _stylePresetOptionsHtml('', h3Mode) + '</select>'
       + '<span class="style-preset-family" data-style-family-label>族块 ' + escH(familyLabel) + '</span>'
       + '<span class="style-preset-summary" data-style-summary></span>'
       + '</div>'
@@ -760,6 +1125,7 @@ function _syncStylePresetControl(root, fields) {
     root = root || document.querySelector('[data-style-preset-root]');
     if (!root) return;
     var select = root.querySelector('#stylePresetSelect');
+    var trigger = root.querySelector('#stylePresetBtn');
     var summary = root.querySelector('[data-style-summary]');
     var familyLabel = root.querySelector('[data-style-family-label]');
     var info = _stylePromptInfo(select ? select.value : '', fields || A._wfFieldMeta || []);
@@ -767,6 +1133,12 @@ function _syncStylePresetControl(root, fields) {
     if (familyLabel) familyLabel.textContent = '族块 ' + (STYLE_FAMILY_LABELS[family] || STYLE_FAMILY_LABELS.generic);
     if (summary) summary.textContent = info ? info.summary : '';
     root.classList.toggle('is-active', !!info);
+    if (trigger) {
+      var label = info ? ('画面风格增强：' + info.label) : '画面风格增强';
+      trigger.setAttribute('title', label);
+      trigger.setAttribute('aria-label', label);
+      trigger.classList.toggle('is-active', !!info);
+    }
   }
 
 function _setStylePresetValue(value) {
@@ -791,6 +1163,53 @@ function _initStylePresetControl(fields) {
       });
     }
     _syncStylePresetControl(root, fields);
+  }
+
+function closeStylePresetMenu() {
+    var layer = document.getElementById('stylePresetMenuLayer');
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+    var trigger = document.getElementById('stylePresetBtn');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('keydown', _stylePresetMenuKeydown);
+    document.removeEventListener('pointerdown', _stylePresetMenuOutsidePointer);
+  }
+
+function openStylePresetMenu(event) {
+    var trigger = (event && event.currentTarget) || document.getElementById('stylePresetBtn');
+    if (!trigger) return;
+    closeStylePresetMenu();
+    var html = '<div class="style-preset-menu-layer" id="stylePresetMenuLayer" role="presentation" onclick="CW.closeStylePresetMenu()">'
+      + '<div class="style-preset-menu" role="dialog" aria-modal="true" aria-labelledby="stylePresetMenuTitle" onclick="event.stopPropagation()">'
+      + '<div class="style-preset-menu-head"><div><strong id="stylePresetMenuTitle">画面风格增强</strong><span>选择后会作为提示词的风格约束提交</span></div><button type="button" class="style-preset-menu-close" title="关闭" aria-label="关闭" onclick="CW.closeStylePresetMenu()">' + (window.CW && CW.icon ? CW.icon('x', 17) : '×') + '</button></div>'
+      + '<div class="style-preset-menu-list">' + _stylePresetMenuItemsHtml() + '</div>'
+      + '</div></div>';
+    document.body.insertAdjacentHTML('beforeend', html);
+    trigger.setAttribute('aria-expanded', 'true');
+    var menu = document.getElementById('stylePresetMenuLayer');
+    var buttons = menu ? menu.querySelectorAll('[data-style-preset-value]') : [];
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener('click', function() {
+        _setStylePresetValue(this.getAttribute('data-style-preset-value') || '');
+        closeStylePresetMenu();
+      });
+    }
+    setTimeout(function() {
+      document.addEventListener('keydown', _stylePresetMenuKeydown);
+      document.addEventListener('pointerdown', _stylePresetMenuOutsidePointer);
+    });
+  }
+
+function _stylePresetMenuKeydown(event) {
+    if (event && event.key === 'Escape') closeStylePresetMenu();
+  }
+
+function _stylePresetMenuOutsidePointer(event) {
+    var layer = document.getElementById('stylePresetMenuLayer');
+    var trigger = document.getElementById('stylePresetBtn');
+    var target = event && event.target;
+    if (layer && target && layer.contains(target)) return;
+    if (trigger && target && trigger.contains(target)) return;
+    closeStylePresetMenu();
   }
 
 function _ideogramCanvasRoot() {
@@ -1340,10 +1759,266 @@ function _composeIdeogramCanvasPrompt(rawPrompt, styleInfo) {
     return JSON.stringify(styleInfo && styleInfo.promptJson ? { prompt: caption, style: styleInfo.promptJson } : caption);
   }
 
-function _workflowSizeLimits(fields) {
+  function _normalizeH3ResolutionQuality(value) {
+    var normalized = String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (normalized === '1' || normalized === '1M') normalized = '1MP';
+    if (normalized === '2' || normalized === '2M') normalized = '2MP';
+    if (normalized === '0.7' || normalized === '0.7M') normalized = '0.7MP';
+    if (normalized === '0.4' || normalized === '0.4M') normalized = '0.4MP';
+    return MINIMAX_H3_RESOLUTION_PRESETS[normalized] ? normalized : '0.4MP';
+  }
+
+  function _isH3ResolutionQualityField(f) {
+    if (!f) return false;
+    return f.type === 'h3_resolution_quality' || String(f.field || '') === '__h3_resolution_quality' || _fieldKeyForMeta(f).endsWith('::__h3_resolution_quality');
+  }
+
+  function _isH3DurationField(f) {
+    if (!f) return false;
+    return f.type === 'h3_duration' || String(f.field || '').endsWith('::__duration_seconds');
+  }
+
+  function _isH3AudioModeField(f) {
+    if (!f) return false;
+    return f.type === 'h3_audio_mode' || String(f.field || '').endsWith('::__audio_mode');
+  }
+
+  function _isH3ModeField(f) {
+    if (!f) return false;
+    return f.type === 'h3_mode' || String(f.field || '') === '__h3_mode' || _fieldKeyForMeta(f).endsWith('::__h3_mode');
+  }
+
+  function _isH3PromptorModeField(f) {
+    if (!f) return false;
+    return f.type === 'h3_promptor_mode' || String(f.field || '') === '__h3_promptor_mode' || _fieldKeyForMeta(f).endsWith('::__h3_promptor_mode');
+  }
+
+  function _isMinimaxH3PromptorAllInOneWorkflow(name) {
+    var base = String(name || '').split(/[\\/]/).pop().toLowerCase();
+    return [
+      'i2v_minimax_h3_promptor_allinone_ref2va_int8.json'
+    ].indexOf(base) >= 0;
+  }
+
+  function _h3PromptorModeMeta(fields) {
+    var source = fields || A._wfFieldMeta || [];
+    for (var i = 0; i < source.length; i++) {
+      if (_isH3PromptorModeField(source[i])) return source[i];
+    }
+    return null;
+  }
+
+  function _normalizeH3PromptorMode(value) {
+    var raw = String(value || '').trim().toLowerCase();
+    var aliases = {
+      automatic: 'auto', promptor: 'auto', '自动': 'auto', '自动优化': 'auto',
+      direct: 'manual', '手动': 'manual', '手动优化': 'manual'
+    };
+    raw = aliases[raw] || raw;
+    return raw === 'manual' ? 'manual' : 'auto';
+  }
+
+  function _currentH3PromptorMode(fields) {
+    var input = document.querySelector('[data-type="h3_promptor_mode"]');
+    return _normalizeH3PromptorMode(input ? input.value : (_h3PromptorModeMeta(fields) || {}).value);
+  }
+
+  function _syncH3PromptorModeUi(value) {
+    var mode = _normalizeH3PromptorMode(value);
+    var root = document.querySelector('[data-h3-promptor-mode-control]');
+    if (!root) return;
+    root.setAttribute('data-h3-promptor-mode', mode);
+    var hint = root.querySelector('[data-h3-promptor-mode-hint]');
+    if (hint) hint.textContent = mode === 'manual' ? '原始提示词直接交给 H3' : '执行 workflow 内 Promptor 优化';
+  }
+
+  function _setH3PromptorModeControlValue(value) {
+    var root = document.querySelector('[data-h3-promptor-mode-control]');
+    if (!root) return false;
+    var hidden = root.querySelector('input[data-type="h3_promptor_mode"]');
+    if (!hidden) return false;
+    var mode = _normalizeH3PromptorMode(value || hidden.value || 'auto');
+    var selected = root.querySelector('.h3-promptor-mode-btn[data-h3-promptor-mode="' + mode + '"]');
+    if (!selected) selected = root.querySelector('.h3-promptor-mode-btn[data-h3-promptor-mode="auto"]') || root.querySelector('.h3-promptor-mode-btn');
+    if (!selected) return false;
+    mode = _normalizeH3PromptorMode(selected.dataset.h3PromptorMode);
+    root.querySelectorAll('.h3-promptor-mode-btn').forEach(function(btn) {
+      var active = btn === selected;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    hidden.value = mode;
+    _syncH3PromptorModeUi(mode);
+    return true;
+  }
+
+  function _initH3PromptorModeControl() {
+    var root = document.querySelector('[data-h3-promptor-mode-control]');
+    if (!root || root.dataset.inited === '1') {
+      _syncH3PromptorModeUi(_currentH3PromptorMode());
+      return;
+    }
+    root.dataset.inited = '1';
+    root.querySelectorAll('.h3-promptor-mode-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        _setH3PromptorModeControlValue(btn.dataset.h3PromptorMode || 'auto');
+      });
+    });
+    _setH3PromptorModeControlValue((root.querySelector('input[data-type="h3_promptor_mode"]') || {}).value || 'auto');
+  }
+
+  function _h3PromptorModeControlHtml(meta) {
+    meta = meta || { key: '20::__h3_promptor_mode', value: 'auto' };
+    var key = _fieldKeyForMeta(meta) || '20::__h3_promptor_mode';
+    var mode = _normalizeH3PromptorMode(meta.value || 'auto');
+    var options = Array.isArray(meta.options) && meta.options.length ? meta.options : [
+      { value: 'auto', label: '自动优化（Promptor）' },
+      { value: 'manual', label: '手动优化' }
+    ];
+    var out = '<div class="h3-promptor-mode-control" data-h3-promptor-mode-control data-h3-promptor-mode="' + escA(mode) + '" role="group" aria-label="MiniMax-H3 提示词优化方式">'
+      + '<div class="h3-promptor-mode-copy"><strong>提示词优化</strong><span data-h3-promptor-mode-hint>' + escH(mode === 'manual' ? '原始提示词直接交给 H3' : '执行 workflow 内 Promptor 优化') + '</span></div>'
+      + '<div class="h3-promptor-mode-options">';
+    for (var i = 0; i < options.length; i++) {
+      var option = typeof options[i] === 'string' ? { value: options[i], label: options[i] } : options[i];
+      var optionValue = _normalizeH3PromptorMode(option && option.value);
+      var active = optionValue === mode;
+      out += '<button type="button" class="h3-promptor-mode-btn' + (active ? ' active' : '') + '" data-h3-promptor-mode="' + escA(optionValue) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + escH((option && option.label) || optionValue) + '</button>';
+    }
+    return out + '</div><input type="hidden" data-key="' + escA(key) + '" data-type="h3_promptor_mode" value="' + escA(mode) + '"></div>';
+  }
+
+  function _h3ModeMeta(fields) {
+    var source = fields || A._wfFieldMeta || [];
+    for (var i = 0; i < source.length; i++) {
+      if (_isH3ModeField(source[i])) return source[i];
+    }
+    return null;
+  }
+
+  function _normalizeH3Mode(value) {
+    var raw = String(value || '').trim().toLowerCase();
+    var aliases = {
+      auto: 'auto', '自动': 'auto',
+      text: 't2v', t2va: 't2v', '文生视频': 't2v',
+      image: 'i2v', first_frame: 'i2v', i2va: 'i2v', '首帧': 'i2v', '图生视频': 'i2v',
+      fl2va: 'first_last', 'first-last': 'first_last', '首尾帧': 'first_last',
+      l2va: 'last_frame', 'last-frame': 'last_frame', last: 'last_frame', '末帧': 'last_frame',
+      ref2va: 'reference', r2v: 'reference', '全能参考': 'reference', '多参考': 'reference',
+      hybrid: 'hybrid', '混合参考': 'hybrid'
+    };
+    raw = aliases[raw] || raw;
+    return ['auto', 't2v', 'i2v', 'first_last', 'last_frame', 'reference', 'hybrid'].indexOf(raw) >= 0 ? raw : 'reference';
+  }
+
+  function _h3ModeOptions(fields) {
+    var meta = _h3ModeMeta(fields);
+    var source = meta && Array.isArray(meta.options) && meta.options.length ? meta.options : [
+      { value: 'auto', label: '自动识别' },
+      { value: 't2v', label: '文生视频' },
+      { value: 'i2v', label: '单图首帧' },
+      { value: 'first_last', label: '首尾帧' },
+      { value: 'last_frame', label: '末帧' },
+      { value: 'reference', label: '全能多参考' },
+      { value: 'hybrid', label: '混合参考' }
+    ];
+    return source.map(function(option) {
+      if (typeof option === 'string') return { value: _normalizeH3Mode(option), label: option };
+      return { value: _normalizeH3Mode(option && option.value), label: String((option && option.label) || (option && option.value) || '') };
+    }).filter(function(option, index, all) {
+      return option.label && all.findIndex(function(item) { return item.value === option.value; }) === index;
+    });
+  }
+
+  function _h3ModeLabel(value, fields) {
+    var normalized = _normalizeH3Mode(value);
+    var options = _h3ModeOptions(fields);
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].value === normalized) return options[i].label;
+    }
+    return normalized === 'auto' ? '自动识别' : normalized === 't2v' ? '文生视频' : normalized === 'i2v' ? '单图首帧' : normalized === 'first_last' ? '首尾帧' : normalized === 'last_frame' ? '末帧' : normalized === 'hybrid' ? '混合参考' : '全能多参考';
+  }
+
+  function _h3ModeHint(value) {
+    switch (_normalizeH3Mode(value)) {
+      case 'auto': return '按上传素材自动选择 T2VA 或 Ref2VA';
+      case 't2v': return '不使用参考素材';
+      case 'i2v': return '需要 1 张首帧图片';
+      case 'first_last': return '需要 2 张图片，分别作为首帧和尾帧';
+      case 'last_frame': return '需要 1 张尾帧图片';
+      case 'hybrid': return '首帧图片 + 至少 1 个额外参考素材';
+      default: return '图片、视频、音频都作为持续参考，不作为首尾帧';
+    }
+  }
+
+  function _h3MediaValidationError(mode, refs, videos, audios) {
+    mode = _normalizeH3Mode(mode);
+    refs = Array.isArray(refs) ? refs : [];
+    videos = Array.isArray(videos) ? videos : [];
+    audios = Array.isArray(audios) ? audios : [];
+    var hasMedia = refs.length || videos.length || audios.length;
+    if (mode === 't2v' && hasMedia) return 'T8 文生视频模式不能同时上传参考素材';
+    if (mode === 'i2v' && (refs.length !== 1 || videos.length || audios.length)) return 'T8 单图首帧模式需要且只能使用 1 张参考图';
+    if (mode === 'first_last' && (refs.length !== 2 || videos.length || audios.length)) return 'T8 首尾帧模式需要且只能使用 2 张参考图';
+    if (mode === 'last_frame' && (refs.length !== 1 || videos.length || audios.length)) return 'T8 末帧模式需要且只能使用 1 张参考图';
+    if (mode === 'reference' && !hasMedia) return 'T8 多参考模式至少需要 1 个参考素材';
+    if (mode === 'hybrid' && (!refs.length || !(refs.length > 1 || videos.length || audios.length))) return 'T8 混合模式需要首帧图片，以及至少 1 个额外参考素材';
+    return '';
+  }
+
+  function _currentH3Mode(fields) {
+    var input = document.querySelector('[data-type="h3_mode"]');
+    return _normalizeH3Mode(input ? input.value : (_h3ModeMeta(fields) || {}).value);
+  }
+
+  function _h3ResolutionQualityMeta(fields) {
+    var source = fields || A._wfFieldMeta || [];
+    for (var i = 0; i < source.length; i++) {
+      if (_isH3ResolutionQualityField(source[i])) return source[i];
+    }
+    return null;
+  }
+
+  function _currentH3ResolutionQuality(fields) {
+    var input = document.querySelector('[data-type="h3_resolution_quality"]');
+    if (input) return _normalizeH3ResolutionQuality(input.value);
+    var meta = _h3ResolutionQualityMeta(fields);
+    return _normalizeH3ResolutionQuality(meta && meta.value);
+  }
+
+  function _h3AspectRatioKey(value) {
+    var match = String(value || '').match(/(\d+)\s*:\s*(\d+)/);
+    return match ? match[1] + ':' + match[2] : '';
+  }
+
+  function _h3SupportedAspectRatios(fields) {
+    var source = fields || A._wfFieldMeta || [];
+    for (var i = 0; i < source.length; i++) {
+      var field = source[i] || {};
+      if (field.class_type !== 'ResolutionSelector' || field.field !== 'aspect_ratio') continue;
+      var options = Array.isArray(field.options) ? field.options.map(_h3AspectRatioKey).filter(Boolean) : [];
+      if (options.length) return options.filter(function(option, index, all) { return all.indexOf(option) === index; });
+    }
+    return [];
+  }
+
+  function _workflowSizeLimits(fields) {
     var workflow = String(A.currentWF || '');
     if (/bernini/i.test(workflow) || _hasFieldClass(fields, /^BerniniConditioning$/)) {
       return { name: 'bernini', maxSide: 848, maxPixels: null, multiple: 16, minSide: 256, inputMax: 1280, basePresets: DEFAULT_RATIO_BASE_PRESETS };
+    }
+    if (_isH3VideoWorkflowName(workflow) || _hasFieldClass(fields, /^MiniMaxH3.*(?:ToVideo|Video)$/i)) {
+      var quality = _currentH3ResolutionQuality(fields);
+      var presets = MINIMAX_H3_RESOLUTION_PRESETS[quality] || MINIMAX_H3_RATIO_PRESETS;
+      var supportedRatios = _h3SupportedAspectRatios(fields);
+      if (supportedRatios.length) {
+        var filteredPresets = presets.filter(function(preset) {
+          return supportedRatios.indexOf(_h3AspectRatioKey(preset[2])) >= 0;
+        });
+        if (filteredPresets.length) presets = filteredPresets;
+      }
+      var maxSide = presets.reduce(function(current, preset) { return Math.max(current, preset[0], preset[1]); }, 0);
+      var maxPixels = presets.reduce(function(current, preset) { return Math.max(current, preset[0] * preset[1]); }, 0);
+      return { name: 'minimax-h3-video', quality: quality, maxSide: maxSide, maxPixels: maxPixels, multiple: 32, minSide: 256, inputMax: maxSide, fixedPresets: true, presets: presets };
     }
     if (/scail|wan/i.test(workflow) || _hasFieldClass(fields, /Wan.*(?:ToVideo|Video)|SCAIL/i)) {
       return { name: 'wan-video', maxSide: 896, maxPixels: WAN_VIDEO_MAX_PIXELS, multiple: 32, minSide: 256, inputMax: 1536, presets: WAN_VIDEO_RATIO_PRESETS };
@@ -1977,12 +2652,19 @@ function _applyCurrentSizeLimit(changed) {
     if (!wi || !hi) return;
     var limits = _workflowSizeLimits();
     var ratio = _activeSizeRatio();
-    var size = ratio
+    var fixedPreset = limits.fixedPresets
+      ? _closestSizePresetForAspect(wi.value, hi.value, limits)
+      : null;
+    var size = fixedPreset
+      ? [fixedPreset[0], fixedPreset[1]]
+      : ratio
       ? _fitSizeForRatio(wi.value, hi.value, changed, ratio, limits)
       : _limitDimensions(wi.value, hi.value, limits);
     wi.value = size[0];
     hi.value = size[1];
-    if (ratio) {
+    if (fixedPreset) {
+      highlightRatio(size[0], size[1]);
+    } else if (ratio) {
       var active = _sizePresetButtonForRatio(ratio);
       if (active) _setActiveSizePreset(active);
     } else {
@@ -1996,6 +2678,20 @@ function _syncSizeInputForRatio(changed, commit) {
     if (!wi || !hi) return;
     var ratio = _activeSizeRatio();
     var limits = _workflowSizeLimits();
+    if (limits.fixedPresets) {
+      var fixedPreset = _closestSizePresetForAspect(
+        ratio ? ratio.width : wi.value,
+        ratio ? ratio.height : hi.value,
+        limits
+      );
+      if (fixedPreset) {
+        wi.value = fixedPreset[0];
+        hi.value = fixedPreset[1];
+        highlightRatio(fixedPreset[0], fixedPreset[1]);
+        _syncIdeogramCanvasAspect();
+      }
+      return;
+    }
     if (!ratio) {
       var w = parseInt(wi.value, 10) || 0;
       var h = parseInt(hi.value, 10) || 0;
@@ -2024,6 +2720,336 @@ function _syncSizeInputForRatio(changed, commit) {
     _syncIdeogramCanvasAspect();
   }
 
+function _applyH3ResolutionQuality(value) {
+    var quality = _normalizeH3ResolutionQuality(value);
+    var input = document.querySelector('[data-type="h3_resolution_quality"]');
+    if (!input) return false;
+    input.value = quality;
+    $$('.h3-quality-btn').forEach(function(btn) {
+      var active = btn.dataset.h3Quality === quality;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    var ratio = null;
+    var wi = $('#widthInput'), hi = $('#heightInput');
+    var limits = _workflowSizeLimits(A._wfFieldMeta || []);
+    if (wi && hi) {
+      var closest = _closestSizePresetForAspect(wi.value, hi.value, limits);
+      if (closest) ratio = _ratioPartsForPreset(closest);
+    }
+    if (!ratio) ratio = _activeSizeRatio();
+    var presets = _ratioPresetsForLimits(limits);
+    _sizePresetButtons().forEach(function(btn, index) {
+      var preset = presets[index];
+      if (!preset) return;
+      var parts = _ratioPartsForPreset(preset);
+      btn.dataset.w = String(preset[0]);
+      btn.dataset.h = String(preset[1]);
+      btn.dataset.ratioW = String(parts.width);
+      btn.dataset.ratioH = String(parts.height);
+      btn.title = preset[0] + '×' + preset[1];
+      var pixels = btn.querySelector('.size-preset-pixels');
+      if (pixels) pixels.textContent = preset[0] + '×' + preset[1];
+    });
+
+    var bounds = _sizeLimitBounds(limits);
+    [wi, hi].forEach(function(control) {
+      if (!control) return;
+      control.step = String(bounds.multiple);
+      control.max = String(control === wi ? bounds.maxWidth : bounds.maxHeight);
+    });
+    var hint = document.querySelector('#sizeSection .size-control-hint');
+    if (hint) hint.textContent = quality === '0.7MP'
+      ? '0.7MP 尺寸（宽高按32像素对齐）'
+      : '官方' + quality + '尺寸（宽高按32像素对齐）';
+    var targetButton = _sizePresetButtonForRatio(ratio) || _sizePresetButtons()[0];
+    if (targetButton) {
+      _setActiveSizePreset(targetButton);
+      if (wi) wi.value = targetButton.dataset.w;
+      if (hi) hi.value = targetButton.dataset.h;
+    }
+    _syncIdeogramCanvasAspect();
+    _syncH3VideoSettingSummaries();
+    return true;
+  }
+
+function _setH3DurationControlValue(value) {
+    var root = document.querySelector('[data-h3-duration-control]');
+    if (!root) return false;
+    var fg = root.parentNode;
+    var hidden = fg && fg.querySelector('input[data-type="h3_duration"]');
+    var customInput = fg && fg.querySelector('[data-h3-duration-custom]');
+    if (!hidden) return false;
+    var min = parseFloat((customInput && customInput.getAttribute('min')) || '1');
+    var max = parseFloat((customInput && customInput.getAttribute('max')) || '15');
+    var duration = parseFloat(value);
+    if (!isFinite(duration)) return false;
+    duration = Math.max(min, Math.min(max, Math.round(duration)));
+    hidden.value = String(duration);
+    if (customInput) customInput.value = String(duration);
+    var presetMatched = false;
+    root.querySelectorAll('.h3-duration-btn').forEach(function(btn) {
+      var active = btn.dataset.duration !== 'custom' && parseFloat(btn.dataset.duration) === duration;
+      if (active) presetMatched = true;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var customBtn = root.querySelector('.h3-duration-btn[data-duration="custom"]');
+    if (customBtn) {
+      customBtn.classList.toggle('active', !presetMatched);
+      customBtn.setAttribute('aria-pressed', presetMatched ? 'false' : 'true');
+    }
+    if (customInput) customInput.classList.toggle('hidden', presetMatched);
+    _syncH3VideoSettingSummaries();
+    return true;
+  }
+
+function _setH3AudioModeControlValue(value) {
+    var root = document.querySelector('[data-h3-audio-control]');
+    if (!root) return false;
+    var fg = root.parentNode;
+    var hidden = fg && fg.querySelector('input[data-type="h3_audio_mode"]');
+    if (!hidden) return false;
+    var requested = String(value || 'native');
+    var selected = null;
+    root.querySelectorAll('.h3-audio-btn').forEach(function(btn) {
+      if (btn.dataset.audio === requested) selected = btn;
+    });
+    if (!selected) selected = root.querySelector('.h3-audio-btn[data-audio="native"]');
+    if (!selected) return false;
+    root.querySelectorAll('.h3-audio-btn').forEach(function(btn) {
+      var active = btn === selected;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    hidden.value = selected.dataset.audio || 'native';
+    _syncH3VideoSettingSummaries();
+    return true;
+  }
+
+function _syncH3ModeUi(value) {
+    var mode = _normalizeH3Mode(value);
+    var root = document.querySelector('[data-h3-mode-control]');
+    if (root) root.setAttribute('data-h3-mode', mode);
+    var section = document.getElementById('multiRefSection');
+    if (section && section.getAttribute('data-h3-unified-refs') === '1') {
+      section.setAttribute('data-h3-mode', mode);
+      var contract = {
+        auto: { min: 0, max: 9, videos: 3, audios: 3, image: true, video: true, audio: true, hint: '按素材自动选择 T2VA 或 Ref2VA；可上传图片、视频、音频' },
+        t2v: { min: 0, max: 0, videos: 0, audios: 0, image: false, video: false, audio: false, hint: '文生视频不使用参考素材' },
+        i2v: { min: 1, max: 1, videos: 0, audios: 0, image: true, video: false, audio: false, hint: '上传 1 张图片作为首帧' },
+        first_last: { min: 2, max: 2, videos: 0, audios: 0, image: true, video: false, audio: false, hint: '上传 2 张图片，依次作为首帧和尾帧' },
+        last_frame: { min: 1, max: 1, videos: 0, audios: 0, image: true, video: false, audio: false, hint: '上传 1 张图片作为尾帧' },
+        reference: { min: 1, max: 9, videos: 3, audios: 3, image: true, video: true, audio: true, hint: '上传持续参考图；可追加最多 3 个视频和 3 个音频' },
+        hybrid: { min: 1, max: 9, videos: 3, audios: 3, image: true, video: true, audio: true, hint: '第 1 张图片作为首帧，其余图片/视频/音频作为额外参考' }
+      }[mode] || null;
+      if (contract) {
+        section.setAttribute('data-min-refs', String(contract.min));
+        section.setAttribute('data-max-refs', String(contract.max));
+        section.setAttribute('data-max-videos', String(contract.videos));
+        section.setAttribute('data-max-audios', String(contract.audios));
+        section.setAttribute('data-allow-image', contract.image ? '1' : '0');
+        section.setAttribute('data-allow-video', contract.video ? '1' : '0');
+        section.setAttribute('data-allow-audio', contract.audio ? '1' : '0');
+        var mediaHint = section.querySelector('[data-h3-media-empty-hint]');
+        if (mediaHint) mediaHint.textContent = contract.hint;
+      }
+      if (typeof _syncMultiRefCapacityUi === 'function') _syncMultiRefCapacityUi();
+    }
+    var hint = document.querySelector('[data-h3-mode-hint]');
+    if (hint) hint.textContent = _h3ModeHint(mode);
+    var detail = document.querySelector('[data-h3-setting-detail="mode"]');
+    if (detail) detail.textContent = _h3ModeHint(mode);
+  }
+
+function _setH3ModeControlValue(value) {
+    var root = document.querySelector('[data-h3-mode-control]');
+    if (!root) return false;
+    var hidden = root.querySelector('input[data-type="h3_mode"]');
+    if (!hidden) return false;
+    var mode = _normalizeH3Mode(value || hidden.value || 'reference');
+    var selected = root.querySelector('.h3-mode-btn[data-h3-mode="' + mode + '"]');
+    if (!selected) selected = root.querySelector('.h3-mode-btn[data-h3-mode="reference"]') || root.querySelector('.h3-mode-btn');
+    if (!selected) return false;
+    mode = _normalizeH3Mode(selected.dataset.h3Mode);
+    root.querySelectorAll('.h3-mode-btn').forEach(function(btn) {
+      var active = btn === selected;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    hidden.value = mode;
+    _syncH3ModeUi(mode);
+    _syncH3VideoSettingSummaries();
+    return true;
+  }
+
+function _initH3ModeControl() {
+    var root = document.querySelector('[data-h3-mode-control]');
+    if (!root || root.dataset.inited === '1') {
+      _syncH3ModeUi(_currentH3Mode());
+      return;
+    }
+    root.dataset.inited = '1';
+    root.querySelectorAll('.h3-mode-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        _setH3ModeControlValue(btn.dataset.h3Mode || 'reference');
+      });
+    });
+    _setH3ModeControlValue((root.querySelector('input[data-type="h3_mode"]') || {}).value || 'reference');
+  }
+
+function _syncH3VideoSettingSummaries() {
+    var root = document.querySelector('[data-h3-video-settings]');
+    if (!root) return;
+    var mode = document.querySelector('[data-type="h3_mode"]');
+    var quality = document.querySelector('[data-type="h3_resolution_quality"]');
+    var duration = document.querySelector('[data-type="h3_duration"]');
+    var audio = document.querySelector('[data-type="h3_audio_mode"]');
+    var width = parseInt((document.querySelector('#widthInput') || {}).value || 0, 10) || 0;
+    var height = parseInt((document.querySelector('#heightInput') || {}).value || 0, 10) || 0;
+    var limits = _workflowSizeLimits(A._wfFieldMeta || []);
+    var preset = width && height ? _closestSizePresetForAspect(width, height, limits) : null;
+    var sizeLabel = preset ? _sizePresetLabel(preset) : '自定义';
+    var sizeValue = root.querySelector('[data-h3-setting-value="size"]');
+    var sizeDetail = root.querySelector('[data-h3-setting-detail="size"]');
+    if (sizeValue) sizeValue.textContent = sizeLabel;
+    if (sizeDetail) sizeDetail.textContent = width && height ? width + '×' + height : '未设置';
+    var modeValue = root.querySelector('[data-h3-setting-value="mode"]');
+    if (modeValue) modeValue.textContent = _h3ModeLabel(mode && mode.value, A._wfFieldMeta || []);
+    _syncH3ModeUi(mode && mode.value);
+    var qualityValue = root.querySelector('[data-h3-setting-value="quality"]');
+    if (qualityValue && quality) qualityValue.textContent = _normalizeH3ResolutionQuality(quality.value);
+    var durationValue = root.querySelector('[data-h3-setting-value="duration"]');
+    if (durationValue && duration) durationValue.textContent = (parseFloat(duration.value || 5) || 5) + '秒';
+    var audioValue = root.querySelector('[data-h3-setting-value="audio"]');
+    if (audioValue && audio) {
+      var audioButton = root.querySelector('.h3-audio-btn[data-audio="' + String(audio.value || 'native').replace(/"/g, '\\"') + '"]');
+      audioValue.textContent = audioButton ? audioButton.textContent : '原生音频';
+    }
+  }
+
+function _initH3VideoSettingsControl() {
+    var root = document.querySelector('[data-h3-video-settings]');
+    if (!root || root.dataset.inited === '1') return;
+    root.dataset.inited = '1';
+    var closePopovers = function() {
+      root.querySelectorAll('[data-h3-setting-panel]').forEach(function(panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); });
+      root.querySelectorAll('[data-h3-setting-toggle]').forEach(function(btn) { btn.setAttribute('aria-expanded', 'false'); });
+    };
+    root.querySelectorAll('[data-h3-setting-toggle]').forEach(function(trigger) {
+      trigger.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var key = trigger.getAttribute('data-h3-setting-toggle');
+        var panel = root.querySelector('[data-h3-setting-panel="' + key + '"]');
+        var willOpen = !!panel && !panel.classList.contains('open');
+        closePopovers();
+        if (willOpen) {
+          panel.classList.add('open');
+          panel.setAttribute('aria-hidden', 'false');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    root.querySelectorAll('[data-h3-setting-panel]').forEach(function(panel) {
+      panel.setAttribute('aria-hidden', 'true');
+    });
+    root.addEventListener('click', function(ev) {
+      var option = ev.target.closest && ev.target.closest('.size-preset-btn, .h3-quality-btn, .h3-duration-btn, .h3-audio-btn, .h3-mode-btn');
+      if (!option) return;
+      if (!(option.classList.contains('h3-duration-btn') && option.dataset.duration === 'custom')) {
+        setTimeout(closePopovers, 0);
+      }
+      setTimeout(_syncH3VideoSettingSummaries, 0);
+    });
+    root.addEventListener('input', function(ev) {
+      if (ev.target && ev.target.matches('[data-h3-duration-custom]')) _syncH3VideoSettingSummaries();
+    });
+    var outsideHandler = function(ev) {
+      if (!document.body.contains(root)) {
+        document.removeEventListener('click', outsideHandler);
+        return;
+      }
+      if (!root.contains(ev.target)) closePopovers();
+    };
+    document.addEventListener('click', outsideHandler);
+    root.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape') closePopovers();
+    });
+    _initH3ResolutionQualityControl();
+    _initH3DurationControl();
+    _initH3AudioModeControl();
+    _initH3ModeControl();
+    _syncH3VideoSettingSummaries();
+  }
+
+function _initH3ResolutionQualityControl() {
+    var root = document.querySelector('[data-h3-quality-control]');
+    if (!root || root.dataset.inited === '1') return;
+    root.dataset.inited = '1';
+    root.querySelectorAll('.h3-quality-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        _applyH3ResolutionQuality(btn.dataset.h3Quality || '0.4MP');
+      });
+    });
+    _applyH3ResolutionQuality((root.querySelector('[data-type="h3_resolution_quality"]') || {}).value);
+  }
+
+  function _initH3DurationControl() {
+    var root = document.querySelector('[data-h3-duration-control]');
+    if (!root || root.dataset.inited === '1') return;
+    root.dataset.inited = '1';
+    var fg = root.parentNode;
+    var hidden = fg.querySelector('input[data-type="h3_duration"]');
+    var customInput = fg.querySelector('[data-h3-duration-custom]');
+    root.querySelectorAll('.h3-duration-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        root.querySelectorAll('.h3-duration-btn').forEach(function(b) {
+          b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
+        var d = btn.dataset.duration;
+        if (d === 'custom') {
+          if (customInput) {
+            var fallback = customInput.getAttribute('min') || 5;
+            customInput.value = hidden.value && hidden.value !== 'custom' ? hidden.value : fallback;
+            customInput.classList.remove('hidden');
+            hidden.value = customInput.value;
+          }
+        } else {
+          if (customInput) customInput.classList.add('hidden');
+          hidden.value = d;
+        }
+        _syncH3VideoSettingSummaries();
+      });
+    });
+    if (customInput) {
+      customInput.addEventListener('input', function() {
+        hidden.value = customInput.value || '5';
+        _syncH3VideoSettingSummaries();
+      });
+    }
+  }
+
+  function _initH3AudioModeControl() {
+    var root = document.querySelector('[data-h3-audio-control]');
+    if (!root || root.dataset.inited === '1') return;
+    root.dataset.inited = '1';
+    var fg = root.parentNode;
+    var hidden = fg.querySelector('input[data-type="h3_audio_mode"]');
+    root.querySelectorAll('.h3-audio-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        root.querySelectorAll('.h3-audio-btn').forEach(function(b) {
+          b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
+        hidden.value = btn.dataset.audio;
+        _syncH3VideoSettingSummaries();
+      });
+    });
+  }
+
 function initRatioGrid() {
     // Ratio buttons are created dynamically by renderQuickForm - guard
     var btns = _sizePresetButtons();
@@ -2040,6 +3066,7 @@ function initRatioGrid() {
         if (wi) wi.value = b.dataset.w;
         if (hi) hi.value = b.dataset.h;
         _applyCurrentSizeLimit('width');
+        _syncH3VideoSettingSummaries();
       });
     });
     ['#widthInput', '#heightInput'].forEach(function(sel) {
@@ -2048,12 +3075,15 @@ function initRatioGrid() {
         var changed = sel === '#heightInput' ? 'height' : 'width';
         el.addEventListener('input', function() {
           _syncSizeInputForRatio(changed, false);
+          _syncH3VideoSettingSummaries();
         });
         el.addEventListener('change', function() {
           _syncSizeInputForRatio(changed, true);
+          _syncH3VideoSettingSummaries();
         });
         el.addEventListener('blur', function() {
           _syncSizeInputForRatio(changed, true);
+          _syncH3VideoSettingSummaries();
         });
       }
     });
@@ -2079,13 +3109,329 @@ function scaleDim(w, h, maxSide = 1920) {
     return _limitDimensions(w, h, Object.assign({}, DEFAULT_SIZE_LIMITS, { maxSide: maxSide }));
   }
 
+function _promptInputEditorElement() {
+    return $('#promptInputEditor');
+  }
+
+function _promptInputDisplayElement(input) {
+    if (input && input.id === 'promptInput') return _promptInputEditorElement() || input;
+    return input;
+  }
+
+function _promptInputText(input) {
+    if (!input) return '';
+    return input.isContentEditable || input.getAttribute('contenteditable') === 'true'
+      ? _promptInputSerializeNode(input)
+      : String(input.value || '');
+  }
+
+function _promptInputSelectionStart(input) {
+    if (!input) return 0;
+    if (input.isContentEditable || input.getAttribute('contenteditable') === 'true') return _promptInputSelectionOffset(input);
+    return Number(input.selectionStart) || 0;
+  }
+
+function _focusPromptInput(input) {
+    var editor = _promptInputEditorElement();
+    if (editor && (!input || input === editor || input.id === 'promptInput')) {
+      editor.focus();
+      return editor;
+    }
+    if (input && input.focus) input.focus();
+    return input;
+  }
+
+function _renderPromptInputEditor(input, value) {
+    var editor = _promptInputEditorElement();
+    if (!editor) return;
+    editor.innerHTML = _promptInputTokenMarkup(value == null ? _promptInputText(input) : value);
+  }
+
 function _setPromptInputValue(value) {
     var pi = $('#promptInput');
     if (!pi) return null;
-    pi.value = value || '';
+    var text = value || '';
+    pi.value = text;
+    _renderPromptInputEditor(pi, text);
     pi.dispatchEvent(new Event('input', { bubbles: true }));
     if (window.CW && CW.syncClearPromptButton) CW.syncClearPromptButton();
     return pi;
+  }
+
+  function _promptInputTokenMarkup(text) {
+    text = String(text || '');
+    var candidates = [];
+    var referencePattern = /@(?:图片|视频|音频|图)(?:\d+)?/g;
+    var cameraHashPattern = _isMusic3LocalWorkflow() ? null : /#[A-Za-z0-9_\-\u4e00-\u9fa5/]+/g;
+    var match;
+    if (!_isMusic3LocalWorkflow()) _promptCameraCombinationEntries(text).forEach(function(entry) {
+      candidates.push({
+        start: entry.start,
+        end: entry.end,
+        kind: 'camera-combination',
+        token: entry.label,
+        value: entry.value,
+        label: entry.label,
+        title: '相机组合：设备、镜头、光圈',
+        combination: entry
+      });
+    });
+    while ((match = referencePattern.exec(text)) !== null) {
+      candidates.push({ start: match.index, end: match.index + match[0].length, kind: 'reference', token: match[0], value: match[0], label: match[0], title: '参考素材 ' + match[0] });
+    }
+    if (cameraHashPattern) {
+      while ((match = cameraHashPattern.exec(text)) !== null) {
+        var hashLabel = match[0].slice(1);
+        var hashGroup = PROMPT_CAMERA_GROUPS.find(function(group) {
+          return group.label === hashLabel || group.id === hashLabel.toLowerCase();
+        });
+        candidates.push({ start: match.index, end: match.index + match[0].length, kind: 'camera', token: match[0], value: match[0], label: match[0], title: hashGroup ? hashGroup.label : '相机参数' });
+      }
+    }
+    if (!_isMusic3LocalWorkflow()) PROMPT_CAMERA_GROUPS.forEach(function(group) {
+      group.options.forEach(function(option) {
+        var from = 0;
+        var index = text.indexOf(option.prompt, from);
+        while (index >= 0) {
+          candidates.push({ start: index, end: index + option.prompt.length, kind: 'camera', token: '#' + group.label, value: option.prompt, label: '#' + group.label, title: option.label, groupId: group.id, optionId: option.id });
+          from = index + option.prompt.length;
+          index = text.indexOf(option.prompt, from);
+        }
+      });
+    });
+    candidates.sort(function(left, right) {
+      return left.start - right.start || (right.end - right.start) - (left.end - left.start);
+    });
+    var html = '';
+    var cursor = 0;
+    candidates.forEach(function(candidate) {
+      if (candidate.start < cursor) return;
+      html += escH(text.slice(cursor, candidate.start));
+      var tokenClass = candidate.kind === 'reference' ? 'prompt-inline-token-reference' : 'prompt-inline-token-camera';
+      var combination = candidate.combination;
+      html += '<span class="prompt-inline-token ' + tokenClass + '" contenteditable="false" data-prompt-kind="' + escA(candidate.kind === 'camera-combination' ? 'camera' : candidate.kind) + '" data-prompt-token="' + escA(candidate.token) + '" data-prompt-value="' + escA(candidate.value) + '" title="' + escA(candidate.title || candidate.label) + '"' + (candidate.groupId ? ' data-camera-token-group="' + escA(candidate.groupId) + '"' : '') + (candidate.optionId ? ' data-camera-token-id="' + escA(candidate.optionId) + '"' : '') + (combination ? ' data-camera-token-type="combination" data-camera-combination-key="' + escA(combination.key) + '" data-camera-device-id="' + escA(combination.selections.device) + '" data-camera-lens-id="' + escA(combination.selections.lens) + '" data-camera-aperture-id="' + escA(combination.selections.aperture) + '"' : '') + '>' + escH(candidate.label) + '</span>';
+      cursor = candidate.end;
+    });
+    html += escH(text.slice(cursor));
+    return html;
+  }
+
+function _promptInputIsBlock(node) {
+    return !!(node && node.nodeType === 1 && /^(DIV|P|LI|H[1-6])$/i.test(node.tagName));
+  }
+
+function _promptInputSerializeNode(node) {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.nodeType !== 1) return '';
+    if (node.hasAttribute('data-prompt-value')) return node.getAttribute('data-prompt-value') || '';
+    if (node.tagName === 'BR') return '\n';
+    var output = '';
+    var children = Array.prototype.slice.call(node.childNodes || []);
+    children.forEach(function(child, index) {
+      if (_promptInputIsBlock(child) && index > 0 && output && !output.endsWith('\n')) output += '\n';
+      output += _promptInputSerializeNode(child);
+    });
+    return output;
+  }
+
+function _promptInputValue(input) {
+    return _promptInputText(input);
+  }
+
+function _promptInputPointOffset(input, container, offset) {
+    function appendChildText(output, child, index) {
+      if (_promptInputIsBlock(child) && index > 0 && output && !output.endsWith('\n')) output += '\n';
+      return output + _promptInputSerializeNode(child);
+    }
+    function visit(node, base) {
+      if (node === container) {
+        if (node.nodeType === 3) return base + Math.min(offset, (node.nodeValue || '').length);
+        var directChildren = Array.prototype.slice.call(node.childNodes || []);
+        var before = '';
+        for (var i = 0; i < Math.min(offset, directChildren.length); i++) before = appendChildText(before, directChildren[i], i);
+        return base + before.length;
+      }
+      if (node.nodeType === 1 && node.hasAttribute('data-prompt-value')) return null;
+      if (node.nodeType !== 1) return null;
+      var children = Array.prototype.slice.call(node.childNodes || []);
+      var rendered = '';
+      for (var j = 0; j < children.length; j++) {
+        var child = children[j];
+        var childStart = base + rendered.length;
+        if (_promptInputIsBlock(child) && j > 0 && rendered && !rendered.endsWith('\n')) childStart += 1;
+        var result = visit(child, childStart);
+        if (result != null) return result;
+        rendered = appendChildText(rendered, child, j);
+      }
+      return null;
+    }
+    var result = visit(input, 0);
+    return result == null ? _promptInputValue(input).length : result;
+  }
+
+function _promptInputSelectionOffset(input) {
+    var selection = window.getSelection ? window.getSelection() : null;
+    if (selection && selection.rangeCount && input.contains(selection.anchorNode)) {
+      return _promptInputPointOffset(input, selection.anchorNode, selection.anchorOffset);
+    }
+    return Number(input && input.selectionStart) || 0;
+  }
+
+function _promptInputPointAtOffset(input, targetOffset) {
+    var fallback = { node: input, offset: input.childNodes.length };
+    function appendChildText(output, child, index) {
+      if (_promptInputIsBlock(child) && index > 0 && output && !output.endsWith('\n')) output += '\n';
+      return output + _promptInputSerializeNode(child);
+    }
+    function walk(parent, base) {
+      var children = Array.prototype.slice.call(parent.childNodes || []);
+      var rendered = '';
+      for (var i = 0; i < children.length; i++) {
+        var child = children[i];
+        var childStart = base + rendered.length;
+        if (_promptInputIsBlock(child) && i > 0 && rendered && !rendered.endsWith('\n')) {
+          if (targetOffset <= childStart + 1) return { node: parent, offset: i };
+          childStart += 1;
+        }
+        if (child.nodeType === 3) {
+          var length = (child.nodeValue || '').length;
+          if (targetOffset <= childStart + length) return { node: child, offset: Math.max(0, targetOffset - childStart) };
+          fallback = { node: parent, offset: i + 1 };
+          rendered = appendChildText(rendered, child, i);
+          continue;
+        }
+        if (child.nodeType !== 1) continue;
+        if (child.hasAttribute('data-prompt-value')) {
+          var tokenLength = (child.getAttribute('data-prompt-value') || '').length;
+          if (targetOffset <= childStart + tokenLength) return { node: parent, offset: targetOffset === childStart ? i : i + 1 };
+          fallback = { node: parent, offset: i + 1 };
+          rendered = appendChildText(rendered, child, i);
+          continue;
+        }
+        if (child.tagName === 'BR') {
+          if (targetOffset <= childStart + 1) return { node: parent, offset: i + (targetOffset > childStart ? 1 : 0) };
+          fallback = { node: parent, offset: i + 1 };
+          rendered = appendChildText(rendered, child, i);
+          continue;
+        }
+        var nested = walk(child, childStart);
+        if (nested) return nested;
+        rendered = appendChildText(rendered, child, i);
+        fallback = { node: parent, offset: i + 1 };
+      }
+      return null;
+    }
+    return walk(input, 0) || fallback;
+  }
+
+function _promptInputSetSelection(input, start, end) {
+    var editor = _promptInputEditorElement();
+    var target = input && (input.isContentEditable || input.getAttribute('contenteditable') === 'true') ? input : editor;
+    var hiddenInput = $('#promptInput');
+    if (hiddenInput && hiddenInput.setSelectionRange) {
+      try { hiddenInput.setSelectionRange(start, end == null ? start : end); } catch (e) {}
+    }
+    if (input && input.setSelectionRange && !(input.isContentEditable || input.getAttribute('contenteditable') === 'true') && input !== hiddenInput) {
+      try { input.setSelectionRange(start, end == null ? start : end); } catch (e) {}
+    }
+    if (!target) return;
+    var selection = window.getSelection ? window.getSelection() : null;
+    if (!selection) return;
+    var range = document.createRange();
+    var startPoint = _promptInputPointAtOffset(target, start);
+    var endPoint = _promptInputPointAtOffset(target, end == null ? start : end);
+    try {
+      range.setStart(startPoint.node, Math.max(0, startPoint.offset));
+      range.setEnd(endPoint.node, Math.max(0, endPoint.offset));
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } catch (e) {}
+  }
+
+function _initPromptInputEditor() {
+    var input = $('#promptInput');
+    var editor = _promptInputEditorElement();
+    if (!input || !editor || editor.dataset.promptEditorInited === '1') return;
+    editor.dataset.promptEditorInited = '1';
+    _renderPromptInputEditor(input, input.value || '');
+    function syncEditorSelection() {
+      var offset = _promptInputSelectionOffset(editor);
+      try { input.setSelectionRange(offset, offset); } catch (e) {}
+    }
+    editor.addEventListener('input', function() {
+      input.value = _promptInputValue(editor);
+      syncEditorSelection();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    editor.addEventListener('click', function(event) {
+      if (_isMusic3LocalWorkflow()) return;
+      var token = event.target && event.target.closest ? event.target.closest('[data-prompt-kind="camera"]') : null;
+      if (token && token.getAttribute('data-camera-token-type') === 'combination') {
+        event.preventDefault();
+        _openPromptCameraMenu(token, '', '', 'button', token.getAttribute('data-prompt-value') || '');
+      } else if (token && token.getAttribute('data-camera-token-group') && token.getAttribute('data-camera-token-id')) {
+        event.preventDefault();
+        _openPromptCameraMenu(token, token.getAttribute('data-camera-token-group'), token.getAttribute('data-camera-token-id'), 'button');
+      }
+    });
+    editor.addEventListener('keyup', syncEditorSelection);
+    editor.addEventListener('mouseup', syncEditorSelection);
+    editor.addEventListener('focus', syncEditorSelection);
+  }
+
+function _resetPromptOptimizationToggle() {
+    _promptOptimizationToggleState = null;
+    var btn = $('#optimizePromptBtn');
+    if (!btn) return;
+    btn.classList.remove('is-optimized');
+    btn.setAttribute('aria-pressed', 'false');
+    var defaultTitle = btn.dataset && btn.dataset.defaultTitle ? btn.dataset.defaultTitle : '提示词优化';
+    btn.title = defaultTitle;
+    btn.setAttribute('aria-label', defaultTitle);
+  }
+
+function _setPromptOptimizationToggle(original, optimized) {
+    var source = String(original || '').trim();
+    var result = String(optimized || '').trim();
+    if (!source || !result || source === result) {
+      _resetPromptOptimizationToggle();
+      return;
+    }
+    _promptOptimizationToggleState = {
+      original: source,
+      optimized: result,
+      workflow: String(A.currentWF || '')
+    };
+    var btn = $('#optimizePromptBtn');
+    if (!btn) return;
+    btn.classList.add('is-optimized');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.title = '返回原提示词';
+    btn.setAttribute('aria-label', '返回原提示词');
+  }
+
+function _restorePromptOptimizationIfActive() {
+    var state = _promptOptimizationToggleState;
+    var input = $('#promptInput');
+    if (!state || !input) return false;
+    if (String(input.value || '').trim() !== state.optimized) {
+      _resetPromptOptimizationToggle();
+      return false;
+    }
+    var original = state.original;
+    _resetPromptOptimizationToggle();
+    _setPromptInputValue(original);
+    if (window.CW && CW.toast) CW.toast('已返回原提示词', 'ok');
+    _focusPromptInput(input);
+    return true;
+  }
+
+function _handlePromptOptimizationInput() {
+    var state = _promptOptimizationToggleState;
+    var input = $('#promptInput');
+    if (!state || !input) return;
+    if (String(input.value || '').trim() !== state.optimized) _resetPromptOptimizationToggle();
   }
 
 function _getSeedInput() {
@@ -2097,6 +3443,10 @@ function _setSeedRandomEnabled(enabled) {
       btn.classList.toggle('is-active', !!enabled);
       btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     });
+    // 开启随机时立即把所有 seed input 刷新为新随机值，让用户直观看到。
+    if (enabled && typeof _randomizeSeedInputsOnRender === 'function') {
+      _randomizeSeedInputsOnRender();
+    }
   }
 
 function _isSeedRandomEnabled() {
@@ -2131,6 +3481,7 @@ function _normalizeFieldMeta(fields, workflowName) {
         visible: f.visible !== false,
         type: f.type,
         label: f.label,
+        hint: f.hint,
         value: f.value,
         role: f.role,
         required: f.required,
@@ -2138,6 +3489,8 @@ function _normalizeFieldMeta(fields, workflowName) {
         step: f.step,
         min: f.min,
         max: f.max,
+        prefill: f.prefill === true,
+        image_only: f.image_only === true,
         order: f.order,
       };
     });
@@ -2182,7 +3535,11 @@ function _isPromptLikeField(f) {
     if (!f) return false;
     var cls = String(f.class_type || '');
     var field = String(f.field || '').toLowerCase();
-    if (field === 'voice_description' || field === 'voice_style_custom' || field === 'reference_text' || field === 'voice_input_mode' || field === 'voice_preset') return false;
+    if (/^FireRedTTS3/.test(cls)) {
+      return field === 'text' || (cls === 'FireRedTTS3SemanticEdit' && field === 'instruction');
+    }
+    if (field === 'vocal_mode' && _isMusic3LocalWorkflow()) return false;
+    if (field === 'voice_description' || field === 'voice_style_custom' || field === 'reference_text' || field === 'voice_input_mode' || field === 'voice_preset' || field === 'lyrics') return false;
     if (f.type === 'textarea' || cls.indexOf('TextEncode') >= 0) return true;
     if (cls === 'CLIPTextEncode' && field === 'text') return true;
 
@@ -2208,6 +3565,22 @@ function _isReferenceAudioField(f) {
     var field = String(f.field || '');
     if (f.type === 'audio') return true;
     return cls === 'LoadAudio' && field === 'audio';
+  }
+
+function _referenceAudioFieldHtml(f) {
+    f = f || {};
+    var key = _fieldKeyForMeta(f);
+    var minSeconds = parseFloat(f.min) || 0;
+    var maxSeconds = parseFloat(f.max) || 0;
+    var limit = minSeconds && maxSeconds
+      ? minSeconds + '–' + maxSeconds + ' 秒'
+      : (minSeconds ? '至少建议 ' + minSeconds + ' 秒' : (maxSeconds ? '最长建议 ' + maxSeconds + ' 秒' : ''));
+    return '<div class="ref-image-section ref-audio-section" data-field-group data-key-wrap="' + escA(key) + '" data-tts-reference-audio="1">' +
+      '<div class="ref-audio-head"><label>' + escH(f.label || 'Reference Audio') + '</label>' +
+      (limit ? '<span class="ref-audio-limit">' + escH(limit) + '</span>' : '') + '</div>' +
+      (f.hint ? '<div class="ref-audio-hint">' + escH(f.hint) + '</div>' : '') +
+      '<div id="refAudioDurationStatus" class="ref-audio-duration-status hidden"></div>' +
+      '<div class="img-upload-zone audio-upload-zone" id="refAudioZone"><div id="refAudioPlaceholder" class="img-upload-placeholder">选择或拖入音频</div><audio id="refAudioPreview" class="audio-upload-preview hidden" controls></audio><div id="refAudioActions" class="audio-upload-actions hidden"><span id="refAudioName" class="audio-upload-name"></span><button id="refAudioReplace" class="audio-upload-replace" type="button">重新选择</button></div><input type="hidden" id="refAudioValue" value=""><input type="file" id="refAudioFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" class="hidden"></div></div>';
   }
 
 function _isTtsVoiceInputModeField(f) {
@@ -2246,11 +3619,24 @@ function _isVideoPromptWorkflow(fields) {
   }
 
 function _promptOptimizeMode(fields) {
+    if (/minimax_music3_local/i.test(String(A.currentWF || ''))) return 'music';
     return _isVideoPromptWorkflow(fields) ? 'video_script' : 'image';
   }
 
 function _promptOptimizeCopy(fields) {
-    var isVideo = _promptOptimizeMode(fields) === 'video_script';
+    var mode = _promptOptimizeMode(fields);
+    var isVideo = mode === 'video_script';
+    if (mode === 'music') {
+      return {
+        mode: 'music',
+        label: '音乐描述',
+        loading: '音乐描述处理中',
+        empty: '先输入音乐描述',
+        error: '本地 Music3 不使用通用图片提示词优化',
+        done: '音乐描述已更新',
+        doneJson: '音乐描述已更新'
+      };
+    }
     return {
       mode: isVideo ? 'video_script' : 'image',
       label: isVideo ? '视频脚本优化' : '提示词优化',
@@ -2370,6 +3756,16 @@ function _isMultiImageRefsField(f) {
     return f.type === 'multi_image_refs' || String(f.field || '') === '__multi_reference_images' || _fieldKeyForMeta(f).endsWith('::__multi_reference_images');
   }
 
+function _isMultiVideoRefsField(f) {
+    if (!f) return false;
+    return f.type === 'multi_video_refs' || String(f.field || '') === '__multi_reference_videos' || _fieldKeyForMeta(f).endsWith('::__multi_reference_videos');
+  }
+
+function _isMultiAudioRefsField(f) {
+    if (!f) return false;
+    return f.type === 'multi_audio_refs' || String(f.field || '') === '__multi_reference_audios' || _fieldKeyForMeta(f).endsWith('::__multi_reference_audios');
+  }
+
 function _isBerniniFramesField(f) {
     if (!f) return false;
     return f.type === 'bernini_frames' || String(f.field || '') === '__bernini_frames' || _fieldKeyForMeta(f).endsWith('::__bernini_frames');
@@ -2386,13 +3782,26 @@ function _currentBerniniMode() {
   }
 
 function _currentImageReferenceMode() {
+    if (document.querySelector('[data-i2i-unified-refs="1"]')) {
+      return _multiUploadedRefNames().length > 1 ? 'multi' : 'single';
+    }
     var input = document.querySelector('[data-type="image_reference_mode"][data-key]');
+    var multiSection = document.getElementById('multiRefSection');
+    if (!input && multiSection) return multiSection.getAttribute('data-generic-single-image') === '1' ? 'single' : 'multi';
     var value = String((input && input.value) || 'single').trim().toLowerCase();
     return value === 'multi' ? 'multi' : 'single';
   }
 
 function _imageReferenceModeNeedsMultiRefs(mode) {
     return String(mode || '').toLowerCase() === 'multi';
+  }
+
+function _minimumRequiredMultiReferences() {
+    var section = document.getElementById('multiRefSection');
+    var raw = section && section.dataset ? section.dataset.minRefs : null;
+    if (raw == null || raw === '') return 2;
+    var value = parseInt(raw, 10);
+    return Number.isFinite(value) && value >= 0 ? value : 2;
   }
 
 function _berniniModeOptions() {
@@ -2573,7 +3982,7 @@ function _isCanvasDimensionField(f, dim) {
     return !!(f && f.field === dim && (
       cls.indexOf('LatentImage') >= 0 ||
       cls.indexOf('LatentVideo') >= 0 ||
-      /Wan.*(?:ToVideo|Video)|SCAIL/i.test(cls)
+      /MiniMaxH3.*(?:ToVideo|Video)|Wan.*(?:ToVideo|Video)|SCAIL/i.test(cls)
     ));
   }
 
@@ -2642,6 +4051,38 @@ function _qwenNativeHorizontalText(horizontal) {
     return 'front-left quarter view';
   }
 
+function _qwenHorizontalScreenSide(horizontal) {
+    var signedYaw = _qwenSignedYaw(horizontal);
+    if (signedYaw > 22.5 && signedYaw < 157.5) return 'right';
+    if (signedYaw < -22.5 && signedYaw > -157.5) return 'left';
+    return '';
+  }
+
+function _qwenHorizontalConstraint(horizontal, mode) {
+    var signedYaw = _qwenSignedYaw(horizontal);
+    var subjectOnly = mode === 'subject';
+    var absoluteYaw = Math.abs(signedYaw);
+    if (absoluteYaw < 22.5) {
+      return subjectOnly
+        ? 'subject-only control, subject faces the camera straight-on, front-facing direction stays centered'
+        : 'camera-only control, camera stays centered directly in front of the subject';
+    }
+    if (absoluteYaw >= 157.5) {
+      return subjectOnly
+        ? 'subject-only control, subject shows a strict back view with face hidden'
+        : 'camera-only control, camera stays centered directly behind the subject';
+    }
+    var side = _qwenHorizontalScreenSide(horizontal);
+    var edge = side === 'right' ? 'right' : 'left';
+    var subjectEdge = side === 'right' ? 'left' : 'right';
+    if (subjectOnly) {
+      return 'subject-only control, subject faces toward the ' + subjectEdge + ' edge of the image, '
+        + 'the left/right direction is screen-referenced and kept unchanged';
+    }
+    return 'camera-only control, camera stays on the ' + side + ' side of the subject toward the '
+      + edge + ' edge of the image, the left/right position is screen-referenced and kept unchanged';
+  }
+
 function _qwenNativeVerticalText(vertical) {
     var v = parseFloat(vertical);
     if (!Number.isFinite(v)) v = 0;
@@ -2657,6 +4098,30 @@ function _qwenNativeDistanceText(zoom) {
     if (z < 2) return 'wide shot';
     if (z < 6) return 'medium shot';
     return 'close-up';
+  }
+
+var _QWEN_FOCAL_LENGTH_OPTIONS = [
+  { zoom: 0, mm: 20, ui: '20mm · 超广角', prompt: '20mm wide-angle lens' },
+  { zoom: 2.5, mm: 50, ui: '50mm · 标准', prompt: '50mm standard lens' },
+  { zoom: 5, mm: 75, ui: '75mm · 人像', prompt: '75mm portrait lens' },
+  { zoom: 7.5, mm: 100, ui: '100mm · 中长焦', prompt: '100mm telephoto lens' },
+  { zoom: 10, mm: 120, ui: '120mm · 长焦', prompt: '120mm telephoto lens' }
+];
+
+function _qwenFocalLengthOption(zoom) {
+    var z = parseFloat(zoom);
+    if (!Number.isFinite(z)) z = 5;
+    return _QWEN_FOCAL_LENGTH_OPTIONS.reduce(function(best, option) {
+      return Math.abs(option.zoom - z) < Math.abs(best.zoom - z) ? option : best;
+    }, _QWEN_FOCAL_LENGTH_OPTIONS[0]);
+  }
+
+function _qwenFocalLengthPromptText(zoom) {
+    return _qwenFocalLengthOption(zoom).prompt;
+  }
+
+function _qwenFocalLengthUiText(zoom) {
+    return _qwenFocalLengthOption(zoom).ui;
   }
 
 function _qwenRollCompositionText(direction, degrees) {
@@ -2681,6 +4146,8 @@ function _qwenAngleDescriptor(horizontal, vertical, zoom, roll, mode, neutralZoo
     return '<sks> ' + _qwenNativeHorizontalText(h) + ' '
       + _qwenNativeVerticalText(v) + ' '
       + _qwenNativeDistanceText(z)
+      + ' ' + _qwenFocalLengthPromptText(z)
+      + ' ' + _qwenHorizontalConstraint(h, mode)
       + rollText;
   }
 
@@ -2790,8 +4257,6 @@ function _setQwenAngleEnabled(root, enabled, expand) {
       var label = btn.querySelector('[data-angle-enable-label]');
       if (label) label.textContent = isEnabled ? '已开启' : '开启';
     }
-    var state = root.querySelector('[data-angle-state]');
-    if (state) state.textContent = isEnabled ? '启用' : '关闭';
     if (isEnabled && expand) _setQwenAngleCollapsed(root, false);
     if (!isEnabled) _setQwenAngleCollapsed(root, true);
     _syncQwenAngleControl(root);
@@ -2933,6 +4398,73 @@ function _ttsVoiceModeInput() {
     return document.querySelector('#quickFormFields [data-key$="::voice_input_mode"], #advFields [data-key$="::voice_input_mode"]');
   }
 
+function _ttsVoicePresetInput() {
+    return document.querySelector('#quickFormFields [data-key$="::voice_preset"], #advFields [data-key$="::voice_preset"]');
+  }
+
+function _isIndexTtsWorkflow() {
+    return /indextts/.test(String(A.currentWF || '').toLowerCase());
+  }
+
+function _isMusic3LocalWorkflow() {
+    return /minimax_music3_local/.test(String(A.currentWF || '').toLowerCase());
+  }
+
+function _music3VocalModeInput() {
+    return document.querySelector('#quickFormFields [data-key$="::vocal_mode"], #advFields [data-key$="::vocal_mode"]');
+  }
+
+function _isMusic3VocalModeField(f) {
+    return !!f && _isMusic3LocalWorkflow() && String(f.field || '').toLowerCase() === 'vocal_mode';
+  }
+
+function _syncMusic3VocalModeUi() {
+    if (!_isMusic3LocalWorkflow()) return;
+    var modeInput = _music3VocalModeInput();
+    var mode = String((modeInput && modeInput.value) || 'vocal').toLowerCase() === 'instrumental' ? 'instrumental' : 'vocal';
+    var instrumental = mode === 'instrumental';
+    $$('#quickFormFields [data-key-wrap$="::lyrics"], #advFields [data-key-wrap$="::lyrics"]').forEach(function(group) {
+      group.style.display = instrumental ? 'none' : '';
+      group.setAttribute('aria-hidden', instrumental ? 'true' : 'false');
+    });
+    $$('#quickFormFields [data-music3-vocal-mode] [data-music3-mode]').forEach(function(button) {
+      var active = String(button.getAttribute('data-music3-mode') || '') === mode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+function _initMusic3VocalModeControl() {
+    var input = _music3VocalModeInput();
+    if (!input) return;
+    if (input.dataset.music3ModeInited !== '1') {
+      input.dataset.music3ModeInited = '1';
+      input.addEventListener('change', _syncMusic3VocalModeUi);
+    }
+    var control = document.querySelector('#quickFormFields [data-music3-vocal-mode], #advFields [data-music3-vocal-mode]');
+    if (control && control.dataset.music3ModeButtonsInited !== '1') {
+      control.dataset.music3ModeButtonsInited = '1';
+      control.querySelectorAll('[data-music3-mode]').forEach(function(button) {
+        button.addEventListener('click', function() {
+          input.value = String(button.getAttribute('data-music3-mode') || 'vocal');
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    }
+    _syncMusic3VocalModeUi();
+  }
+
+function _isIndexTtsCustomReferenceSelected() {
+    if (!_isIndexTtsWorkflow()) return false;
+    var presetInput = _ttsVoicePresetInput();
+    var value = String((presetInput && presetInput.value) || '').trim().toLowerCase();
+    return value === 'custom_reference' || /自定义参考音频|custom reference audio/.test(value);
+  }
+
+function _ttsReferenceTextInput() {
+    return document.querySelector('#quickFormFields [data-key$="::reference_text"], #advFields [data-key$="::reference_text"]');
+  }
+
 function _ttsVoiceModeKind(value) {
     var raw = String(value || '').trim().toLowerCase();
     if (/customvoice|custom voice|speaker|预设/.test(raw)) return 'voice';
@@ -2955,6 +4487,34 @@ function _setTtsFieldGroupVisible(selector, visible) {
 
 function _syncTtsVoiceInputModeUi() {
     var modeInput = _ttsVoiceModeInput();
+    if (modeInput && /tts_fireredtts3_int8\.json$/.test(String(A.currentWF || ''))) {
+      var mode = modeInput.value;
+      var clone = mode === '声音克隆';
+      var edit = mode === '声学编辑（实验）';
+      _setTtsFieldGroupVisible('[data-key-wrap$="::voice_description"]', !clone && !edit);
+      _setTtsFieldGroupVisible('[data-tts-reference-audio="1"]', clone || edit);
+      _setTtsFieldGroupVisible('[data-key-wrap$="::reference_text"]', clone);
+      _setTtsFieldGroupVisible('[data-key-wrap$="::edit_mode"], [data-key-wrap$="::edit_value"]', edit);
+      _setTtsFieldGroupVisible('[data-key-wrap$="::language"]', !edit);
+      var promptGroup = $('#promptInput')?.closest('.prompt-fg');
+      if (promptGroup) { promptGroup.style.display = edit ? 'none' : ''; promptGroup.setAttribute('aria-hidden', edit ? 'true' : 'false'); }
+      var language = document.querySelector('#quickFormFields [data-key$="::language"]');
+      if (language) {
+        Array.from(language.options).forEach(function(option) {
+          option.hidden = option.disabled = !clone && !['auto', 'Chinese', 'English'].includes(option.value);
+        });
+        if (language.selectedOptions[0]?.disabled) language.value = 'auto';
+      }
+      return;
+    }
+    if (_isIndexTtsWorkflow()) {
+      _setTtsFieldGroupVisible('[data-key-wrap$="::voice_preset"]', true);
+      _setTtsFieldGroupVisible('[data-key-wrap$="::voice_description"]', true);
+      _setTtsFieldGroupVisible('[data-key-wrap$="::voice_style_custom"]', false);
+      _setTtsFieldGroupVisible('[data-tts-reference-audio="1"]', _isIndexTtsCustomReferenceSelected());
+      _setTtsFieldGroupVisible('[data-key-wrap$="::reference_text"]', false);
+      return;
+    }
     if (!modeInput) return;
     var rawMode = String(modeInput.value || '').trim().toLowerCase();
     var kind = _ttsVoiceModeKind(modeInput.value);
@@ -2963,7 +4523,8 @@ function _syncTtsVoiceInputModeUi() {
     var showDescription = kind === 'voice' || kind === 'description' || (kind === 'reference' && !isQwenBaseReference);
     var showStyleCustom = kind === 'voice';
     var showReference = kind === 'reference' || kind === 'ultimate';
-    var showReferenceText = kind === 'ultimate' || (kind === 'reference' && /base|本地参考音频克隆/.test(rawMode));
+    var isHiggsWorkflow = /higgs/.test(String(A.currentWF || '').toLowerCase());
+    var showReferenceText = kind === 'ultimate' || (kind === 'reference' && (/base|本地参考音频克隆/.test(rawMode) || isHiggsWorkflow));
     _setTtsFieldGroupVisible('[data-key-wrap$="::voice_preset"]', showVoicePreset);
     _setTtsFieldGroupVisible('[data-key-wrap$="::voice_description"]', showDescription);
     _setTtsFieldGroupVisible('[data-key-wrap$="::voice_style_custom"]', showStyleCustom);
@@ -2973,8 +4534,10 @@ function _syncTtsVoiceInputModeUi() {
 
 function _initTtsVoiceInputModeControl() {
     var modeInput = _ttsVoiceModeInput();
-    if (!modeInput) return;
-    modeInput.addEventListener('change', _syncTtsVoiceInputModeUi);
+    var presetInput = _ttsVoicePresetInput();
+    if (!modeInput && !presetInput) return;
+    if (modeInput) modeInput.addEventListener('change', _syncTtsVoiceInputModeUi);
+    if (presetInput) presetInput.addEventListener('change', _syncTtsVoiceInputModeUi);
     _syncTtsVoiceInputModeUi();
   }
 
@@ -3021,6 +4584,15 @@ function _setFieldControlValue(key, value) {
       }
       return true;
     }
+    if (String(key || '') === '__h3_resolution_quality' || String(key || '').endsWith('::__h3_resolution_quality')) {
+      return _applyH3ResolutionQuality(value);
+    }
+    if (String(key || '') === '__duration_seconds' || String(key || '').endsWith('::__duration_seconds')) {
+      return _setH3DurationControlValue(value);
+    }
+    if (String(key || '') === '__audio_mode' || String(key || '').endsWith('::__audio_mode')) {
+      return _setH3AudioModeControlValue(value);
+    }
     var el = document.querySelector('#advFields [data-key="' + key + '"], #quickFormFields [data-key="' + key + '"]');
     if (!el) return false;
     if (el.type === 'checkbox') {
@@ -3031,6 +4603,7 @@ function _setFieldControlValue(key, value) {
     }
     if (el.dataset && el.dataset.type === 'video_mode') _syncVideoModeUi();
     if (key.endsWith('::voice_input_mode')) _syncTtsVoiceInputModeUi();
+    if (key.endsWith('::vocal_mode')) _syncMusic3VocalModeUi();
     if (el.dataset && el.dataset.type === 'bernini_mode') _syncBerniniModeUi();
     if (el.dataset && el.dataset.angleField) {
       var root = el.closest('.qwen-angle-control');
@@ -3096,7 +4669,7 @@ function closePromptFullscreenEditor() {
     if (!overlay) return;
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     var prompt = $('#promptInput');
-    if (prompt && prompt.focus) prompt.focus();
+    _focusPromptInput(prompt);
   }
 
 function _promptFullscreenEditorKeydown(event) {
@@ -3262,6 +4835,18 @@ function _restoreRefImageValue(value) {
     return true;
   }
 
+function setImportedReferenceImage(filename) {
+    var refValue = String(filename || '').trim();
+    if (!refValue) return false;
+    var unifiedRefs = document.querySelector('[data-h3-unified-refs="1"], [data-i2i-unified-refs="1"]');
+    if (unifiedRefs) {
+      _resetMultiRefs();
+      _addMultiRefFilename(refValue);
+      return _multiUploadedRefNames().indexOf(refValue) >= 0;
+    }
+    return _restoreRefImageValue(refValue);
+  }
+
 async function _fetchInputVideoMetadata(filename) {
     var safe = String(filename || '').trim();
     if (!safe) return {};
@@ -3300,6 +4885,7 @@ async function _restoreRefVideoValue(value) {
     if (($('#refVideoValue') || {}).value === refValue && meta && Object.keys(meta).length) {
       _setRefVideoMetadata(meta);
     }
+    if (document.querySelector('[data-h3-unified-refs="1"]')) _renderMultiRefsList();
     return true;
   }
 
@@ -3324,6 +4910,7 @@ function _restoreRefAudioValue(value) {
     }
     if (actions) actions.classList.remove('hidden');
     if (ph) ph.style.display = 'none';
+    if (document.querySelector('[data-h3-unified-refs="1"]')) _renderMultiRefsList();
     return true;
   }
 
@@ -3331,13 +4918,38 @@ function _restoreRefImageFromFieldValues(fieldValues, fieldsMeta) {
     var values = fieldValues || {};
     for (const [k, v] of Object.entries(values)) {
       if (!_isReusableLoadImageField(k, fieldsMeta)) continue;
-      if (_restoreRefImageValue(v)) return true;
+      if (_restoreRefImageValue(v)) {
+        // Generic single-image workflows (including ERNIE i2i) render their
+        // reference inside the shared prompt media surface. Restoring only
+        // #refImageValue leaves the hidden value set but the shared state and
+        // thumbnail empty, so switching to the workflow appears to lose the
+        // reference and later state changes can clear the submission value.
+        var unifiedImageSection = document.querySelector(
+          '[data-i2i-unified-refs="1"], [data-generic-unified-refs="1"][data-generic-single-image="1"]'
+        );
+        if (unifiedImageSection) _addMultiRefFilename(v);
+        return true;
+      }
     }
     return false;
   }
 
 async function _restoreRefVideoFromFieldValues(fieldValues, fieldsMeta) {
     var values = fieldValues || {};
+    var multiVideoRaw = _fieldValueBySuffix(values, '__multi_reference_videos');
+    if (multiVideoRaw) {
+      var multiVideos = [];
+      try { multiVideos = Array.isArray(multiVideoRaw) ? multiVideoRaw : JSON.parse(String(multiVideoRaw)); } catch (e) {}
+      if (Array.isArray(multiVideos) && multiVideos.length) {
+        _multiRefVideoState = multiVideos.map(function(name) {
+          name = String(name || '').trim();
+          return name ? { filename: name, preview: API + '/api/input-video/' + encodeURIComponent(name), uploading: false, error: false } : null;
+        }).filter(Boolean);
+        _syncMultiReferenceMediaValues();
+        _renderMultiRefsList();
+        return true;
+      }
+    }
     for (const [k, v] of Object.entries(values)) {
       if (!_isReusableLoadVideoField(k, fieldsMeta)) continue;
       if (await _restoreRefVideoValue(v)) return true;
@@ -3347,6 +4959,20 @@ async function _restoreRefVideoFromFieldValues(fieldValues, fieldsMeta) {
 
 function _restoreRefAudioFromFieldValues(fieldValues, fieldsMeta) {
     var values = fieldValues || {};
+    var multiAudioRaw = _fieldValueBySuffix(values, '__multi_reference_audios');
+    if (multiAudioRaw) {
+      var multiAudios = [];
+      try { multiAudios = Array.isArray(multiAudioRaw) ? multiAudioRaw : JSON.parse(String(multiAudioRaw)); } catch (e) {}
+      if (Array.isArray(multiAudios) && multiAudios.length) {
+        _multiRefAudioState = multiAudios.map(function(name) {
+          name = String(name || '').trim();
+          return name ? { filename: name, preview: '', uploading: false, error: false } : null;
+        }).filter(Boolean);
+        _syncMultiReferenceMediaValues();
+        _renderMultiRefsList();
+        return true;
+      }
+    }
     for (const [k, v] of Object.entries(values)) {
       if (!_isReusableLoadAudioField(k, fieldsMeta)) continue;
       if (_restoreRefAudioValue(v)) return true;
@@ -3386,6 +5012,47 @@ function _fieldValueBySuffix(fieldValues, suffix) {
       }
     }
     return '';
+  }
+
+function _h3QualityForDimensions(width, height) {
+    var w = parseInt(width, 10) || 0;
+    var h = parseInt(height, 10) || 0;
+    if (!w || !h) return '';
+    var qualities = Object.keys(MINIMAX_H3_RESOLUTION_PRESETS || {});
+    for (var i = 0; i < qualities.length; i++) {
+      var quality = qualities[i];
+      var presets = MINIMAX_H3_RESOLUTION_PRESETS[quality] || [];
+      for (var j = 0; j < presets.length; j++) {
+        if (presets[j][0] === w && presets[j][1] === h) return quality;
+      }
+    }
+    return '';
+  }
+
+function _h3DurationFromFrameLength(value, maxSeconds) {
+    var frames = parseInt(value, 10) || 0;
+    if (!frames) return '';
+    var max = parseInt(maxSeconds, 10) || 15;
+    return String(Math.max(1, Math.min(max, Math.round((frames - 5) / 24))));
+}
+
+function _restoreH3ControlsFromFieldValues(fieldValues, width, height) {
+    if (!document.querySelector('[data-h3-quality-control], [data-h3-duration-control], [data-h3-audio-control], [data-h3-mode-control], [data-h3-promptor-mode-control]')) return false;
+    var values = fieldValues || {};
+    var quality = _fieldValueBySuffix(values, '__h3_resolution_quality') || _h3QualityForDimensions(
+      _fieldValueBySuffix(values, 'width') || width,
+      _fieldValueBySuffix(values, 'height') || height
+    );
+    if (quality) _applyH3ResolutionQuality(quality);
+    var durationMeta = (A._wfFieldMeta || []).find(function(field) { return _isH3DurationField(field); });
+    var duration = _fieldValueBySuffix(values, '__duration_seconds') || _h3DurationFromFrameLength(_fieldValueBySuffix(values, 'length'), durationMeta && durationMeta.max);
+    if (duration) _setH3DurationControlValue(duration);
+    _setH3AudioModeControlValue(_fieldValueBySuffix(values, '__audio_mode') || 'native');
+    var mode = _fieldValueBySuffix(values, '__h3_mode');
+    if (mode) _setH3ModeControlValue(mode);
+    var promptorMode = _fieldValueBySuffix(values, '__h3_promptor_mode');
+    if (promptorMode) _setH3PromptorModeControlValue(promptorMode);
+    return !!(quality || duration || mode || promptorMode);
   }
 
 function _restoreMultiRefsFromFieldValues(fieldValues) {
@@ -3471,6 +5138,7 @@ async function fillFormFromHistory(idx, key) {
     } else {
       console.warn('[fillFormFromHistory] no match for workflow:', h.workflow, '— restoring common fields only');
     }
+    _resetReusableReferenceInputs();
     var reuseFieldsMeta = [];
     try {
       reuseFieldsMeta = await _getSubmitFieldsMeta();
@@ -3498,6 +5166,7 @@ async function fillFormFromHistory(idx, key) {
       _restoreRefAudioFromFieldValues(h.field_values, reuseFieldsMeta);
       _restoreBerniniRefsFromFieldValues(h.field_values);
       _restoreMultiRefsFromFieldValues(h.field_values);
+      _restoreH3ControlsFromFieldValues(h.field_values, h.width, h.height);
     }
     if (reusedPrompt || h.prompt) {
       _setPromptInputValue(_preparePromptForCurrentControls(reusedPrompt || h.prompt));
@@ -3518,6 +5187,7 @@ async function restoreJob(jobId) {
       if (snap.workflow && (!A.currentWF || snap.workflow.replace('.json','') !== A.currentWF.replace('.json','')) && window.CW.selectWF) {
         await window.CW.selectWF(snap.workflow);
       }
+      _resetReusableReferenceInputs();
       if (snap.prompt) { _setPromptInputValue(_preparePromptForCurrentControls(snap.prompt)); }
       if (snap.width) { var wi = $('#widthInput'); if (wi) wi.value = snap.width; }
       if (snap.height) { var hi = $('#heightInput'); if (hi) hi.value = snap.height; }
@@ -3529,6 +5199,7 @@ async function restoreJob(jobId) {
       _restoreRefAudioFromFieldValues(snap.adv || {});
       _restoreBerniniRefsFromFieldValues(snap.adv || {});
       _restoreMultiRefsFromFieldValues(snap.adv || {});
+      _restoreH3ControlsFromFieldValues(snap.adv || {}, snap.width, snap.height);
       if (Object.keys(snap.adv || {}).some(function(k) { return k.endsWith('::seed'); })) _setSeedRandomEnabled(true);
       return;
     }
@@ -3565,6 +5236,7 @@ async function restoreJob(jobId) {
         console.warn('[restoreJob] no match for workflow:', j.workflow, '— skipping switch');
       }
     }
+    _resetReusableReferenceInputs();
     var jobReuseFieldsMeta = [];
     try {
       jobReuseFieldsMeta = await _getSubmitFieldsMeta();
@@ -3596,6 +5268,7 @@ async function restoreJob(jobId) {
       _syncWanScailVideoTiming(Object.assign({}, j.fields), { adv: {} }, jobReuseFieldsMeta, { preferFrameCount: true });
       _restoreBerniniRefsFromFieldValues(j.fields);
       _restoreMultiRefsFromFieldValues(j.fields);
+      _restoreH3ControlsFromFieldValues(j.fields, j.width, j.height);
     }
     // Restore seed only for old job records that do not have workflow seed fields.
     if (j.seed && !_hasRestorableSeedFieldValues(j.fields || {})) {
@@ -3605,9 +5278,25 @@ async function restoreJob(jobId) {
     }
   }
 
-async function doGenerate() {
+function _generationButtonIcon(name) {
+  return window.CW && typeof window.CW.icon === 'function' ? window.CW.icon(name) : '';
+}
+
+function _setGenerationButtonsState(busy, activeAction) {
+  var direct = $('#btnGenerate');
+  if (direct) direct.disabled = !!busy;
+  if (busy && direct) direct.innerHTML = _generationButtonIcon('loader') + ' 提交中...';
+  else if (direct) direct.innerHTML = _generationButtonIcon('play') + ' 直接生成';
+}
+
+async function doGenerate(options) {
+    const optimizeBeforeSubmit = !!(options && options.optimizeBeforeSubmit);
     if (!A.currentWF) {
       alert('请先选择 workflow');
+      return;
+    }
+    if (optimizeBeforeSubmit && /minimax_music3_local/i.test(String(A.currentWF || ''))) {
+      alert('MiniMax-Music3 使用“音乐描述 + 歌词”双输入，请检查两项内容后点击“直接生成”。');
       return;
     }
     // 未登录可看可选，但提交前再要求登录
@@ -3615,17 +5304,16 @@ async function doGenerate() {
       window.CW.auth.showLogin();
       return;
     }
-    const btn = $('#btnGenerate');
-    btn.disabled = true;
-    btn.textContent = '提交中...';
+    _setGenerationButtonsState(true, optimizeBeforeSubmit ? 'optimize' : 'direct');
 
     const fields = {};
-    const rawPrompt = ($('#promptInput') || {}).value || '';
+    let rawPrompt = ($('#promptInput') || {}).value || '';
     _applyCurrentSizeLimit();
-    const snapshot = { workflow: A.currentWF, prompt: rawPrompt, width: ($('#widthInput') || {}).value || 0, height: ($('#heightInput') || {}).value || 0, adv: {} };
+    const snapshot = { workflow: A.currentWF, prompt: _compilePromptCameraBindings(rawPrompt), width: ($('#widthInput') || {}).value || 0, height: ($('#heightInput') || {}).value || 0, adv: {} };
     let submitFieldsMeta = [];
     const promptKeys = [];
     let qwenAngleEnabled = false;
+    let promptOptimizationAttempted = false;
 
     try {
       await _waitForRefImageUpload();
@@ -3634,6 +5322,17 @@ async function doGenerate() {
       await _waitForRefVideoUpload();
       await _waitForRefAudioUpload();
       await _waitForDirectorUploads();
+      if (optimizeBeforeSubmit) {
+        promptOptimizationAttempted = true;
+        const optimization = await _runStrategyPromptOptimize(_compilePromptCameraBindings(rawPrompt).trim(), 'auto');
+        rawPrompt = String(optimization.optimized || '').trim();
+        if (!rawPrompt) throw new Error('优化结果为空');
+        _setPromptInputValue(rawPrompt);
+        snapshot.prompt = _compilePromptCameraBindings(rawPrompt);
+        if (window.CW && CW.toast) {
+          CW.toast((optimization.label || '工作流策略') + '已完成，正在提交', 'ok');
+        }
+      }
       qwenAngleEnabled = _isCurrentQwenAngleActive();
       submitFieldsMeta = await _getSubmitFieldsMeta();
       let promptFieldCount = 0;
@@ -3668,6 +5367,16 @@ async function doGenerate() {
           fields[key] = parseInt(($('#heightInput') || {}).value) || 1920;
           continue;
         }
+        if (_isH3ModeField(f)) {
+          fields[key] = _currentH3Mode(submitFieldsMeta);
+          snapshot.adv[key] = fields[key];
+          continue;
+        }
+        if (_isH3PromptorModeField(f)) {
+          fields[key] = _currentH3PromptorMode(submitFieldsMeta);
+          snapshot.adv[key] = fields[key];
+          continue;
+        }
         if (_isBerniniModeField(f)) {
           fields[key] = _currentBerniniMode();
           snapshot.adv[key] = fields[key];
@@ -3689,11 +5398,26 @@ async function doGenerate() {
         }
         if (_isMultiImageRefsField(f)) {
           const refs = _multiUploadedRefNames();
+          const minRefs = _minimumRequiredMultiReferences();
           fields[key] = JSON.stringify(refs);
           snapshot.adv[key] = fields[key];
-          if (_imageReferenceModeNeedsMultiRefs(_currentImageReferenceMode()) && refs.length < 2) {
-            throw new Error('多图模式需要先上传至少 2 张参考图');
+          if (document.querySelector('[data-h3-unified-refs="1"]')) {
+            var h3Error = _h3MediaValidationError(_currentH3Mode(submitFieldsMeta), refs, _multiReferenceVideoNames(), _multiReferenceAudioNames());
+            if (h3Error) throw new Error(h3Error);
           }
+          if (_imageReferenceModeNeedsMultiRefs(_currentImageReferenceMode()) && refs.length < minRefs) {
+            throw new Error(minRefs === 1 ? '需要先上传至少 1 张参考图' : ('多图模式需要先上传至少 ' + minRefs + ' 张参考图'));
+          }
+          continue;
+        }
+        if (_isMultiVideoRefsField(f)) {
+          fields[key] = JSON.stringify(_multiReferenceVideoNames());
+          snapshot.adv[key] = fields[key];
+          continue;
+        }
+        if (_isMultiAudioRefsField(f)) {
+          fields[key] = JSON.stringify(_multiReferenceAudioNames());
+          snapshot.adv[key] = fields[key];
           continue;
         }
         // LoadImage ref
@@ -3713,8 +5437,12 @@ async function doGenerate() {
             delete fields[key];
             continue;
           }
-          if (!refVal) {
+          if (!refVal && f.required !== false) {
             throw new Error(_isBerniniWorkflowFields(submitFieldsMeta) ? 'Bernini 当前模式需要先上传源视频' : '需要先上传参考视频');
+          }
+          if (!refVal) {
+            delete fields[key];
+            continue;
           }
           fields[key] = refVal;
           snapshot.adv[key] = refVal;
@@ -3722,10 +5450,25 @@ async function doGenerate() {
         }
         if (_isReferenceAudioField(f) && (zone === 'user_input' || !f.zone)) {
           const refVal = $('#refAudioValue')?.value || '';
+          if (f.class_type === 'FireRedTTS3Speech') {
+            var fireMode = _ttsVoiceModeInput()?.value || '音色设计';
+            if (fireMode === '音色设计') { fields[key] = ''; snapshot.adv[key] = ''; continue; }
+            if (!refVal) throw new Error('当前模式需要先上传参考音频');
+            if (fireMode === '声音克隆' && !String(_ttsReferenceTextInput()?.value || '').trim()) throw new Error('请填写与参考录音一致的逐字稿');
+          }
+          if (_isIndexTtsWorkflow() && !_isIndexTtsCustomReferenceSelected()) {
+            delete fields[key];
+            continue;
+          }
+          if (_isIndexTtsCustomReferenceSelected() && !refVal) {
+            throw new Error('选择自定义参考音频后，需要先上传一段参考音频');
+          }
           if (!refVal && f.required !== false) {
             throw new Error('需要先上传参考音频');
           }
           if (refVal) {
+            _validateTtsReferenceTranscript();
+            _warnRefAudioDuration(f);
             fields[key] = refVal;
             snapshot.adv[key] = refVal;
           } else {
@@ -3734,20 +5477,37 @@ async function doGenerate() {
           continue;
         }
       }
+      if (_workflowSizeLimits(submitFieldsMeta).name === 'minimax-h3-video') {
+        const h3Images = _multiUploadedRefNames();
+        const h3Videos = _multiReferenceVideoNames();
+        const h3Audios = _multiReferenceAudioNames();
+        const h3Mode = _currentH3Mode(submitFieldsMeta);
+        if (h3Mode === 't2v' && (h3Images.length || h3Videos.length || h3Audios.length)) {
+          throw new Error('文生视频模式不能同时上传参考素材，请切换模式或移除素材');
+        }
+        if (h3Mode === 'i2v' && (h3Images.length !== 1 || h3Videos.length || h3Audios.length)) {
+          throw new Error('单图首帧模式需要且只能使用 1 张参考图');
+        }
+        if (h3Mode === 'first_last' && (h3Images.length !== 2 || h3Videos.length || h3Audios.length)) {
+          throw new Error('首尾帧模式需要且只能使用 2 张参考图');
+        }
+        if (h3Mode === 'reference' && !h3Images.length && !h3Videos.length) {
+          throw new Error(h3Audios.length ? '全能多参考模式不能只上传音频，请添加参考图或参考视频' : '全能多参考模式至少需要 1 张参考图或 1 个参考视频');
+        }
+      }
       if (rawPrompt && $('#promptInput') && promptFieldCount === 0) {
         throw new Error('未找到可提交的提示词字段，请重新选择工作流后再出图');
       }
       if (_workflowHasReferenceImageInput(submitFieldsMeta)) {
         const invalidMentions = _invalidPromptReferenceMentions(rawPrompt);
         if (invalidMentions.length) {
-          throw new Error('提示词中的 ' + invalidMentions.join('、') + ' 没有对应参考图');
+          throw new Error('提示词中的 ' + invalidMentions.join('、') + ' 没有对应参考素材');
         }
       }
     } catch (e) {
       console.error(e);
-      alert('任务失败: ' + (e.message || '提示词字段读取失败'));
-      btn.disabled = false;
-      btn.innerHTML = CW.icon('play') + ' 开始生成';
+      alert((promptOptimizationAttempted ? '提示词优化失败，任务未提交: ' : '任务失败: ') + (e.message || '提示词字段读取失败'));
+      _setGenerationButtonsState(false);
       return;
     }
 
@@ -3774,8 +5534,9 @@ async function doGenerate() {
       snapshot.adv.__qwen_angle_mode = _currentQwenAngleMode();
     }
 
-    fields.__user_prompt = rawPrompt;
-    snapshot.adv.__user_prompt = rawPrompt;
+    const cameraBoundPrompt = _compilePromptCameraBindings(rawPrompt);
+    fields.__user_prompt = cameraBoundPrompt;
+    snapshot.adv.__user_prompt = cameraBoundPrompt;
 
     const styleInfo = _selectedStylePromptInfo(submitFieldsMeta);
     if (styleInfo) {
@@ -3794,7 +5555,7 @@ async function doGenerate() {
       snapshot.adv.__ideogram4_canvas = fields.__ideogram4_canvas;
     }
 
-    const referenceBoundPrompt = _compilePromptReferenceBindings(rawPrompt);
+    const referenceBoundPrompt = _compilePromptReferenceBindings(cameraBoundPrompt);
     const styledPrompt = _isOfficialIdeogram4Workflow(submitFieldsMeta)
       ? _composeIdeogramCanvasPrompt(referenceBoundPrompt, styleInfo)
       : _promptWithStylePreset(referenceBoundPrompt, styleInfo);
@@ -3813,7 +5574,9 @@ async function doGenerate() {
     _syncWanScailVideoTiming(fields, snapshot, submitFieldsMeta);
 
     try {
+      const seedInput = _getSeedInput();
       const manualSeed = _getManualSeedValue();
+      const seedRandomEnabled = _isSeedRandomEnabled();
       const requestBody = {
         workflow: A.currentWF,
         fields,
@@ -3822,8 +5585,8 @@ async function doGenerate() {
         preferred_instance: '',
         preferred_node_id: '',
       };
-      if (!_isSeedRandomEnabled() && manualSeed === null) throw new Error('请输入种子数字，或开启随机种子');
-      if (!_isSeedRandomEnabled()) requestBody.seed = manualSeed;
+      if (seedInput && !seedRandomEnabled && manualSeed === null) throw new Error('请输入种子数字，或开启随机种子');
+      if (seedInput && !seedRandomEnabled) requestBody.seed = manualSeed;
       const authHeaders = window.CW.auth.getAuthHeaders();
       const r = await fetch(`${API}/api/generate`, {
         method: 'POST',
@@ -3860,13 +5623,13 @@ async function doGenerate() {
     } catch (e) {
       alert('任务失败: ' + e.message);
     } finally {
-      btn.disabled = false;
-      btn.innerHTML = CW.icon('play') + ' 开始生成';
+      _setGenerationButtonsState(false);
     }
   }
 
 
 async function optimizePrompt() {
+    if (_isMusic3CurrentWorkflow()) return runPromptOptimizeChoice('strategy', 'minimax_music3');
     return runPromptOptimizeChoice('standard', '');
   }
 
@@ -3878,17 +5641,10 @@ async function translatePromptLanguage() {
     var raw = (input.value || '').trim();
     if (!raw) {
       if (window.CW && CW.toast) CW.toast('先输入提示词', 'warn');
-      input.focus();
+      _focusPromptInput(input);
       return;
     }
-    var targetLanguage = _detectPromptTargetLanguage(raw);
-    var cachedTranslation = _getPromptTranslationCache(raw, targetLanguage);
-    if (cachedTranslation) {
-      _setPromptInputValue(cachedTranslation);
-      if (window.CW && typeof CW.clearPromptOptimizationVariants === 'function') CW.clearPromptOptimizationVariants();
-      if (window.CW && CW.toast) CW.toast(targetLanguage === 'en' ? '已快速切换为英文提示词' : '已快速切换为中文提示词', 'ok');
-      return;
-    }
+    var targetLanguage = _promptTranslationTarget(raw);
     var oldHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
@@ -3900,16 +5656,17 @@ async function translatePromptLanguage() {
       var response = await fetcher(API + '/api/prompt/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: raw, target_language: targetLanguage })
+        body: JSON.stringify({ prompt: raw, target_language: targetLanguage, force_refresh: true })
       });
       var data = await response.json().catch(function() { return {}; });
       if (!response.ok) throw new Error(data.detail || data.message || '提示词翻译失败');
       var translated = String(data.translated_prompt || data.prompt_zh || data.prompt_en || '').trim();
       if (!translated) throw new Error('翻译结果为空');
-      _rememberPromptTranslationPair(raw, data.target_language || targetLanguage, translated);
-	      _setPromptInputValue(translated);
+      var appliedTarget = data.target_language || targetLanguage;
+      _lastPromptTranslation = { target: appliedTarget, translated: translated };
+      _setPromptInputValue(translated);
       if (window.CW && typeof CW.clearPromptOptimizationVariants === 'function') CW.clearPromptOptimizationVariants();
-      if (window.CW && CW.toast) CW.toast(data.target_language === 'en' ? '已切换为英文提示词' : '已切换为中文提示词', 'ok');
+      if (window.CW && CW.toast) CW.toast(appliedTarget === 'en' ? '已切换为英文提示词' : '已切换为中文提示词', 'ok');
     } catch (e) {
       console.warn('[translatePromptLanguage] failed:', e);
       if (window.CW && CW.toast) CW.toast(e.message || '提示词翻译失败', 'error');
@@ -3960,9 +5717,9 @@ async function translatePromptLanguage() {
     var current = input ? String(input.value || '').trim() : '';
     var joiner = current ? (/[\s,，。.!！？?；;：:]$/.test(current) ? '' : '，') : '';
     _setPromptInputValue(current + joiner + text);
-    if (input && input.focus) {
-      input.focus();
-      input.selectionStart = input.selectionEnd = input.value.length;
+    if (input) {
+      _focusPromptInput(input);
+      input.setSelectionRange(input.value.length, input.value.length);
     }
   }
 
@@ -4321,20 +6078,22 @@ function _qwenAngleControlHtml(group) {
     var resetIcon = window.CW && CW.icon ? CW.icon('refresh-cw') : '<span aria-hidden="true">↺</span>';
     var slidersIcon = window.CW && CW.icon ? CW.icon('sliders') : '<span aria-hidden="true">▣</span>';
     var collapseIcon = window.CW && CW.icon ? CW.icon('chevron-right') : '<span aria-hidden="true">›</span>';
-    var zoomTickHtml = '<span style="left:0%">0</span><span style="left:25%">2.5</span><span style="left:50%">5</span><span style="left:75%">7.5</span><span style="left:100%">10</span>';
-    var rollTickHtml = '<span style="left:0%">-45°</span><span style="left:16.666%">-30°</span><span style="left:33.333%">-15°</span><span style="left:50%">0°</span><span style="left:66.666%">15°</span><span style="left:83.333%">30°</span><span style="left:100%">45°</span>';
-    var orbitTickHtml = '<span class="qwen-angle-orbit-ring" style="--qwen-orbit-size:12.666%"><b>15°</b></span>'
-      + '<span class="qwen-angle-orbit-ring" style="--qwen-orbit-size:25.333%"><b>30°</b></span>'
-      + '<span class="qwen-angle-orbit-ring" style="--qwen-orbit-size:38%"><b>45°</b></span>'
-      + '<span class="qwen-angle-orbit-ring" style="--qwen-orbit-size:50.666%"><b>60°</b></span>';
-    var zoomListId = 'qwenZoomTicks-' + escA(group.node_id || '0');
+    var rollTickHtml = '<span class="qwen-angle-tick-p0">-45°</span><span class="qwen-angle-tick-p17">-30°</span><span class="qwen-angle-tick-p33">-15°</span><span class="qwen-angle-tick-p50">0°</span><span class="qwen-angle-tick-p67">15°</span><span class="qwen-angle-tick-p83">30°</span><span class="qwen-angle-tick-p100">45°</span>';
+    var orbitTickHtml = '<span class="qwen-angle-orbit-ring qwen-angle-orbit-15"><b>15°</b></span>'
+      + '<span class="qwen-angle-orbit-ring qwen-angle-orbit-30"><b>30°</b></span>'
+      + '<span class="qwen-angle-orbit-ring qwen-angle-orbit-45"><b>45°</b></span>'
+      + '<span class="qwen-angle-orbit-ring qwen-angle-orbit-60"><b>60°</b></span>';
     var rollListId = 'qwenRollTicks-' + escA(group.node_id || '0');
+    var focalZoom = _qwenFocalLengthOption(_qwenAngleFieldValue(z, 5)).zoom;
+    var focalOptionsHtml = _QWEN_FOCAL_LENGTH_OPTIONS.map(function(option) {
+      return '<option value="' + escA(String(option.zoom)) + '"' + (option.zoom === focalZoom ? ' selected' : '') + '>'
+        + escH(option.ui) + '</option>';
+    }).join('');
     return '' +
       '<div class="fg qwen-angle-control is-disabled is-collapsed" data-qwen-angle-node="' + escA(group.node_id || '') + '" data-angle-enabled="0" data-angle-collapsed="1" data-angle-mode="camera">' +
         '<div class="qwen-angle-head">' +
           '<div class="qwen-angle-title">' +
             '<label>相机调整</label>' +
-            '<span data-angle-state>关闭</span>' +
           '</div>' +
           '<div class="qwen-angle-head-actions">' +
             '<button class="qwen-angle-enable" type="button" data-angle-enable aria-pressed="false" title="开启相机调整" aria-label="开启相机调整">' + slidersIcon + '<span data-angle-enable-label>开启</span></button>' +
@@ -4370,7 +6129,7 @@ function _qwenAngleControlHtml(group) {
               '<div class="qwen-angle-readout" aria-label="当前坐标参数">' +
                 '<span>X/Yaw <b data-angle-output="horizontal_angle"></b></span>' +
                 '<span>Y/Pitch <b data-angle-output="vertical_angle"></b></span>' +
-                '<span>C-axis <b data-angle-output="zoom"></b></span>' +
+                '<span>焦段 <b data-angle-output="zoom"></b></span>' +
                 '<span>Z/Roll <b data-angle-output="roll"></b></span>' +
               '</div>' +
             '</div>' +
@@ -4381,11 +6140,9 @@ function _qwenAngleControlHtml(group) {
           '<button type="button" data-angle-preset="h:0,v:0">正面</button>' +
           '<button type="button" data-angle-preset="h:180,v:0">背面</button>' +
         '</div>' +
-        '<div class="qwen-angle-slider qwen-angle-distance" aria-label="距离">' +
-          '<div class="qwen-angle-slider-head"><span>C-axis 距离</span><b data-angle-slider-value="zoom"></b></div>' +
-          '<input class="qwen-angle-range" type="range" data-angle-slider="zoom" min="0" max="10" step="0.5" list="' + zoomListId + '" value="' + escA(String(_qwenAngleFieldValue(z, 5))) + '" aria-label="镜头距离">' +
-          '<datalist id="' + zoomListId + '"><option value="0"></option><option value="2.5"></option><option value="5"></option><option value="7.5"></option><option value="10"></option></datalist>' +
-          '<div class="qwen-angle-slider-ticks" aria-hidden="true">' + zoomTickHtml + '</div>' +
+        '<div class="qwen-angle-slider qwen-angle-distance" aria-label="焦段">' +
+          '<div class="qwen-angle-slider-head"><span>镜头焦段</span><b data-angle-slider-value="zoom"></b></div>' +
+          '<select class="qwen-angle-lens-select" data-angle-slider="zoom" aria-label="镜头焦段">' + focalOptionsHtml + '</select>' +
         '</div>' +
         '<div class="qwen-angle-slider qwen-angle-roll" aria-label="Z轴倾角">' +
           '<div class="qwen-angle-slider-head"><span>Z/Roll 图片旋转</span><b data-angle-slider-value="roll"></b></div>' +
@@ -4402,9 +6159,20 @@ function _qwenAngleControlHtml(group) {
       '</div>';
   }
 
-function _syncQwenAngleReferencePreview() {
+function _qwenAngleReferencePreviewSrc() {
     var preview = $('#refImagePreview');
-    var src = preview && preview.src && preview.style.display !== 'none' ? preview.src : '';
+    if (preview && preview.src && preview.style.display !== 'none') return preview.src;
+    var primary = _primaryReferenceImageValue();
+    if (!primary) return '';
+    var item = _multiRefItemsFromCurrentValue().find(function(candidate) {
+      return candidate && candidate.filename === primary;
+    });
+    if (item && item.preview) return item.preview;
+    return API + '/api/input-image/' + encodeURIComponent(primary);
+  }
+
+function _syncQwenAngleReferencePreview() {
+    var src = _qwenAngleReferencePreviewSrc();
     $$('.qwen-angle-card-front').forEach(function(face) {
       var old = face.querySelector('img');
       if (!src) {
@@ -4508,12 +6276,12 @@ function _syncQwenAngleControl(root) {
     root.style.setProperty('--qwen-camera-ray-length', rayLength.toFixed(2) + '%');
     root.style.setProperty('--qwen-distance-fill', Math.max(0, Math.min(100, depth * 10)).toFixed(1) + '%');
     root.style.setProperty('--qwen-roll-fill', Math.max(0, Math.min(100, ((r + 45) / 90) * 100)).toFixed(1) + '%');
-    _syncQwenAngleRange(root, 'zoom', depth.toFixed(1), z.toFixed(1));
+    _syncQwenAngleRange(root, 'zoom', _qwenFocalLengthOption(z).zoom, _qwenFocalLengthUiText(z));
     _syncQwenAngleRange(root, 'roll', Math.round(r), Math.round(r) + '°');
     var outputs = {
       horizontal_angle: Math.round(signedYaw) + '°',
       vertical_angle: Math.round(v) + '°',
-      zoom: z.toFixed(1),
+      zoom: _qwenFocalLengthUiText(z),
       roll: Math.round(r) + '°'
     };
     Object.keys(outputs).forEach(function(axis) {
@@ -4907,12 +6675,16 @@ function _renderDirectorTrackOnly() {
         var length = Math.max(1, parseInt(seg.length || 1, 10) || 1);
         var width = Math.max(2, Math.min(100 - left, length / total * 100));
         var end = Math.min(total, _directorSegmentEnd(seg));
-        return '<div class="director-timeline-seg" data-shot-id="' + escA(seg.id) + '" data-director-drag="move" style="left:' + left + '%;width:' + width + '%" title="' + escA((seg.label || ('镜头 ' + (idx + 1))) + ' · ' + seg.start + '-' + end + ' 帧') + '">' +
+        return '<div class="director-timeline-seg" data-shot-id="' + escA(seg.id) + '" data-director-drag="move" data-director-left="' + left + '" data-director-width="' + width + '" title="' + escA((seg.label || ('镜头 ' + (idx + 1))) + ' · ' + seg.start + '-' + end + ' 帧') + '">' +
           '<span class="director-timeline-handle is-start" data-director-drag="start" aria-hidden="true"></span>' +
           '<span class="director-timeline-label">' + (idx + 1) + '<small>' + seg.start + '-' + end + '</small></span>' +
           '<span class="director-timeline-handle is-end" data-director-drag="end" aria-hidden="true"></span>' +
         '</div>';
       }).join('');
+      track.querySelectorAll('[data-director-left]').forEach(function(el) {
+        el.style.left = el.getAttribute('data-director-left') + '%';
+        el.style.width = el.getAttribute('data-director-width') + '%';
+      });
     }
     var summaryText = (_directorState.segments.length || 0) + ' 个镜头 / ' + total + ' 帧';
     document.querySelectorAll('[data-director-summary], [data-director-param-summary]').forEach(function(hint) {
@@ -5349,19 +7121,87 @@ function _berniniRefsFieldHtml(f) {
     return '<div class="ref-image-section bernini-ref-section" id="berniniRefSection"><label>' + escH((f && f.label) || '参考图片') + '</label><div class="img-upload-zone bernini-ref-zone" id="berniniRefsZone"><div id="berniniRefsPlaceholder" class="img-upload-placeholder">选择或拖入参考图</div><div id="berniniRefsList" class="bernini-ref-list"></div><input type="hidden" id="berniniRefsValue" data-key="' + escA(key) + '" data-type="bernini_refs" value="[]"><input type="file" id="berniniRefsFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" multiple class="hidden"></div></div>';
   }
 
-function _imageReferenceModeFieldHtml(f) {
+function _imageReferenceModeFieldHtml(f, unifiedI2I) {
     var key = _fieldKeyForMeta(f);
     var value = String((f && f.value) || 'single').toLowerCase() === 'multi' ? 'multi' : 'single';
+    if (unifiedI2I) {
+      return '<input type="hidden" data-key="' + escA(key) + '" data-type="image_reference_mode" value="' + escA(value) + '">';
+    }
     return '<div class="fg image-ref-mode-fg"><label>' + escH((f && f.label) || '参考图模式') + '</label><div class="video-mode-control image-ref-mode-control" data-image-ref-mode-key="' + escA(key) + '"><button type="button" class="video-mode-btn image-ref-mode-btn' + (value === 'single' ? ' active' : '') + '" data-image-ref-mode="single" aria-pressed="' + (value === 'single' ? 'true' : 'false') + '">单图</button><button type="button" class="video-mode-btn image-ref-mode-btn' + (value === 'multi' ? ' active' : '') + '" data-image-ref-mode="multi" aria-pressed="' + (value === 'multi' ? 'true' : 'false') + '">多图</button><input type="hidden" data-key="' + escA(key) + '" data-type="image_reference_mode" value="' + escA(value) + '"></div></div>';
   }
 
-function _multiRefsFieldHtml(f) {
+function _multiRefsFieldHtml(f, unifiedH3, unifiedI2I, videoField, audioField) {
     var key = _fieldKeyForMeta(f) || '40::__multi_reference_images';
-    var minRefs = parseInt((f && f.min) || 2, 10) || 2;
+    var minRefs = f && f.min != null ? parseInt(f.min, 10) : 2;
+    if (!Number.isFinite(minRefs) || minRefs < 0) minRefs = 2;
     var maxRefs = parseInt((f && f.max) || 3, 10) || 3;
     var countText = minRefs === maxRefs ? String(maxRefs) : (String(minRefs) + '-' + String(maxRefs));
+    var placeholderText = minRefs > 0 ? ('选择或拖入 ' + countText + ' 张参考图') : ('选择或拖入参考图（最多 ' + maxRefs + ' 张）');
     var hint = (f && f.hint) || ('当前模型最多 ' + maxRefs + ' 张；在提示词中输入 @ 可指定 @图1 / @图2 的用途');
-    return '<div class="ref-image-section multi-ref-section" id="multiRefSection" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '"><div class="multi-ref-head"><label>' + escH((f && f.label) || '多参考图片') + '</label><span class="multi-ref-limit">上限 ' + escH(String(maxRefs)) + ' 张</span></div><div class="multi-ref-limit-hint" id="multiRefsLimitHint">' + escH(hint) + '</div><div class="img-upload-zone bernini-ref-zone multi-ref-zone" id="multiRefsZone"><div id="multiRefsPlaceholder" class="img-upload-placeholder">选择或拖入 ' + escH(countText) + ' 张参考图</div><div id="multiRefsList" class="bernini-ref-list"></div><input type="hidden" id="multiRefsValue" data-key="' + escA(key) + '" data-type="multi_image_refs" value="[]"><input type="file" id="multiRefsFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" multiple class="hidden"></div></div>';
+    if (unifiedH3) {
+      var h3ImageOnly = !!(f && f.image_only);
+      var h3VideoOnly = !!(f && f.video_only);
+      var h3Accept = h3VideoOnly
+        ? 'video/*,.mp4,.webm,.mov,.m4v'
+        : h3ImageOnly
+        ? 'image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif'
+        : 'image/*,video/*,audio/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif,.mp4,.webm,.mov,.m4v,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus';
+      var maxVideos = h3ImageOnly ? 0 : (parseInt((videoField && videoField.max) || 1, 10) || 1);
+      var maxAudios = h3ImageOnly || h3VideoOnly ? 0 : (parseInt((audioField && audioField.max) || 1, 10) || 1);
+      var videoKey = videoField ? (_fieldKeyForMeta(videoField) || '') : '';
+      var audioKey = audioField ? (_fieldKeyForMeta(audioField) || '') : '';
+      var h3Hint = h3VideoOnly
+        ? '必须上传且只能上传 1 个续接源视频；AddGuide 会锚定源视频首帧并尝试延续到目标时长，不接受图片或独立音频。'
+        : h3ImageOnly
+        ? (hint || '上传 1 张首帧参考图；长视频会在首段之后自动串联 AddGuide。')
+        : '上传的素材会自动存入资源库；系统自动选择 T2V / I2V / R2V；参考视频会自动规范化为 H3 的 24fps 运行格式；支持 ' + maxVideos + ' 个视频、' + maxAudios + ' 个音频；可使用 @图N / @视频N / @音频N';
+      var videoHidden = '<input type="hidden" id="multiRefVideosValue"' + (videoKey ? ' data-key="' + escA(videoKey) + '" data-type="multi_video_refs"' : '') + ' value="[]">';
+      var audioHidden = '<input type="hidden" id="multiRefAudiosValue"' + (audioKey ? ' data-key="' + escA(audioKey) + '" data-type="multi_audio_refs"' : '') + ' value="[]">';
+      return '<div class="h3-prompt-media" id="multiRefSection" data-h3-unified-refs="1" data-h3-image-only="' + (h3ImageOnly ? '1' : '0') + '" data-h3-video-only="' + (h3VideoOnly ? '1' : '0') + '" data-allow-image="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-allow-video="' + (h3ImageOnly ? '0' : '1') + '" data-allow-audio="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '" data-max-videos="' + escA(String(maxVideos)) + '" data-max-audios="' + escA(String(maxAudios)) + '" >'
+        + '<div class="h3-prompt-media-toolbar img-upload-zone h3-unified-ref-zone" id="multiRefsZone" role="button" tabindex="0" aria-label="添加参考素材">'
+        + '<button type="button" class="h3-prompt-add-media" data-h3-add-media="1" aria-label="添加素材" title="' + (h3VideoOnly ? '添加续接源视频' : h3ImageOnly ? '添加首帧图片' : '添加图片、视频或音频') + '"><span class="h3-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 16) : '+') + '</span><span>' + (h3VideoOnly ? '添加源视频' : h3ImageOnly ? '添加首帧图片' : '添加素材') + '</span></button>'
+        + '<span class="h3-prompt-media-hint" data-h3-media-empty-hint="1">' + escH(h3Hint) + '</span>'
+        + '<span class="h3-prompt-media-capacity" data-ref-capacity-hint></span>'
+        + '<input type="hidden" id="multiRefsValue" data-key="' + escA(key) + '" data-type="multi_image_refs" value="[]"><input type="hidden" id="refVideoValue" value=""><input type="hidden" id="refAudioValue" value="">' + videoHidden + audioHidden + '<input type="file" id="multiRefsFile" accept="' + escA(h3Accept) + '" multiple class="hidden">'
+        + '</div><div id="multiRefsList" class="bernini-ref-list h3-prompt-media-list" aria-label="已添加的参考素材"></div></div>';
+    }
+    if (unifiedI2I) {
+      return '<div class="i2i-prompt-media" id="multiRefSection" data-i2i-unified-refs="1" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '">'
+        + '<div class="i2i-prompt-media-toolbar img-upload-zone i2i-unified-ref-zone" id="multiRefsZone" role="button" tabindex="0" aria-label="添加参考图">'
+        + '<button type="button" class="i2i-prompt-add-media" data-i2i-add-media="1" aria-label="添加参考图" title="添加参考图"><span class="i2i-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 16) : '+') + '</span><span>添加参考图</span></button>'
+        + '<span class="i2i-prompt-media-hint">一张作为单图；添加第二张后自动切换多图</span>'
+        + '<span class="i2i-prompt-media-capacity" data-ref-capacity-hint></span>'
+        + '<input type="hidden" id="refImageValue" value=""><input type="hidden" id="multiRefsValue" data-key="' + escA(key) + '" data-type="multi_image_refs" value="[]"><input type="file" id="multiRefsFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" multiple class="hidden">'
+        + '</div><div id="multiRefsList" class="bernini-ref-list i2i-prompt-media-list" aria-label="已添加的参考图"></div></div>';
+    }
+    return '<div class="ref-image-section multi-ref-section" id="multiRefSection" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '"><div class="multi-ref-head"><label>' + escH((f && f.label) || '多参考图片') + '</label><span class="multi-ref-limit">上限 ' + escH(String(maxRefs)) + ' 张</span></div><div class="multi-ref-limit-hint" id="multiRefsLimitHint">' + escH(hint) + '</div><span class="multi-ref-capacity" data-ref-capacity-hint></span><div class="img-upload-zone bernini-ref-zone multi-ref-zone" id="multiRefsZone"><div id="multiRefsPlaceholder" class="img-upload-placeholder">' + escH(placeholderText) + '</div><div id="multiRefsList" class="bernini-ref-list"></div><input type="hidden" id="multiRefsValue" data-key="' + escA(key) + '" data-type="multi_image_refs" value="[]"><input type="file" id="multiRefsFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" multiple class="hidden"></div></div>';
+  }
+
+function _genericPromptMediaFieldHtml(config) {
+    var imageMax = config.multiField ? (parseInt(config.multiField.max || 3, 10) || 3) : (config.imageField ? 1 : 0);
+    var kinds = [];
+    if (config.imageField || config.multiField) kinds.push('图片');
+    if (config.videoField) kinds.push('视频');
+    if (config.audioField) kinds.push('音频');
+    var accept = [];
+    if (config.imageField || config.multiField) accept.push('image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif');
+    if (config.videoField) accept.push('video/*,.mp4,.webm,.mov,.m4v');
+    if (config.audioField) accept.push('audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus');
+    var hidden = '';
+    if (config.imageField) hidden += '<input type="hidden" id="refImageValue" value="">';
+    if (config.multiField) hidden += '<input type="hidden" id="multiRefsValue" data-key="' + escA(_fieldKeyForMeta(config.multiField) || '40::__multi_reference_images') + '" data-type="multi_image_refs" value="[]">';
+    if (config.videoField) hidden += '<input type="hidden" id="refVideoValue" value="">';
+    if (config.audioField) hidden += '<input type="hidden" id="refAudioValue" value="">';
+    var hint = (config.multiField && config.multiField.hint)
+      || (config.imageField && config.imageField.hint)
+      || '上传后自动存入资源库，并直接作为当前工作流的' + kinds.join('、') + '输入';
+    return '<div class="h3-prompt-media generic-prompt-media" id="multiRefSection" data-generic-unified-refs="1" data-generic-single-image="' + (config.imageField && !config.multiField ? '1' : '0') + '" data-allow-image="' + (config.imageField || config.multiField ? '1' : '0') + '" data-allow-video="' + (config.videoField ? '1' : '0') + '" data-allow-audio="' + (config.audioField ? '1' : '0') + '" data-max-refs="' + escA(String(imageMax)) + '">'
+      + '<div class="h3-prompt-media-toolbar img-upload-zone h3-unified-ref-zone" id="multiRefsZone" role="button" tabindex="0" aria-label="添加参考素材">'
+      + '<button type="button" class="h3-prompt-add-media" data-generic-add-media="1" aria-label="添加参考素材" title="添加' + escA(kinds.join('、')) + '"><span class="h3-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 15) : '+') + '</span><span>添加素材</span></button>'
+      + '<span class="h3-prompt-media-hint">' + escH(hint) + '</span>'
+      + '<span class="h3-prompt-media-capacity" data-ref-capacity-hint></span>'
+      + hidden + '<input type="file" id="multiRefsFile" accept="' + escA(accept.join(',')) + '" multiple class="hidden">'
+      + '</div><div id="multiRefsList" class="bernini-ref-list h3-prompt-media-list" aria-label="已添加的参考素材"></div></div>';
   }
 
 function _berniniUploadedRefNames() {
@@ -5401,7 +7241,30 @@ function _multiUploadedRefNames() {
 
 function _syncMultiRefsValue() {
     var hidden = $('#multiRefsValue');
-    if (hidden) hidden.value = JSON.stringify(_multiUploadedRefNames());
+    var names = (_multiRefsState || [])
+      .filter(function(item) { return item && !item.error && item.filename; })
+      .map(function(item) { return item.filename; });
+    if (hidden) hidden.value = JSON.stringify(names);
+  }
+
+function _clearMultiRefDragState() {
+    _multiRefDraggingIndex = -1;
+    document.querySelectorAll('.multi-ref-sortable.is-dragging, .multi-ref-sortable.is-drag-over').forEach(function(item) {
+      item.classList.remove('is-dragging', 'is-drag-over');
+    });
+  }
+
+function _reorderMultiReferenceImages(fromIndex, toIndex) {
+    var items = _multiRefsState || [];
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= items.length || toIndex >= items.length || fromIndex === toIndex) return false;
+    var moved = items.splice(fromIndex, 1)[0];
+    if (!moved) return false;
+    items.splice(toIndex, 0, moved);
+    _syncMultiRefsValue();
+    _renderMultiRefsList();
+    _renderPromptReferenceMenu($('#promptInput'));
+    _syncImageReferenceModeUi();
+    return true;
   }
 
 function _singleReferenceImageValue() {
@@ -5424,8 +7287,111 @@ function _clearSingleReferenceImageValue() {
   }
 
 function _multiRefMaxCount() {
-    var zone = $('#multiRefSection');
-    return parseInt((zone && zone.getAttribute('data-max-refs')) || '3', 10) || 3;
+  var zone = $('#multiRefSection');
+  var raw = zone && zone.getAttribute('data-max-refs');
+  if (raw == null || raw === '') return 3;
+  var parsed = parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 3;
+}
+
+function _multiRefMediaMaxCount(attribute, fallback) {
+  var zone = $('#multiRefSection');
+  var raw = zone && zone.getAttribute(attribute);
+  if (raw == null || raw === '') return fallback;
+  var value = parseInt(raw, 10);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function _multiRefCapacitySnapshot() {
+    var section = $('#multiRefSection');
+    var maxImages = _multiRefMaxCount();
+    var items = _multiRefItemsFromCurrentValue().filter(function(item) {
+      return item && !item.error;
+    });
+    var isH3 = !!(section && section.getAttribute('data-h3-unified-refs') === '1');
+    var videoOnly = !!(section && section.getAttribute('data-h3-video-only') === '1');
+    var isGeneric = !!(section && section.getAttribute('data-generic-unified-refs') === '1');
+    var allowImage = isH3
+      ? section.getAttribute('data-allow-image') !== '0'
+      : isGeneric && section.getAttribute('data-allow-image') === '1'
+      || !!(section && section.getAttribute('data-i2i-unified-refs') === '1')
+      || !isH3 && !isGeneric;
+    var allowVideo = isH3 && section.getAttribute('data-allow-video') !== '0'
+      || isGeneric && section.getAttribute('data-allow-video') === '1';
+    var allowAudio = isH3 && section.getAttribute('data-allow-audio') !== '0'
+      || isGeneric && section.getAttribute('data-allow-audio') === '1';
+    var maxVideos = _multiRefMediaMaxCount('data-max-videos', 1);
+    var maxAudios = _multiRefMediaMaxCount('data-max-audios', 1);
+    var videoCount = _multiReferenceVideoNames().length;
+    var audioCount = _multiReferenceAudioNames().length;
+    var imageRemaining = Math.max(0, maxImages - items.length);
+    var videoRemaining = allowVideo ? Math.max(0, maxVideos - videoCount) : 0;
+    var audioRemaining = allowAudio ? Math.max(0, maxAudios - audioCount) : 0;
+    return {
+      maxImages: maxImages,
+      maxVideos: maxVideos,
+      maxAudios: maxAudios,
+      imageCount: items.length,
+      imageRemaining: imageRemaining,
+      videoCount: videoCount,
+      videoRemaining: videoRemaining,
+      audioCount: audioCount,
+      audioRemaining: audioRemaining,
+      videoOnly: videoOnly,
+      canAddImage: allowImage && imageRemaining > 0,
+      canAddVideo: allowVideo && videoRemaining > 0,
+      canAddAudio: allowAudio && audioRemaining > 0,
+      canAddAny: (allowImage && imageRemaining > 0) || (allowVideo && videoRemaining > 0) || (allowAudio && audioRemaining > 0)
+    };
+  }
+
+function _multiRefRemainingCount() {
+    return _multiRefCapacitySnapshot().imageRemaining;
+  }
+
+function _multiRefUploadCapacityAvailable() {
+    return _multiRefCapacitySnapshot().canAddAny;
+  }
+
+function _multiRefCapacityHint(snapshot) {
+    snapshot = snapshot || _multiRefCapacitySnapshot();
+    if (snapshot.videoOnly) {
+      return snapshot.videoRemaining > 0 ? '还可添加 1 个续接源视频' : '已达到续接源视频上限 1 个';
+    }
+    var imageHint = snapshot.imageRemaining > 0
+      ? '还可添加 ' + snapshot.imageRemaining + ' 张参考图'
+      : '已达到参考图上限 ' + snapshot.maxImages + ' 张';
+    var extra = [];
+    if (snapshot.videoRemaining > 0) extra.push(snapshot.videoRemaining + ' 个视频');
+    if (snapshot.audioRemaining > 0) extra.push(snapshot.audioRemaining + ' 个音频');
+    return extra.length ? imageHint + '；还可添加' + extra.join('、') : imageHint;
+  }
+
+function _syncMultiRefCapacityUi() {
+    var section = $('#multiRefSection');
+    if (!section) return;
+    var snapshot = _multiRefCapacitySnapshot();
+    var uploadAvailable = snapshot.canAddAny;
+    section.setAttribute('data-capacity-full', uploadAvailable ? '0' : '1');
+    section.querySelectorAll('[data-ref-capacity-hint]').forEach(function(node) {
+      node.textContent = _multiRefCapacityHint(snapshot);
+      node.classList.toggle('is-full', !uploadAvailable);
+    });
+    section.querySelectorAll('[data-h3-add-media], [data-i2i-add-media], [data-generic-add-media]').forEach(function(button) {
+      button.classList.toggle('hidden', !uploadAvailable);
+      button.disabled = !uploadAvailable;
+      button.setAttribute('aria-disabled', uploadAvailable ? 'false' : 'true');
+    });
+    var fileInput = $('#multiRefsFile');
+    if (fileInput) fileInput.disabled = !uploadAvailable;
+    if (window.CW) window.CW.referenceCapacity = snapshot;
+  }
+
+function _multiRefCapacityToast(snapshot) {
+    snapshot = snapshot || _multiRefCapacitySnapshot();
+    if (window.CW && CW.toast) {
+      CW.toast('参考素材已达到当前上限', 'info');
+    }
   }
 
 function _multiRefItemFromFilename(filename) {
@@ -5509,7 +7475,12 @@ function _promptReferenceLabel(index) {
     return '@图' + String((parseInt(index, 10) || 0) + 1);
   }
 
+function _promptReferenceMentionsEnabled() {
+    return !!document.querySelector('#multiRefSection, #berniniRefSection, #refImageZone, #refVideoZone, #refAudioZone');
+  }
+
 function _promptReferenceItems() {
+    if (!_promptReferenceMentionsEnabled()) return [];
     var items = [];
     if (_imageReferenceModeNeedsMultiRefs(_currentImageReferenceMode())) {
       items = _multiRefItemsFromCurrentValue();
@@ -5524,22 +7495,53 @@ function _promptReferenceItems() {
         }];
       }
     }
-    return (items || []).filter(function(item) {
+    var normalizedItems = (items || []).filter(function(item) {
       return item && !item.error && item.filename;
     }).map(function(item, index) {
       return {
         index: index,
         token: _promptReferenceLabel(index),
+        nativeToken: '<Picture ' + String(index + 1) + '>',
+        mediaType: 'image',
+        mediaLabel: 'Image ' + String(index + 1),
         filename: item.filename,
         preview: item.preview || (API + '/api/input-image/' + encodeURIComponent(item.filename))
       };
     });
+    if (document.querySelector('[data-h3-unified-refs="1"]')) {
+      var videoNames = _multiReferenceVideoNames();
+      var audioNames = _multiReferenceAudioNames();
+      videoNames.forEach(function(videoName, videoIndex) {
+        normalizedItems.push({
+          index: normalizedItems.length,
+          token: '@视频' + String(videoIndex + 1),
+          nativeToken: '<Video ' + String(videoIndex + 1) + '>',
+          soundtrackToken: '<Audio ' + String(videoIndex + 1) + '>',
+          mediaType: 'video',
+          mediaLabel: 'Video ' + String(videoIndex + 1),
+          filename: videoName,
+          preview: ''
+        });
+      });
+      audioNames.forEach(function(audioName, audioIndex) {
+        normalizedItems.push({
+          index: normalizedItems.length,
+          token: '@音频' + String(audioIndex + 1),
+          nativeToken: '<Audio ' + String(videoNames.length + audioIndex + 1) + '>',
+          mediaType: 'audio',
+          mediaLabel: 'Audio ' + String(videoNames.length + audioIndex + 1),
+          filename: audioName,
+          preview: ''
+        });
+      });
+    }
+    return normalizedItems;
   }
 
 function _promptMentionRange(input) {
     if (!input) return null;
-    var end = input.selectionStart || 0;
-    var before = String(input.value || '').slice(0, end);
+    var end = _promptInputSelectionStart(input);
+    var before = _promptInputText(input).slice(0, end);
     var match = before.match(/(^|[\s,，。；;:：\n])(@[A-Za-z0-9_\u4e00-\u9fa5]*)$/);
     if (!match) return null;
     return {
@@ -5555,8 +7557,392 @@ function _filteredPromptReferenceItems(query) {
     if (!query) return items;
     return items.filter(function(item) {
       return item.token.toLowerCase().indexOf('@' + query) === 0
-        || ('image' + String(item.index + 1)).indexOf(query) === 0
+        || String(item.mediaLabel || '').replace(/\s+/g, '').toLowerCase().indexOf(query) === 0
         || String(item.filename || '').toLowerCase().indexOf(query) >= 0;
+    });
+  }
+
+function _promptMentionCaretPosition(input) {
+    if (!input) return { x: 0, y: 0, lineHeight: 20 };
+    if (input.isContentEditable || input.getAttribute('contenteditable') === 'true') {
+      var inputRect = input.getBoundingClientRect();
+      var computedEditor = window.getComputedStyle(input);
+      var lineHeightEditor = parseFloat(computedEditor.lineHeight);
+      if (!Number.isFinite(lineHeightEditor) || lineHeightEditor <= 0) lineHeightEditor = (parseFloat(computedEditor.fontSize) || 14) * 1.5;
+      var selectionEditor = window.getSelection ? window.getSelection() : null;
+      var caretRect = null;
+      if (selectionEditor && selectionEditor.rangeCount && input.contains(selectionEditor.anchorNode)) {
+        var caretRange = selectionEditor.getRangeAt(0).cloneRange();
+        caretRange.collapse(true);
+        caretRect = caretRange.getClientRects()[0] || caretRange.getBoundingClientRect();
+      }
+      if (!caretRect || (!caretRect.width && !caretRect.height)) {
+        caretRect = { left: inputRect.left + 10, top: inputRect.top + 10, height: lineHeightEditor };
+      }
+      return {
+        x: caretRect.left - inputRect.left - (input.scrollLeft || 0),
+        y: caretRect.top - inputRect.top - (input.scrollTop || 0),
+        lineHeight: caretRect.height || lineHeightEditor
+      };
+    }
+    var computed = window.getComputedStyle(input);
+    var mirror = document.createElement('div');
+    var copiedStyles = [
+      'boxSizing', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'fontVariant',
+      'letterSpacing', 'lineHeight', 'textAlign', 'textIndent', 'textTransform',
+      'wordSpacing', 'wordBreak', 'tabSize', 'paddingTop', 'paddingRight',
+      'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth',
+      'borderBottomWidth', 'borderLeftWidth', 'borderTopStyle', 'borderRightStyle',
+      'borderBottomStyle', 'borderLeftStyle', 'borderTopColor', 'borderRightColor',
+      'borderBottomColor', 'borderLeftColor'
+    ];
+    copiedStyles.forEach(function(name) {
+      mirror.style[name] = computed[name];
+    });
+    mirror.style.position = 'fixed';
+    mirror.style.left = '-10000px';
+    mirror.style.top = '0';
+    mirror.style.visibility = 'hidden';
+    mirror.style.pointerEvents = 'none';
+    mirror.style.width = input.getBoundingClientRect().width + 'px';
+    mirror.style.height = 'auto';
+    mirror.style.minHeight = '0';
+    mirror.style.maxHeight = 'none';
+    mirror.style.overflow = 'visible';
+    mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.wordWrap = 'break-word';
+    mirror.style.overflowWrap = 'break-word';
+    mirror.textContent = String(input.value || '').slice(0, input.selectionStart || 0);
+    var marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    var markerRect = marker.getBoundingClientRect();
+    var inputRect = input.getBoundingClientRect();
+    var lineHeight = parseFloat(computed.lineHeight);
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
+      lineHeight = (parseFloat(computed.fontSize) || 14) * 1.4;
+    }
+    var position = {
+      x: markerRect.left - inputRect.left - (input.scrollLeft || 0),
+      y: markerRect.top - inputRect.top - (input.scrollTop || 0),
+      lineHeight: lineHeight
+    };
+    mirror.remove();
+    return position;
+  }
+
+function _positionPromptReferenceMenu(input) {
+    input = _promptInputDisplayElement(input);
+    var menu = $('#promptRefMentionMenu');
+    var wrap = input && input.closest ? input.closest('.prompt-input-wrap') : null;
+    if (!menu || !input || !wrap || menu.classList.contains('hidden')) return;
+    var range = _promptMentionRange(input);
+    if (!range) {
+      _hidePromptReferenceMenu();
+      return;
+    }
+    var inputRect = input.getBoundingClientRect();
+    var wrapRect = wrap.getBoundingClientRect();
+    var menuRect = menu.getBoundingClientRect();
+    var caret = _promptMentionCaretPosition(input);
+    var left = inputRect.left - wrapRect.left + caret.x - 4;
+    var maxLeft = Math.max(8, wrapRect.width - menuRect.width - 8);
+    left = Math.max(8, Math.min(left, maxLeft));
+
+    var absoluteTop = inputRect.top + caret.y + caret.lineHeight + 4;
+    if (absoluteTop + menuRect.height > window.innerHeight - 8) {
+      var aboveTop = inputRect.top + caret.y - menuRect.height - 4;
+      if (aboveTop >= 8) absoluteTop = aboveTop;
+    }
+    var top = Math.max(8, absoluteTop - wrapRect.top);
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.round(top) + 'px';
+  }
+
+function _promptCameraGroup(groupId) {
+    return PROMPT_CAMERA_GROUPS.find(function(group) { return group.id === groupId; }) || PROMPT_CAMERA_GROUPS[0];
+  }
+
+function _promptCameraOption(groupId, optionId) {
+    var group = _promptCameraGroup(groupId);
+    return group.options.find(function(option) { return option.id === optionId; }) || null;
+  }
+
+function _promptCameraIsMobile() {
+    return window.matchMedia ? window.matchMedia('(max-width: 600px)').matches : window.innerWidth <= 600;
+  }
+
+function _promptCameraFirstIncompleteGroup(selections) {
+    selections = selections || {};
+    return PROMPT_CAMERA_GROUPS.find(function(group) { return !selections[group.id]; }) || PROMPT_CAMERA_GROUPS[0];
+  }
+
+function _promptCameraSelectOption(input, groupId, optionId) {
+    if (!_promptCameraOption(groupId, optionId)) return false;
+    _promptCameraMenuState.selections[groupId] = optionId;
+    if (_promptCameraSelectionComplete(_promptCameraMenuState.selections)) {
+      _insertPromptCameraCombination(input);
+    } else {
+      var currentIndex = PROMPT_CAMERA_GROUPS.findIndex(function(group) { return group.id === groupId; });
+      var nextGroup = PROMPT_CAMERA_GROUPS[currentIndex + 1] || _promptCameraFirstIncompleteGroup(_promptCameraMenuState.selections);
+      _promptCameraMenuState.mobileStep = _promptCameraIsMobile() ? nextGroup.id : _promptCameraFirstIncompleteGroup(_promptCameraMenuState.selections).id;
+      _renderPromptCameraMenu(input);
+    }
+    return true;
+  }
+
+function _promptCameraMentionRange(input) {
+    if (!input) return null;
+    var end = _promptInputSelectionStart(input);
+    var before = _promptInputText(input).slice(0, end);
+    var match = before.match(/(^|[\s,，。；;:：\n])#([A-Za-z0-9_\-\u4e00-\u9fa5/]*)$/);
+    if (!match) return null;
+    return {
+      start: end - match[2].length - 1,
+      end: end,
+      query: match[2].toLowerCase()
+    };
+  }
+
+function _promptCameraGroupForQuery(query) {
+    query = String(query || '').replace(/\s+/g, '').toLowerCase();
+    if (!query) return null;
+    return PROMPT_CAMERA_GROUPS.find(function(group) {
+      return group.label.toLowerCase() === query || group.id.toLowerCase() === query;
+    }) || null;
+  }
+
+function _positionPromptCameraMenu(input) {
+    input = _promptInputDisplayElement(input);
+    var menu = $('#promptCameraMenu');
+    var wrap = input && input.closest ? input.closest('.prompt-input-wrap') : null;
+    if (!menu || !input || !wrap || menu.classList.contains('hidden')) return;
+    var inputRect = input.getBoundingClientRect();
+    var wrapRect = wrap.getBoundingClientRect();
+    var menuRect = menu.getBoundingClientRect();
+    var anchor = _promptCameraMenuState.anchor;
+    var left = inputRect.left - wrapRect.left + 8;
+    var absoluteTop = inputRect.top + 8;
+    if (_promptCameraMenuState.anchorMode === 'caret') {
+      var caret = _promptMentionCaretPosition(input);
+      left = inputRect.left - wrapRect.left + caret.x - 4;
+      absoluteTop = inputRect.top + caret.y + caret.lineHeight + 4;
+    } else if (anchor && anchor.getBoundingClientRect) {
+      var anchorRect = anchor.getBoundingClientRect();
+      left = anchorRect.left - wrapRect.left;
+      absoluteTop = anchorRect.bottom + 6;
+    }
+    var maxLeft = Math.max(8, wrapRect.width - menuRect.width - 8);
+    left = Math.max(8, Math.min(left, maxLeft));
+    if (absoluteTop + menuRect.height > window.innerHeight - 8) {
+      var aboveTop = (_promptCameraMenuState.anchorMode === 'caret' ? inputRect.top : (anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect().top : inputRect.top)) - menuRect.height - 6;
+      if (aboveTop >= 8) absoluteTop = aboveTop;
+    }
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.max(8, Math.round(absoluteTop - wrapRect.top)) + 'px';
+  }
+
+function _renderPromptCameraMenu(input, range) {
+    var menu = $('#promptCameraMenu');
+    if (!menu || !input) return false;
+    range = range || _promptCameraMentionRange(input);
+    var totalOptions = PROMPT_CAMERA_GROUPS.reduce(function(total, group) { return total + group.options.length; }, 0);
+    _promptCameraMenuState.activeIndex = Math.max(0, Math.min(_promptCameraMenuState.activeIndex, totalOptions - 1));
+    var selectedCount = PROMPT_CAMERA_GROUPS.filter(function(group) { return !!_promptCameraMenuState.selections[group.id]; }).length;
+    var complete = _promptCameraSelectionComplete(_promptCameraMenuState.selections);
+    var mobileStep = _promptCameraMenuState.mobileStep || _promptCameraFirstIncompleteGroup(_promptCameraMenuState.selections).id;
+    var flatIndex = 0;
+    var groupsHtml = PROMPT_CAMERA_GROUPS.map(function(group) {
+      var selectedId = _promptCameraMenuState.selections[group.id] || '';
+      var selected = _promptCameraOption(group.id, selectedId);
+      var optionsHtml = group.options.map(function(option) {
+        var active = flatIndex === _promptCameraMenuState.activeIndex;
+        flatIndex += 1;
+        var isSelected = selected && selected.id === option.id;
+        var visual = group.id === 'device'
+          ? _promptCameraDeviceVisual(option)
+          : '<span class="prompt-camera-option-icon" aria-hidden="true">' + (window.CW && CW.icon ? CW.icon(group.icon, 14) : '') + '</span>';
+        return '<button type="button" class="prompt-camera-option' + (active ? ' active' : '') + (isSelected ? ' selected' : '') + '" data-camera-option-id="' + escA(option.id) + '" data-camera-option-group="' + escA(group.id) + '" role="option" aria-selected="' + (isSelected ? 'true' : 'false') + '" title="' + escA(option.label + ' · ' + option.summary) + '">' + visual +
+          '<span class="prompt-camera-option-copy"><strong>' + escH(option.label) + '</strong></span>' +
+          (isSelected ? '<span class="prompt-camera-option-check" aria-hidden="true">✓</span>' : '') + '</button>';
+      }).join('');
+      return '<section class="prompt-camera-group-panel prompt-camera-group-' + escA(group.id) + (group.id === mobileStep ? ' is-mobile-step-active' : '') + '" data-camera-group-panel="' + escA(group.id) + '"><div class="prompt-camera-group-head"><span>' + (window.CW && CW.icon ? CW.icon(group.icon, 14) : '') + '</span><div><strong>' + escH(group.label) + '</strong><small>' + (selected ? escH(selected.label) : '请选择') + '</small></div></div><div class="prompt-camera-options prompt-camera-options-stack" role="listbox" aria-label="' + escA(group.label) + '">' + optionsHtml + '</div></section>';
+    }).join('');
+    menu.innerHTML = '<div class="prompt-camera-menu-head"><div><strong>相机控制</strong><small>设备 · 镜头 · 光圈</small></div><button type="button" class="prompt-camera-menu-close" data-camera-close title="关闭" aria-label="关闭">' + (window.CW && CW.icon ? CW.icon('x', 15) : '×') + '</button></div>' +
+      '<div class="prompt-camera-selection-status' + (complete ? ' is-complete' : '') + '" data-camera-selection-status aria-live="polite"><span class="prompt-camera-selection-mark" aria-hidden="true">' + (complete ? '✓' : selectedCount) + '</span><div><strong>' + escH(selectedCount + ' / 3') + '</strong><small>' + escH(complete ? '已完成' : '按顺序选择') + '</small></div></div>' +
+      '<div class="prompt-camera-groups" data-camera-groups>' + groupsHtml + '</div>';
+    menu.classList.remove('hidden');
+    _positionPromptCameraMenu(input);
+    return true;
+  }
+
+function _closePromptCameraMenu() {
+    var menu = $('#promptCameraMenu');
+    if (menu) {
+      menu.classList.add('hidden');
+      menu.innerHTML = '';
+    }
+    var button = $('#promptCameraBtn');
+    if (button) button.setAttribute('aria-expanded', 'false');
+    _promptCameraMenuState.anchor = null;
+    _promptCameraMenuState.anchorMode = 'button';
+    _promptCameraMenuState.query = '';
+    _promptCameraMenuState.activeIndex = 0;
+    _promptCameraMenuState.editingValue = '';
+    _promptCameraMenuState.selections = { device: '', lens: '', aperture: '' };
+    _promptCameraMenuState.mobileStep = 'device';
+  }
+
+function _openPromptCameraMenu(anchor, groupId, optionId, anchorMode, combinationValue) {
+    var input = $('#promptInput');
+    var menu = $('#promptCameraMenu');
+    if (!input || !menu) return;
+    _promptCameraMenuState.selections = { device: '', lens: '', aperture: '' };
+    _promptCameraMenuState.editingValue = combinationValue || '';
+    var combination = combinationValue ? _promptCameraCombinationEntries(combinationValue)[0] : null;
+    if (combination) {
+      _promptCameraMenuState.selections = Object.assign({}, combination.selections);
+    } else if (groupId && _promptCameraOption(groupId, optionId)) {
+      _promptCameraMenuState.selections[groupId] = optionId;
+    }
+    _promptCameraMenuState.anchor = anchor || input;
+    _promptCameraMenuState.anchorMode = anchorMode || (anchor === input ? 'caret' : 'button');
+    _promptCameraMenuState.query = '';
+    _promptCameraMenuState.activeIndex = 0;
+    _promptCameraMenuState.mobileStep = _promptCameraFirstIncompleteGroup(_promptCameraMenuState.selections).id;
+    _renderPromptCameraMenu(input);
+    var button = $('#promptCameraBtn');
+    if (button) button.setAttribute('aria-expanded', 'true');
+  }
+
+function _insertPromptCameraCombination(input) {
+    var selections = _promptCameraMenuState.selections;
+    if (!input || !_promptCameraSelectionComplete(selections)) return false;
+    var text = _promptInputText(input);
+    var key = selections.device + '|' + selections.lens + '|' + selections.aperture;
+    var label = _promptCameraNextCombinationLabel(text, key);
+    var existing = _promptCameraCombinationEntries(text).find(function(entry) { return entry.key === key; });
+    var insert = existing ? existing.value : _promptCameraCombinationValue(label, selections);
+    if (!insert) return false;
+    var start = _promptInputSelectionStart(input);
+    var end = start;
+    if (_promptCameraMenuState.editingValue) {
+      var editingStart = text.indexOf(_promptCameraMenuState.editingValue);
+      if (editingStart >= 0) {
+        start = editingStart;
+        end = editingStart + _promptCameraMenuState.editingValue.length;
+      }
+    }
+    if (start === end) {
+      var range = _promptCameraMentionRange(input) || { start: start, end: end };
+      start = range.start;
+      end = range.end;
+    }
+    var nextText = text.slice(0, start) + insert + text.slice(end);
+    _setPromptInputValue(nextText);
+    var caret = start + insert.length;
+    _promptInputSetSelection(input, caret, caret);
+    _focusPromptInput(input);
+    _closePromptCameraMenu();
+    return true;
+  }
+
+function _handlePromptCameraMenuKeydown(event, input, menu) {
+    if (!menu || menu.classList.contains('hidden')) return false;
+    var options = menu.querySelectorAll('[data-camera-option-id]');
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      _closePromptCameraMenu();
+      return true;
+    }
+    if (event.key === 'ArrowDown' && options.length) {
+      event.preventDefault();
+      _promptCameraMenuState.activeIndex = (_promptCameraMenuState.activeIndex + 1) % options.length;
+      _renderPromptCameraMenu(input);
+      return true;
+    }
+    if (event.key === 'ArrowUp' && options.length) {
+      event.preventDefault();
+      _promptCameraMenuState.activeIndex = (_promptCameraMenuState.activeIndex + options.length - 1) % options.length;
+      _renderPromptCameraMenu(input);
+      return true;
+    }
+    if (event.key === 'Enter' && options.length) {
+      event.preventDefault();
+      var active = options[_promptCameraMenuState.activeIndex] || options[0];
+      var activeGroup = active.getAttribute('data-camera-option-group');
+      _promptCameraSelectOption(input, activeGroup, active.getAttribute('data-camera-option-id'));
+      return true;
+    }
+    return false;
+  }
+
+function _initPromptCameraControl() {
+    var input = _promptInputEditorElement() || $('#promptInput');
+    var button = $('#promptCameraBtn');
+    var menu = $('#promptCameraMenu');
+    if (!input || !button || !menu || input.dataset.cameraControlInited === '1') return;
+    input.dataset.cameraControlInited = '1';
+    button.addEventListener('mousedown', function(event) { event.preventDefault(); });
+    button.addEventListener('click', function(event) {
+      event.preventDefault();
+      if (menu.classList.contains('hidden')) _openPromptCameraMenu(button, 'device', '', 'button');
+      else _closePromptCameraMenu();
+    });
+    input.addEventListener('input', function() {
+      var range = _promptCameraMentionRange(input);
+      if (range) {
+        _promptCameraMenuState.anchor = input;
+        _promptCameraMenuState.anchorMode = 'caret';
+        _promptCameraMenuState.selections = { device: '', lens: '', aperture: '' };
+        _promptCameraMenuState.editingValue = '';
+        _promptCameraMenuState.mobileStep = 'device';
+        _renderPromptCameraMenu(input, range);
+      } else {
+        _closePromptCameraMenu();
+      }
+    });
+    input.addEventListener('click', function() {
+      var range = _promptCameraMentionRange(input);
+      if (range) {
+        _promptCameraMenuState.anchor = input;
+        _promptCameraMenuState.anchorMode = 'caret';
+        _promptCameraMenuState.selections = { device: '', lens: '', aperture: '' };
+        _promptCameraMenuState.editingValue = '';
+        _promptCameraMenuState.mobileStep = 'device';
+        _renderPromptCameraMenu(input, range);
+      } else if (!menu.classList.contains('hidden') && _promptCameraMenuState.anchorMode === 'caret') {
+        _closePromptCameraMenu();
+      }
+    });
+    input.addEventListener('keydown', function(event) {
+      _handlePromptCameraMenuKeydown(event, input, menu);
+    });
+    input.addEventListener('blur', function() { setTimeout(_closePromptCameraMenu, 140); });
+    input.addEventListener('scroll', function() {
+      if (!menu.classList.contains('hidden')) _positionPromptCameraMenu(input);
+    }, { passive: true });
+    window.addEventListener('resize', function() {
+      if (!menu.classList.contains('hidden')) _positionPromptCameraMenu(input);
+    }, { passive: true });
+    window.addEventListener('scroll', function() {
+      if (!menu.classList.contains('hidden')) _positionPromptCameraMenu(input);
+    }, true);
+    menu.addEventListener('mousedown', function(event) {
+      if (event.target && event.target.closest && event.target.closest('button')) event.preventDefault();
+    });
+    menu.addEventListener('click', function(event) {
+      var close = event.target && event.target.closest ? event.target.closest('[data-camera-close]') : null;
+      if (close) {
+        _closePromptCameraMenu();
+        return;
+      }
+      var option = event.target && event.target.closest ? event.target.closest('[data-camera-option-id]') : null;
+      if (option) {
+        var groupId = option.getAttribute('data-camera-option-group');
+        _promptCameraSelectOption(input, groupId, option.getAttribute('data-camera-option-id'));
+      }
     });
   }
 
@@ -5565,12 +7951,19 @@ function _hidePromptReferenceMenu() {
     if (menu) {
       menu.classList.add('hidden');
       menu.innerHTML = '';
+      menu.removeAttribute('data-item-count');
+      menu.style.removeProperty('left');
+      menu.style.removeProperty('top');
     }
     _promptRefMentionActiveIndex = 0;
   }
 
 function _renderPromptReferenceMenu(input) {
     var menu = $('#promptRefMentionMenu');
+    if (!_promptReferenceMentionsEnabled()) {
+      _hidePromptReferenceMenu();
+      return false;
+    }
     var range = _promptMentionRange(input);
     if (!menu || !range) {
       _hidePromptReferenceMenu();
@@ -5579,34 +7972,51 @@ function _renderPromptReferenceMenu(input) {
     var items = _filteredPromptReferenceItems(range.query);
     menu.classList.remove('hidden');
     if (!items.length) {
-      menu.innerHTML = '<div class="prompt-ref-mention-empty">先上传参考图后可用 @ 绑定</div>';
+      menu.setAttribute('data-item-count', '0');
+      menu.innerHTML = '<div class="prompt-ref-mention-empty">先上传参考素材后可用 @ 调用</div>';
+      _positionPromptReferenceMenu(input);
       return true;
     }
     _promptRefMentionActiveIndex = Math.max(0, Math.min(_promptRefMentionActiveIndex, items.length - 1));
+    menu.setAttribute('data-item-count', String(items.length));
     menu.innerHTML = items.map(function(item, idx) {
+      var thumb = item.preview
+        ? '<img src="' + escA(item.preview) + '" alt="' + escA(item.token) + '">'
+        : '<span class="prompt-ref-media-thumb prompt-ref-media-' + escA(item.mediaType || 'file') + '">' + escH((item.mediaType || 'file').toUpperCase()) + '</span>';
       return '<button type="button" class="prompt-ref-mention-item' + (idx === _promptRefMentionActiveIndex ? ' active' : '') + '" data-ref-token="' + escA(item.token) + '" data-ref-index="' + item.index + '">'
-        + '<img src="' + escA(item.preview) + '" alt="' + escA(item.token) + '">'
-        + '<span><strong>' + escH(item.token) + '</strong><small>Image ' + escH(String(item.index + 1)) + '</small></span>'
+        + thumb
+        + '<span><strong>' + escH(item.token) + '</strong><small>' + escH(item.mediaLabel || item.filename) + '</small></span>'
         + '</button>';
     }).join('');
+    _positionPromptReferenceMenu(input);
     return true;
   }
 
 function _insertPromptReferenceMention(input, token) {
     if (!input || !token) return;
-    var range = _promptMentionRange(input) || { start: input.selectionStart || 0, end: input.selectionEnd || 0 };
-    var text = String(input.value || '');
+    var start = _promptInputSelectionStart(input);
+    var end = input.isContentEditable || input.getAttribute('contenteditable') === 'true' ? start : (Number(input.selectionEnd) || start);
+    var range = _promptMentionRange(input) || { start: start, end: end };
+    var text = _promptInputText(input);
     var insert = token + ' ';
-    input.value = text.slice(0, range.start) + insert + text.slice(range.end);
+    _setPromptInputValue(text.slice(0, range.start) + insert + text.slice(range.end));
     var caret = range.start + insert.length;
-    input.setSelectionRange(caret, caret);
-    input.focus();
+    _promptInputSetSelection(input, caret, caret);
+    _focusPromptInput(input);
     _hidePromptReferenceMenu();
     if (window.CW && typeof CW.syncClearPromptButton === 'function') CW.syncClearPromptButton();
   }
 
-function _initPromptReferenceMentions() {
+function _insertPromptReferenceFromResource(resourceItem) {
+    var token = resourceItem && resourceItem.getAttribute ? resourceItem.getAttribute('data-ref-token') : '';
     var input = $('#promptInput');
+    if (!token || !input) return false;
+    _insertPromptReferenceMention(input, token);
+    return true;
+  }
+
+function _initPromptReferenceMentions() {
+    var input = _promptInputEditorElement() || $('#promptInput');
     var menu = $('#promptRefMentionMenu');
     if (!input || !menu || input.dataset.refMentionInited === '1') return;
     input.dataset.refMentionInited = '1';
@@ -5617,6 +8027,12 @@ function _initPromptReferenceMentions() {
     input.addEventListener('click', function() {
       _renderPromptReferenceMenu(input);
     });
+    var repositionMentionMenu = function() {
+      if (!menu.classList.contains('hidden')) _positionPromptReferenceMenu(input);
+    };
+    input.addEventListener('scroll', repositionMentionMenu, { passive: true });
+    window.addEventListener('resize', repositionMentionMenu, { passive: true });
+    window.addEventListener('scroll', repositionMentionMenu, true);
     input.addEventListener('blur', function() {
       setTimeout(_hidePromptReferenceMenu, 140);
     });
@@ -5659,6 +8075,17 @@ function _compilePromptReferenceBindings(prompt) {
       return prompt.indexOf(item.token) >= 0;
     });
     if (!used.length) return prompt;
+    if (document.querySelector('[data-h3-unified-refs="1"]')) {
+      var nativePrompt = prompt;
+      var h3Lines = ['MiniMax-H3 reference binding:'];
+      used.forEach(function(item) {
+        nativePrompt = nativePrompt.split(item.token).join(item.nativeToken);
+        var binding = item.token + ' = ' + item.nativeToken;
+        if (item.soundtrackToken) binding += ', soundtrack = ' + item.soundtrackToken;
+        h3Lines.push(binding + '.');
+      });
+      return h3Lines.join('\n') + '\n\n' + nativePrompt;
+    }
     var lines = [
       'Multi-reference image binding:',
       'Use the referenced images according to these explicit bindings. Do not mix identity, clothing, pose, background, style, text, or object details across images unless the user asks for it.'
@@ -5670,16 +8097,15 @@ function _compilePromptReferenceBindings(prompt) {
   }
 
 function _invalidPromptReferenceMentions(prompt) {
-    var matches = String(prompt || '').match(/@图\d+/g) || [];
+    var matches = String(prompt || '').match(/@(?:图|视频|音频)\d+/g) || [];
     if (!matches.length) return [];
     var seen = {};
     var items = _promptReferenceItems();
-    var maxRefs = items.length;
+    var validTokens = items.map(function(item) { return item.token; });
     return matches.filter(function(token) {
       if (seen[token]) return false;
       seen[token] = true;
-      var num = parseInt(token.replace('@图', ''), 10) || 0;
-      return num < 1 || num > maxRefs;
+      return validTokens.indexOf(token) < 0;
     });
   }
 
@@ -5705,17 +8131,36 @@ function _syncImageReferenceModeUi() {
     var singleSection = $('#refImageZone') && $('#refImageZone').closest ? $('#refImageZone').closest('.ref-image-section') : null;
     var multiSection = $('#multiRefSection');
     var needsMulti = _imageReferenceModeNeedsMultiRefs(mode);
+    var unifiedI2I = !!(multiSection && multiSection.getAttribute('data-i2i-unified-refs') === '1');
+    var unifiedGeneric = !!(multiSection && multiSection.getAttribute('data-generic-unified-refs') === '1');
     if (singleSection) singleSection.style.display = needsMulti ? 'none' : '';
     if (multiSection) {
       multiSection.style.display = needsMulti ? '' : 'none';
-      multiSection.classList.toggle('is-required', needsMulti);
       var placeholder = $('#multiRefsPlaceholder');
       var hint = $('#multiRefsLimitHint');
-      var maxRefs = parseInt(multiSection.getAttribute('data-max-refs') || '3', 10) || 3;
-      var minRefs = parseInt(multiSection.getAttribute('data-min-refs') || '2', 10) || 2;
-      var countText = minRefs === maxRefs ? String(maxRefs) : (String(minRefs) + '-' + String(maxRefs));
-      if (placeholder) placeholder.textContent = needsMulti ? ('选择或拖入 ' + countText + ' 张参考图') : '当前模式不需要多参考图';
-      if (hint) hint.style.display = needsMulti ? '' : 'none';
+      if (multiSection.getAttribute('data-h3-unified-refs') === '1') {
+        multiSection.style.display = '';
+        multiSection.classList.remove('is-required');
+        if (placeholder) placeholder.textContent = '选择或拖入图片、视频或音频';
+        if (hint) hint.style.display = '';
+      } else if (unifiedI2I || unifiedGeneric) {
+        // Generic image/video workflows use the same prompt-embedded media
+        // surface as H3. They do not expose an image-reference mode control,
+        // so the legacy single-vs-multi branch would otherwise hide this
+        // surface whenever its inferred mode is "single".
+        multiSection.style.display = '';
+        multiSection.classList.remove('is-required');
+      } else {
+        var maxRefs = parseInt(multiSection.getAttribute('data-max-refs') || '3', 10) || 3;
+        var rawMinRefs = multiSection.getAttribute('data-min-refs');
+        var minRefs = rawMinRefs == null || rawMinRefs === '' ? 2 : parseInt(rawMinRefs, 10);
+        if (!Number.isFinite(minRefs) || minRefs < 0) minRefs = 2;
+        multiSection.classList.toggle('is-required', needsMulti && minRefs > 0);
+        var countText = minRefs === maxRefs ? String(maxRefs) : (String(minRefs) + '-' + String(maxRefs));
+        var placeholderText = minRefs > 0 ? ('选择或拖入 ' + countText + ' 张参考图') : ('选择或拖入参考图（最多 ' + maxRefs + ' 张）');
+        if (placeholder) placeholder.textContent = needsMulti ? placeholderText : '当前模式不需要多参考图';
+        if (hint) hint.style.display = needsMulti ? '' : 'none';
+      }
     }
   }
 
@@ -5804,48 +8249,180 @@ function _initBerniniModeControl() {
   }
 
 function renderQuickForm(fields) {
+    _resetPromptOptimizationToggle();
     var container = $('#quickFormFields');
     if (!container) return;
     _removeBodyDirectorPanel();
+    container.classList.remove('has-h3-video-settings');
     if (!fields || !fields.length) { container.innerHTML = ''; return; }
     fields = _normalizeFieldMeta(fields, A.currentWF || A._wfFieldWorkflow || '');
+    _refAudioDurationSeconds = 0;
     // Preserve prompt text across workflow switches
     var _savedPrompt = ($('#promptInput') || {}).value || '';
+    var _prefillPrompt = '';
     var _savedStylePreset = _currentStylePresetId();
     var hasZones = fields.some(function(f) { return f.zone; });
     var hasDirector = _hasDirectorWorkflow(fields);
-    var html = '', hasTextEncode = false, hasLoadImage = false, hasLoadVideo = false, hasLoadAudio = false, hasBerniniRefs = false, hasMultiRefs = false, hasImageReferenceMode = false, quickImageRendered = false, quickVideoRendered = false, quickAudioRendered = false, quickBerniniRefsRendered = false, quickMultiRefsRendered = false, sizeRendered = false, styleRendered = false, ideogramCanvasRendered = false;
+    var isH3Workflow = _isH3VideoWorkflowName(A.currentWF || '') || _hasFieldClass(fields, /^MiniMaxH3.*(?:ToVideo|Video)$/i);
+    var isH3PromptorAllInOne = _isMinimaxH3PromptorAllInOneWorkflow(A.currentWF || '');
+    var h3PromptorModeField = isH3PromptorAllInOne ? _h3PromptorModeMeta(fields) : null;
+    var h3UnifiedReferenceField = isH3Workflow ? fields.find(function(field) { return _isMultiImageRefsField(field); }) : null;
+    var h3ReferenceVideosField = isH3Workflow ? fields.find(function(field) { return _isMultiVideoRefsField(field); }) : null;
+    var h3ReferenceAudiosField = isH3Workflow ? fields.find(function(field) { return _isMultiAudioRefsField(field); }) : null;
+    var i2iUnifiedReferenceField = !isH3Workflow ? fields.find(function(field) { return _isMultiImageRefsField(field); }) : null;
+    var isI2IUnified = !!(i2iUnifiedReferenceField
+      && fields.some(function(field) { return _isImageReferenceModeField(field); })
+      && fields.some(function(field) { return field && field.class_type === 'LoadImage' && field.field === 'image'; })
+      && fields.some(function(field) { return _isPromptLikeField(field); }));
+    // Native H3 I2V has one LoadImage, without the multi-reference field.
+    // Use the same embedded uploader while preserving its single-image key.
+    var h3SingleImageField = isH3Workflow && !h3UnifiedReferenceField ? fields.find(function(field) {
+      return field && field.class_type === 'LoadImage' && field.field === 'image'
+        && field.visible !== false && (!field.zone || field.zone === 'user_input');
+    }) : null;
+    var genericImageField = h3SingleImageField || (!isH3Workflow ? fields.find(function(field) { return field && field.class_type === 'LoadImage' && field.field === 'image'; }) : null);
+    var genericVideoField = !isH3Workflow ? fields.find(function(field) { return _isReferenceVideoField(field); }) : null;
+    var genericAudioField = !isH3Workflow ? fields.find(function(field) { return _isReferenceAudioField(field); }) : null;
+    // Audio-only inputs are voice/TTS controls, not image/video creation. Keep
+    // those workflows unchanged; audio joins this surface only alongside an
+    // image, multi-image, or reference-video input.
+    var genericUnifiedMedia = !!((!isH3Workflow || h3SingleImageField) && !isI2IUnified && fields.some(function(field) { return _isPromptLikeField(field); })
+      && (genericImageField || i2iUnifiedReferenceField || genericVideoField));
+    var genericMediaConfig = genericUnifiedMedia ? {
+      imageField: genericImageField,
+      multiField: i2iUnifiedReferenceField,
+      videoField: genericVideoField,
+      audioField: genericAudioField
+    } : null;
+    var hasSeedField = fields.some(function(field) { return field && field.type === 'seed'; });
+    var isDeterministicModelUpscaler = !hasSeedField && fields.some(function(field) {
+      return field && field.class_type === 'UpscaleModelLoader';
+    });
+    var html = '', hasTextEncode = false, hasLoadImage = false, hasLoadVideo = false, hasLoadAudio = false, hasBerniniRefs = false, hasMultiRefs = false, hasImageReferenceMode = false, quickImageRendered = false, quickVideoRendered = false, quickAudioRendered = false, quickBerniniRefsRendered = false, quickMultiRefsRendered = false, sizeRendered = false, styleRendered = false, ideogramCanvasRendered = false, h3MediaRendered = false, i2iMediaRendered = false, genericMediaRendered = false, h3QualityRendered = false, h3PromptorModeRendered = false;
     var qwenAngleGroups = _qwenAngleGroups(fields);
     var qwenAngleByNode = {};
     var qwenAngleRendered = {};
     qwenAngleGroups.forEach(function(group) { qwenAngleByNode[String(group.node_id)] = group; });
     var hasLatentW = false, hasLatentH = false, latentW = 1024, latentH = 1024;
+    var latentWMeta = null, latentHMeta = null;
     for (var si = 0; si < fields.length; si++) {
       var sf = fields[si] || {};
       var szone = sf.zone || (hasZones ? 'hidden' : 'advanced');
       if (hasZones && szone !== 'user_input') continue;
-      if (_isLatentDimensionField(sf, 'width')) { hasLatentW = true; latentW = sf.value || 1024; }
-      else if (_isLatentDimensionField(sf, 'height')) { hasLatentH = true; latentH = sf.value || 1024; }
+      if (_isLatentDimensionField(sf, 'width')) { hasLatentW = true; latentW = sf.value || 1024; latentWMeta = sf; }
+      else if (_isLatentDimensionField(sf, 'height')) { hasLatentH = true; latentH = sf.value || 1024; latentHMeta = sf; }
     }
-    function sizeSectionHtml() {
+    container.classList.toggle('has-h3-video-settings', isH3Workflow && (hasLatentW || hasLatentH));
+    function sizeSectionHtml(options) {
+      options = options || {};
       if (!hasLatentW && !hasLatentH) return '';
       var limits = _workflowSizeLimits(fields);
       var baseSize = _limitDimensions(hasLatentW ? latentW : 1024, hasLatentH ? latentH : 1024, limits);
       var sw = baseSize[0], sh = baseSize[1];
       var bounds = _sizeLimitBounds(limits);
-      var limitLabel = limits.maxPixels
+      var limitLabel = limits.name === 'minimax-h3-video'
+        ? (limits.quality === '0.7MP' ? '0.7MP 尺寸（宽高按32像素对齐）' : '官方' + limits.quality + '尺寸（宽高按32像素对齐）')
+        : limits.maxPixels
         ? '按' + bounds.multiple + '像素倍数与当前模型像素上限同步'
         : '按' + bounds.multiple + '像素倍数与当前工作流上限同步';
-      var out = '<div class="fg size-control" id="sizeSection" data-size-control data-size-limit="' + escA(limits.name || 'default') + '"><div class="size-control-head"><label>出图尺寸</label><span class="size-control-hint">' + escH(limitLabel) + '</span></div><div class="ratio-grid size-preset-grid" id="ratioGrid" role="group" aria-label="出图比例">';
+      var wrapperClass = options.popover ? 'h3-size-picker' : 'fg size-control';
+      var out = '<div class="' + wrapperClass + '" id="sizeSection" data-size-control data-size-limit="' + escA(limits.name || 'default') + '">';
+      if (options.popover) {
+        out += '<div class="h3-picker-meta"><strong>尺寸选项</strong><span class="size-control-hint">' + escH(limitLabel) + '</span></div>';
+      } else {
+        out += '<div class="size-control-head"><label>' + (limits.name === 'minimax-h3-video' ? '视频尺寸' : '出图尺寸') + '</label><span class="size-control-hint">' + escH(limitLabel) + '</span></div>';
+      }
+      out += '<div class="ratio-grid size-preset-grid" id="ratioGrid" role="group" aria-label="视频尺寸选项">';
       var presets = _ratioPresetsForLimits(limits);
       for (var spi = 0; spi < presets.length; spi++) {
         var p = presets[spi];
         var active = p[0] === sw && p[1] === sh;
         var ratio = _ratioPartsForPreset(p);
-        out += '<button type="button" class="ratio-btn size-preset-btn' + (active ? ' active' : '') + '" data-size-preset="1" data-w="' + p[0] + '" data-h="' + p[1] + '" data-ratio-w="' + ratio.width + '" data-ratio-h="' + ratio.height + '" title="' + p[0] + '×' + p[1] + '" aria-pressed="' + (active ? 'true' : 'false') + '"><span class="ratio-shape size-preset-shape" style="width:' + p[3] + ';height:' + p[4] + '"></span><span class="ratio-label size-preset-ratio">' + escH(_sizePresetLabel(p)) + '</span><span class="size-preset-pixels">' + p[0] + '×' + p[1] + '</span></button>';
+        out += '<button type="button" class="ratio-btn size-preset-btn' + (active ? ' active' : '') + '" data-size-preset="1" data-w="' + p[0] + '" data-h="' + p[1] + '" data-ratio-w="' + ratio.width + '" data-ratio-h="' + ratio.height + '" title="' + p[0] + '×' + p[1] + '" aria-pressed="' + (active ? 'true' : 'false') + '"><span class="ratio-shape size-preset-shape" data-shape-width="' + escA(p[3]) + '" data-shape-height="' + escA(p[4]) + '"></span><span class="ratio-label size-preset-ratio">' + escH(_sizePresetLabel(p)) + '</span><span class="size-preset-pixels">' + p[0] + '×' + p[1] + '</span></button>';
       }
-      out += '</div><div class="ratio-custom size-custom-row"><input type="number" id="widthInput" value="' + sw + '" step="' + bounds.multiple + '" min="' + bounds.minWidth + '" max="' + bounds.maxWidth + '" aria-label="宽度"><span class="sep-dim" aria-label="乘以">×</span><input type="number" id="heightInput" value="' + sh + '" step="' + bounds.multiple + '" min="' + bounds.minHeight + '" max="' + bounds.maxHeight + '" aria-label="高度"></div></div>';
+      var dimensionInputs = options.popover
+        ? '<input type="hidden" id="widthInput" data-key="' + escA(_fieldKeyForMeta(latentWMeta) || '') + '" data-type="latent_width" value="' + sw + '"><input type="hidden" id="heightInput" data-key="' + escA(_fieldKeyForMeta(latentHMeta) || '') + '" data-type="latent_height" value="' + sh + '">'
+        : '<div class="ratio-custom size-custom-row"><input type="number" id="widthInput" value="' + sw + '" step="' + bounds.multiple + '" min="' + bounds.minWidth + '" max="' + bounds.maxWidth + '" aria-label="宽度"><span class="sep-dim" aria-label="乘以">×</span><input type="number" id="heightInput" value="' + sh + '" step="' + bounds.multiple + '" min="' + bounds.minHeight + '" max="' + bounds.maxHeight + '" aria-label="高度"></div>';
+      out += '</div>' + dimensionInputs + '</div>';
       return out;
+    }
+    function h3QualityControlHtml() {
+      var qualityMeta = _h3ResolutionQualityMeta(fields) || { key: '20::__h3_resolution_quality', value: '0.4MP' };
+      var qualityKey = _fieldKeyForMeta(qualityMeta) || '20::__h3_resolution_quality';
+      var quality = _normalizeH3ResolutionQuality(qualityMeta.value);
+      var qualities = ['0.4MP', '0.7MP', '1MP', '2MP'];
+      var out = '<div class="h3-popover-options h3-quality-control" data-h3-quality-control role="group" aria-label="MiniMax-H3 视频质量">';
+      for (var qi = 0; qi < qualities.length; qi++) {
+        var q = qualities[qi];
+        out += '<button type="button" class="h3-quality-btn' + (q === quality ? ' active' : '') + '" data-h3-quality="' + q + '" aria-pressed="' + (q === quality ? 'true' : 'false') + '">' + q + '</button>';
+      }
+      return out + '<input type="hidden" data-key="' + escA(qualityKey) + '" data-type="h3_resolution_quality" value="' + escA(quality) + '"></div>';
+    }
+    function h3VideoSettingsHtml() {
+      var modeMeta = _h3ModeMeta(fields) || { key: '20::__h3_mode', value: 'reference' };
+      var modeKey = _fieldKeyForMeta(modeMeta) || '20::__h3_mode';
+      var mode = _normalizeH3Mode(modeMeta.value || 'reference');
+      var modeOptions = _h3ModeOptions(fields);
+      var modeLabel = _h3ModeLabel(mode, fields);
+      var qualityMeta = _h3ResolutionQualityMeta(fields) || { value: '0.4MP' };
+      var quality = _normalizeH3ResolutionQuality(qualityMeta.value);
+      var durationMeta = fields.find(function(field) { return _isH3DurationField(field); }) || { value: '5', presets: [5, 10, 15], min: 1, max: 15 };
+      var duration = parseFloat(durationMeta.value || '5') || 5;
+      var durationPresets = (durationMeta.presets && durationMeta.presets.length) ? durationMeta.presets : [5, 10, 15];
+      var audioMeta = fields.find(function(field) { return _isH3AudioModeField(field); }) || { value: 'native' };
+      var audioValue = audioMeta.value || 'native';
+      var audioOptions = (audioMeta.options && audioMeta.options.length) ? audioMeta.options : [
+        { value: 'native', label: '原生音频' },
+        { value: 'ambient_only', label: '仅环境音' },
+        { value: 'silent', label: '静音' }
+      ];
+      var limits = _workflowSizeLimits(fields);
+      var baseSize = _limitDimensions(hasLatentW ? latentW : 1024, hasLatentH ? latentH : 1024, limits);
+      var sizePreset = _closestSizePresetForAspect(baseSize[0], baseSize[1], limits);
+      var sizeLabel = sizePreset ? _sizePresetLabel(sizePreset) : '自定义';
+      var durationLabel = duration + '秒';
+      var audioLabel = '原生音频';
+      for (var aoi = 0; aoi < audioOptions.length; aoi++) {
+        if (audioOptions[aoi].value === audioValue) audioLabel = audioOptions[aoi].label;
+      }
+      var modeControl = '<div class="h3-popover-options h3-mode-control" data-h3-mode-control data-h3-mode="' + escA(mode) + '" role="group" aria-label="MiniMax-H3 视频模式">';
+      for (var mi = 0; mi < modeOptions.length; mi++) {
+        var mo = modeOptions[mi];
+        var modeActive = mode === mo.value;
+        modeControl += '<button type="button" class="h3-mode-btn' + (modeActive ? ' active' : '') + '" data-h3-mode="' + escA(mo.value) + '" aria-pressed="' + (modeActive ? 'true' : 'false') + '">' + escH(mo.label) + '</button>';
+      }
+      modeControl += '<input type="hidden" data-key="' + escA(modeKey) + '" data-type="h3_mode" value="' + escA(mode) + '"></div>';
+      var durationHint = Number(durationMeta.max || 15) > 15 ? '总时长 · 自动分段，每段最长15秒' : '官方固定 24fps，最长 15 秒';
+      var out = '<section class="fg h3-video-settings" id="h3VideoSettings" data-h3-video-settings>'
+        + '<div class="h3-video-settings-head"><label>视频设置</label><span>24fps · 宽高按32像素对齐</span></div>'
+        + '<div class="h3-setting-popover-layer">'
+        + '<div class="h3-setting-popover" data-h3-setting-panel="mode"><div class="h3-picker-meta"><strong>视频模式</strong><span data-h3-mode-hint>' + escH(_h3ModeHint(mode)) + '</span></div>' + modeControl + '</div>'
+        + '<div class="h3-setting-popover" data-h3-setting-panel="size">' + sizeSectionHtml({ popover: true }) + '</div>'
+        + '<div class="h3-setting-popover" data-h3-setting-panel="quality"><div class="h3-picker-meta"><strong>质量选项</strong><span>像素越高，显存与耗时越高</span></div>' + h3QualityControlHtml() + '</div>'
+        + '<div class="h3-setting-popover" data-h3-setting-panel="duration"><div class="h3-picker-meta"><strong>时长选项</strong><span>' + durationHint + '</span></div><div class="h3-popover-options h3-duration-control" data-h3-duration-control role="group" aria-label="MiniMax-H3 视频时长">';
+      for (var di = 0; di < durationPresets.length; di++) {
+        var dp = durationPresets[di];
+        var dActive = durationPresets.indexOf(duration) >= 0 && duration === dp;
+        out += '<button type="button" class="h3-duration-btn' + (dActive ? ' active' : '') + '" data-duration="' + dp + '" aria-pressed="' + (dActive ? 'true' : 'false') + '">' + dp + '秒</button>';
+      }
+      var durationIsCustom = durationPresets.indexOf(duration) === -1;
+      out += '<button type="button" class="h3-duration-btn' + (durationIsCustom ? ' active' : '') + '" data-duration="custom" aria-pressed="' + (durationIsCustom ? 'true' : 'false') + '">自定义</button>'
+        + '<input type="number" class="h3-duration-custom' + (durationIsCustom ? '' : ' hidden') + '" data-h3-duration-custom min="' + (durationMeta.min || 1) + '" max="' + (durationMeta.max || 15) + '" step="1" value="' + duration + '" aria-label="自定义视频时长（秒）">'
+        + '<input type="hidden" data-key="' + escA(_fieldKeyForMeta(durationMeta)) + '" data-type="h3_duration" value="' + escA(String(duration)) + '"></div></div>'
+        + '<div class="h3-setting-popover" data-h3-setting-panel="audio"><div class="h3-picker-meta"><strong>音频选项</strong><span>选择生成视频中的声音关系</span></div><div class="h3-popover-options h3-audio-control" data-h3-audio-control role="group" aria-label="MiniMax-H3 音频">';
+      for (var ai = 0; ai < audioOptions.length; ai++) {
+        var ao = audioOptions[ai];
+        var aActive = audioValue === ao.value;
+        out += '<button type="button" class="h3-audio-btn' + (aActive ? ' active' : '') + '" data-audio="' + escA(ao.value) + '" aria-pressed="' + (aActive ? 'true' : 'false') + '">' + escH(ao.label) + '</button>';
+      }
+      return out + '<input type="hidden" data-key="' + escA(_fieldKeyForMeta(audioMeta)) + '" data-type="h3_audio_mode" value="' + escA(audioValue) + '"></div></div></div>'
+        + '<div class="h3-setting-rail" role="group" aria-label="视频设置选项">'
+        + '<button type="button" class="h3-setting-trigger" data-h3-setting-toggle="mode" aria-expanded="false"><span>模式</span><strong data-h3-setting-value="mode">' + escH(modeLabel) + '</strong><small data-h3-setting-detail="mode">' + escH(_h3ModeHint(mode)) + '</small><i aria-hidden="true">⌄</i></button>'
+        + '<button type="button" class="h3-setting-trigger" data-h3-setting-toggle="size" aria-expanded="false"><span>尺寸</span><strong data-h3-setting-value="size">' + escH(sizeLabel) + '</strong><small data-h3-setting-detail="size">' + baseSize[0] + '×' + baseSize[1] + '</small><i aria-hidden="true">⌄</i></button>'
+        + '<button type="button" class="h3-setting-trigger" data-h3-setting-toggle="quality" aria-expanded="false"><span>质量</span><strong data-h3-setting-value="quality">' + escH(quality) + '</strong><small data-h3-setting-detail="quality">视频清晰度</small><i aria-hidden="true">⌄</i></button>'
+        + '<button type="button" class="h3-setting-trigger" data-h3-setting-toggle="duration" aria-expanded="false"><span>时长</span><strong data-h3-setting-value="duration">' + durationLabel + '</strong><small data-h3-setting-detail="duration">生成长度</small><i aria-hidden="true">⌄</i></button>'
+        + '<button type="button" class="h3-setting-trigger" data-h3-setting-toggle="audio" aria-expanded="false"><span>音频</span><strong data-h3-setting-value="audio">' + escH(audioLabel) + '</strong><small data-h3-setting-detail="audio">声音配置</small><i aria-hidden="true">⌄</i></button>'
+        + '</div></section>';
     }
     for (var fi = 0; fi < fields.length; fi++) {
       var f = fields[fi], zone = f.zone || (hasZones ? 'hidden' : 'advanced');
@@ -5868,13 +8445,23 @@ function renderQuickForm(fields) {
         }
         continue;
       }
-      if (_isPromptLikeField(f)) {
+      // Music3 vocal_mode is attached to a TextEncode node, so it also
+      // satisfies the generic prompt-like check. Route it first to keep the
+      // user-facing control as a segmented vocal/instrumental toggle.
+      if (_isMusic3VocalModeField(f)) {
+        var music3ModeKey = _fieldKeyForMeta(f);
+        var music3ModeValue = String(f.value || 'vocal').toLowerCase() === 'instrumental' ? 'instrumental' : 'vocal';
+        html += '<div class="fg music3-vocal-mode-fg" data-field-group data-key-wrap="' + escA(music3ModeKey) + '"><label>' + escH(f.label || '人声模式') + '</label><div class="music3-vocal-mode-control" data-music3-vocal-mode role="group" aria-label="人声模式"><button type="button" class="music3-vocal-mode-btn' + (music3ModeValue === 'vocal' ? ' active' : '') + '" data-music3-mode="vocal" aria-pressed="' + (music3ModeValue === 'vocal' ? 'true' : 'false') + '">人声</button><button type="button" class="music3-vocal-mode-btn' + (music3ModeValue === 'instrumental' ? ' active' : '') + '" data-music3-mode="instrumental" aria-pressed="' + (music3ModeValue === 'instrumental' ? 'true' : 'false') + '">纯音乐</button></div><input type="hidden" data-key="' + escA(music3ModeKey) + '" data-type="music3_vocal_mode" value="' + escA(music3ModeValue) + '">' + (f.hint ? '<div class="field-hint">' + escH(f.hint) + '</div>' : '') + '</div>';
+      } else if (_isPromptLikeField(f)) {
         hasTextEncode = true;
+        if (!_prefillPrompt && f.prefill === true && f.value != null) {
+          _prefillPrompt = String(f.value);
+        }
         var labelText = f.label || 'Prompt', nodeInfo = f.node_title ? ' [' + f.node_title.split('(')[0].trim() + ']' : '';
         var optimizeCopy = _promptOptimizeCopy(fields);
         var styleControlHtml = '';
         if (!styleRendered && _shouldRenderStylePresetControl(fields)) {
-          styleControlHtml = _stylePresetControlHtml(fields);
+          styleControlHtml = _stylePresetControlHtml(fields, false, true);
           styleRendered = true;
         }
         var ideogramCanvasHtml = '';
@@ -5883,9 +8470,40 @@ function renderQuickForm(fields) {
           ideogramCanvasRendered = true;
         }
         var promptFullscreenBtnHtml = '<button id="promptFullscreenBtn" class="prompt-fullscreen-btn" type="button" title="全屏编辑提示词" aria-label="全屏编辑提示词" onclick="CW.openPromptFullscreenEditor()">' + (window.CW && CW.icon ? CW.icon('scaleup', 15) : '↗') + '</button>';
+        var promptClearBtnHtml = '<button id="clearPromptBtn" class="prompt-clear-btn" type="button" title="清除文字" aria-label="清除文字" onclick="CW.clearPrompt()" disabled>' + (window.CW && CW.icon ? CW.icon('trash-2', 15) : '×') + '</button>';
+        var promptInputEditorHtml = '<textarea id="promptInput" class="prompt-input-value" tabindex="-1" aria-hidden="true" spellcheck="false"></textarea><div id="promptInputEditor" class="prompt-input-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-placeholder="' + escA(labelText) + '..."></div>';
+        var music3Prompt = _isMusic3LocalWorkflow();
+        var promptCameraBtnHtml = music3Prompt ? '' : '<button id="promptCameraBtn" class="prompt-camera-trigger" type="button" title="相机控制（也可输入 #）" aria-label="相机控制（也可输入 #）" aria-haspopup="dialog" aria-expanded="false">' + (window.CW && CW.icon ? CW.icon('camera', 15) : '📷') + '</button>';
         var promptMentionMenuHtml = '<div id="promptRefMentionMenu" class="prompt-ref-mention-menu hidden" role="listbox" aria-label="选择参考图"></div>';
-        var promptVoiceBtnHtml = '<button id="promptVoiceBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-voice" type="button" title="语音输入" aria-label="语音输入" aria-pressed="false" onclick="CW.togglePromptVoiceInput()">' + (window.CW && CW.icon ? CW.icon('mic') : '') + ' <span class="prompt-tool-label">语音</span></button>';
-        html += '<div class="fg prompt-fg"><div class="prompt-label-row"><label>' + escH(labelText + nodeInfo) + '</label>' + promptVoiceBtnHtml + promptFullscreenBtnHtml + '</div><div class="prompt-input-wrap prompt-input-wrap-with-style"><textarea id="promptInput" placeholder="' + escA(labelText) + '..."></textarea>' + promptMentionMenuHtml + styleControlHtml + ideogramCanvasHtml + '</div><div class="prompt-actions"><button id="interrogatePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-image" type="button" title="图片反推" onclick="CW.interrogatePromptFromImage()">' + (window.CW && CW.icon ? CW.icon('image') : '') + ' <span class="prompt-tool-label">图片反推</span></button><button id="optimizePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant is-compact-disabled" type="button" title="' + escA(optimizeCopy.label) + '" data-optimize-mode="' + escA(optimizeCopy.mode) + '" aria-haspopup="menu" onclick="CW.openPromptOptimizeMenu(event)" disabled>' + (window.CW && CW.icon ? CW.icon('zap') : '') + ' <span class="prompt-tool-label">' + escH(optimizeCopy.label) + '</span></button><button id="translatePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-translate is-compact-disabled" type="button" title="中文/英文提示词切换" onclick="CW.translatePromptLanguage()" disabled>' + (window.CW && CW.icon ? CW.icon('globe') : '') + ' <span class="prompt-tool-label">中英切换</span></button><button id="clearPromptBtn" class="prompt-tool-btn prompt-tool-btn-clear clear-btn is-compact-disabled" type="button" title="清除文字" onclick="CW.clearPrompt()" disabled>' + (window.CW && CW.icon ? CW.icon('trash-2') : '') + ' <span class="prompt-tool-label">清除文字</span></button></div></div>';
+        var promptCameraMenuHtml = music3Prompt ? '' : '<div id="promptCameraMenu" class="prompt-camera-menu hidden" role="dialog" aria-label="相机控制菜单"></div>';
+        var promptInterrogateBtnHtml = music3Prompt ? '' : '<button id="interrogatePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-image" type="button" title="图片反推" onclick="CW.interrogatePromptFromImage()">' + (window.CW && CW.icon ? CW.icon('image') : '') + ' <span class="prompt-tool-label">图片反推</span></button>';
+        var promptVoiceBtnHtml = '<button id="promptVoiceBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-voice prompt-voice-side-btn" type="button" title="语音输入" aria-label="语音输入" aria-pressed="false" onclick="CW.togglePromptVoiceInput()">' + (window.CW && CW.icon ? CW.icon('mic') : '') + ' <span class="prompt-tool-label">语音</span></button>';
+        var h3MediaHtml = '';
+        if (isH3Workflow && h3UnifiedReferenceField && !h3MediaRendered) {
+          h3MediaHtml = _multiRefsFieldHtml(h3UnifiedReferenceField, true, false, h3ReferenceVideosField, h3ReferenceAudiosField);
+          h3MediaRendered = true;
+        }
+        var i2iMediaHtml = '';
+        if (isI2IUnified && i2iUnifiedReferenceField && !i2iMediaRendered) {
+          i2iMediaHtml = _multiRefsFieldHtml(i2iUnifiedReferenceField, false, true);
+          i2iMediaRendered = true;
+        }
+        var genericMediaHtml = '';
+        if (genericUnifiedMedia && !genericMediaRendered) {
+          genericMediaHtml = _genericPromptMediaFieldHtml(genericMediaConfig);
+          genericMediaRendered = true;
+        }
+        var promptInsideHtml = isH3Workflow ? (h3MediaHtml || genericMediaHtml) : (isI2IUnified ? i2iMediaHtml : (genericUnifiedMedia ? genericMediaHtml : ideogramCanvasHtml));
+        var h3PromptorModeHtml = '';
+        if (isH3PromptorAllInOne && h3PromptorModeField && !h3PromptorModeRendered) {
+          h3PromptorModeHtml = _h3PromptorModeControlHtml(h3PromptorModeField);
+          h3PromptorModeRendered = true;
+        }
+        var promptOptimizeButtonHtml = '<button id="optimizePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant is-compact-disabled" type="button" title="' + escA(optimizeCopy.label) + '" aria-label="' + escA(optimizeCopy.label) + '" aria-pressed="false" data-default-title="' + escA(optimizeCopy.label) + '" data-optimize-mode="' + escA(optimizeCopy.mode) + '" aria-haspopup="menu" onclick="CW.openPromptOptimizeMenu(event)" disabled>' + (window.CW && CW.icon ? CW.icon('zap') : '') + ' <span class="prompt-tool-label">' + escH(optimizeCopy.label) + '</span></button>';
+        var promptTranslateButtonHtml = '<button id="translatePromptBtn" class="prompt-tool-btn prompt-tool-btn-vibrant prompt-tool-btn-translate is-compact-disabled" type="button" title="中文/英文提示词切换" onclick="CW.translatePromptLanguage()" disabled>' + (window.CW && CW.icon ? CW.icon('globe') : '') + ' <span class="prompt-tool-label">中英切换</span></button>';
+        var promptActionButtonsHtml = promptInterrogateBtnHtml + promptOptimizeButtonHtml + promptTranslateButtonHtml;
+        var promptActionsClass = 'prompt-actions' + (styleControlHtml ? ' has-style-preset' : '');
+        html += '<div class="fg prompt-fg"><div class="prompt-label-row"><label>' + escH(labelText + nodeInfo) + '</label></div><div class="prompt-input-wrap prompt-input-wrap-with-style"><div class="prompt-editor-shell">' + promptInputEditorHtml + promptCameraBtnHtml + promptFullscreenBtnHtml + promptVoiceBtnHtml + promptClearBtnHtml + '</div>' + promptMentionMenuHtml + promptCameraMenuHtml + promptInsideHtml + h3PromptorModeHtml + '</div><div class="' + promptActionsClass + '"><div class="prompt-primary-actions">' + promptActionButtonsHtml + '</div>' + styleControlHtml + '</div></div>';
       } else if (_isVideoModeField(f)) {
         var modeKey = `${f.node_id}::${f.field}`;
         var isBypass = f.value !== false && f.value !== 'false' && f.value !== 'False';
@@ -5907,29 +8525,90 @@ function renderQuickForm(fields) {
         html += _berniniRefsFieldHtml(f);
       } else if (_isImageReferenceModeField(f)) {
         hasImageReferenceMode = true;
-        html += _imageReferenceModeFieldHtml(f);
+        if (isI2IUnified || genericUnifiedMedia) html += _imageReferenceModeFieldHtml(f, true);
+        else html += _imageReferenceModeFieldHtml(f);
       } else if (_isMultiImageRefsField(f)) {
         hasMultiRefs = true;
         quickMultiRefsRendered = true;
-        html += _multiRefsFieldHtml(f);
+        if (!isH3Workflow && !isI2IUnified && !genericUnifiedMedia) html += _multiRefsFieldHtml(f, false);
+      } else if (_isH3ModeField(f)) {
+        if (isH3Workflow) continue;
+      } else if (_isH3PromptorModeField(f)) {
+        if (isH3PromptorAllInOne) continue;
+      } else if (_isH3ResolutionQualityField(f)) {
+        // Rendered immediately before the H3 duration control so quality and time stay adjacent.
+      } else if (_isH3DurationField(f)) {
+        if (isH3Workflow) continue;
+        if (!h3QualityRendered) {
+          html += h3QualityControlHtml();
+          h3QualityRendered = true;
+        }
+        var durKey = _fieldKeyForMeta(f);
+        var durVal = parseFloat(f.value || '5') || 5;
+        var durPresets = (f.presets && f.presets.length) ? f.presets : [5, 10, 15];
+        var durMin = f.min || 1, durMax = f.max || 15;
+        var durCustom = durPresets.indexOf(durVal) === -1;
+        var durHtml = '<div class="fg h3-duration-fg"><label>' + escH(f.label || '视频时长') + '</label>';
+        durHtml += '<div class="h3-duration-control" data-h3-duration-control>';
+        for (var di = 0; di < durPresets.length; di++) {
+          var dp = durPresets[di];
+          var dActive = (!durCustom && durVal === dp) ? ' active' : '';
+          durHtml += '<button type="button" class="h3-duration-btn' + dActive + '" data-duration="' + dp + '" aria-pressed="' + (dActive ? 'true' : 'false') + '">' + dp + '秒</button>';
+        }
+        durHtml += '<button type="button" class="h3-duration-btn' + (durCustom ? ' active' : '') + '" data-duration="custom" aria-pressed="' + (durCustom ? 'true' : 'false') + '">自定义</button>';
+        durHtml += '</div>';
+        durHtml += '<input type="number" class="h3-duration-custom' + (durCustom ? '' : ' hidden') + '" data-h3-duration-custom min="' + durMin + '" max="' + durMax + '" step="1" value="' + (durCustom ? durVal : durMin) + '">';
+        durHtml += '<input type="hidden" data-key="' + escA(durKey) + '" data-type="h3_duration" value="' + escA(String(durVal)) + '">';
+        durHtml += (f.hint ? '<div class="field-hint">' + escH(f.hint) + '</div>' : '');
+        durHtml += '</div>';
+        html += durHtml;
+      } else if (_isH3AudioModeField(f)) {
+        if (isH3Workflow) continue;
+        var audKey = _fieldKeyForMeta(f);
+        var audVal = f.value || 'native';
+        var audOpts = (f.options && f.options.length) ? f.options : [
+          { value: 'native', label: '原生音频' },
+          { value: 'ambient_only', label: '仅环境音（无配乐）' },
+          { value: 'silent', label: '静音' }
+        ];
+        var audHtml = '<div class="fg h3-audio-fg"><label>' + escH(f.label || '音频') + '</label>';
+        audHtml += '<div class="h3-audio-control" data-h3-audio-control>';
+        for (var ai = 0; ai < audOpts.length; ai++) {
+          var ao = audOpts[ai];
+          var aActive = (audVal === ao.value) ? ' active' : '';
+          audHtml += '<button type="button" class="h3-audio-btn' + aActive + '" data-audio="' + escA(ao.value) + '" aria-pressed="' + (aActive ? 'true' : 'false') + '">' + escH(ao.label) + '</button>';
+        }
+        audHtml += '</div>';
+        audHtml += '<input type="hidden" data-key="' + escA(audKey) + '" data-type="h3_audio_mode" value="' + escA(audVal) + '">';
+        audHtml += (f.hint ? '<div class="field-hint">' + escH(f.hint) + '</div>' : '');
+        audHtml += '</div>';
+        html += audHtml;
       } else if (f.class_type === 'LoadImage' && f.field === 'image') {
         hasLoadImage = true;
         quickImageRendered = true;
-        html += '<div class="ref-image-section"><label>' + escH(f.label || 'Reference Image') + '</label><div class="img-upload-zone" id="refImageZone"><div id="refImagePlaceholder" class="img-upload-placeholder">Click or drag image</div><img id="refImagePreview" src="" class="img-upload-preview" class="hidden"><input type="hidden" id="refImageValue" value=""><input type="file" id="refImageFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" class="hidden"></div></div>';
+        if (!isH3Workflow && !isI2IUnified && !genericUnifiedMedia) html += '<div class="ref-image-section"><label>' + escH(f.label || 'Reference Image') + '</label><div class="img-upload-zone" id="refImageZone"><div id="refImagePlaceholder" class="img-upload-placeholder">Click or drag image</div><img id="refImagePreview" src="" class="img-upload-preview" class="hidden"><input type="hidden" id="refImageValue" value=""><input type="file" id="refImageFile" accept="image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif" class="hidden"></div></div>';
       } else if (_isReferenceVideoField(f)) {
         hasLoadVideo = true;
-        quickVideoRendered = true;
-        html += '<div class="ref-image-section ref-video-section"><label>' + escH(f.label || 'Reference Video') + '</label><div class="img-upload-zone video-upload-zone" id="refVideoZone"><div id="refVideoPlaceholder" class="img-upload-placeholder">Click or drag video</div><video id="refVideoPreview" class="img-upload-preview video-upload-preview hidden" muted playsinline controls></video><input type="hidden" id="refVideoValue" value=""><input type="file" id="refVideoFile" accept="video/*,.mp4,.webm,.mov,.m4v" class="hidden"></div></div>';
+        if (!isH3Workflow && !genericUnifiedMedia) {
+          quickVideoRendered = true;
+          html += '<div class="ref-image-section ref-video-section"><label>' + escH(f.label || 'Reference Video') + '</label><div class="img-upload-zone video-upload-zone" id="refVideoZone"><div id="refVideoPlaceholder" class="img-upload-placeholder">选择或拖入参考视频</div><video id="refVideoPreview" class="img-upload-preview video-upload-preview hidden" muted playsinline controls></video><input type="hidden" id="refVideoValue" value=""><input type="file" id="refVideoFile" accept="video/*,.mp4,.webm,.mov,.m4v" class="hidden"></div>' + (f.hint ? '<div class="field-hint">' + escH(f.hint) + '</div>' : '') + '</div>';
+        }
       } else if (_isReferenceAudioField(f)) {
         hasLoadAudio = true;
-        quickAudioRendered = true;
-        var audioKey = _fieldKeyForMeta(f);
-        html += '<div class="ref-image-section ref-audio-section" data-field-group data-key-wrap="' + escA(audioKey) + '" data-tts-reference-audio="1"><label>' + escH(f.label || 'Reference Audio') + '</label><div class="img-upload-zone audio-upload-zone" id="refAudioZone"><div id="refAudioPlaceholder" class="img-upload-placeholder">Click or drag audio</div><audio id="refAudioPreview" class="audio-upload-preview hidden" controls></audio><div id="refAudioActions" class="audio-upload-actions hidden"><span id="refAudioName" class="audio-upload-name"></span><button id="refAudioReplace" class="audio-upload-replace" type="button">重新选择</button></div><input type="hidden" id="refAudioValue" value=""><input type="file" id="refAudioFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" class="hidden"></div></div>';
+        if (!isH3Workflow && !genericUnifiedMedia) {
+          quickAudioRendered = true;
+          html += _referenceAudioFieldHtml(f);
+        }
       } else if (_isLatentDimensionField(f, 'width') || _isLatentDimensionField(f, 'height')) {
-        if (!sizeRendered) {
+        if (!isH3Workflow && !sizeRendered) {
           html += sizeSectionHtml();
           sizeRendered = true;
         }
+      }
+      else if (f.type === 'seed') {
+        var seedKey = `${f.node_id}::${f.field}`;
+        var seedVal = f.value ?? '';
+        html += '<div class="fg quick-seed-fg" data-field-group data-key-wrap="' + escA(seedKey) + '"><label>' + escH(f.label || '随机种子') + '</label><div class="seed-group"><input type="number" data-key="' + escA(seedKey) + '" data-type="number" value="' + escA(String(seedVal)) + '"' + _numberAttr('min', f.min) + _numberAttr('max', f.max) + _numberAttr('step', f.step || 1) + ' oninput="CW.setSeedRandomEnabled(false)"><button type="button" class="btn-dice seed-random-toggle is-active" data-seed-random="1" aria-pressed="true" title="随机种子" aria-label="随机种子" onclick="CW.toggleSeedRandom(this)">' + CW.icon('shuffle') + '</button></div></div>';
       }
       else if (f.type === 'number') {
         var numberKey = `${f.node_id}::${f.field}`;
@@ -5939,7 +8618,9 @@ function renderQuickForm(fields) {
         var selectKey = `${f.node_id}::${f.field}`;
         var selectVal = f.value ?? '';
         var selectOpts = (f.options || []).map(function(o) {
-          return '<option value="' + escA(o) + '" ' + (o === selectVal ? 'selected' : '') + '>' + escH(o) + '</option>';
+          var optionValue = o && typeof o === 'object' ? o.value : o;
+          var optionLabel = o && typeof o === 'object' ? (o.label ?? o.value) : o;
+          return '<option value="' + escA(String(optionValue ?? '')) + '" ' + (String(optionValue ?? '') === String(selectVal) ? 'selected' : '') + '>' + escH(String(optionLabel ?? '')) + '</option>';
         }).join('');
         html += '<div class="fg quick-select-fg" data-field-group data-key-wrap="' + escA(selectKey) + '"><label>' + escH(f.label || f.field) + '</label><select data-key="' + escA(selectKey) + '">' + selectOpts + '</select></div>';
       } else if (f.type === 'toggle' || f.type === 'bool') {
@@ -5969,44 +8650,68 @@ function renderQuickForm(fields) {
       html += '<div class="ref-image-section ref-video-section"><label>Reference Video</label><div class="img-upload-zone video-upload-zone" id="refVideoZone"><div id="refVideoPlaceholder" class="img-upload-placeholder">Click or drag video</div><video id="refVideoPreview" class="img-upload-preview video-upload-preview hidden" muted playsinline controls></video><input type="hidden" id="refVideoValue" value=""><input type="file" id="refVideoFile" accept="video/*,.mp4,.webm,.mov,.m4v" class="hidden"></div></div>';
     }
     if (!hasTextEncode && !hasLatentW && !hasLatentH && hasLoadAudio && !quickAudioRendered) {
-      html += '<div class="ref-image-section ref-audio-section" data-field-group data-tts-reference-audio="1"><label>Reference Audio</label><div class="img-upload-zone audio-upload-zone" id="refAudioZone"><div id="refAudioPlaceholder" class="img-upload-placeholder">Click or drag audio</div><audio id="refAudioPreview" class="audio-upload-preview hidden" controls></audio><div id="refAudioActions" class="audio-upload-actions hidden"><span id="refAudioName" class="audio-upload-name"></span><button id="refAudioReplace" class="audio-upload-replace" type="button">重新选择</button></div><input type="hidden" id="refAudioValue" value=""><input type="file" id="refAudioFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" class="hidden"></div></div>';
+      html += _referenceAudioFieldHtml({ key: '', label: 'Reference Audio' });
     }
-    if ((hasLatentW || hasLatentH) && !sizeRendered) html += sizeSectionHtml();
+    if (isDeterministicModelUpscaler) {
+      html += '<div class="fg deterministic-seed-info"><label>种子</label><div class="field-hint">不适用：该模型为确定性放大，不包含随机采样；相同输入和模型不受 seed 影响。</div></div>';
+    }
+    if ((hasLatentW || hasLatentH) && !isH3Workflow && !sizeRendered) html += sizeSectionHtml();
     if (hasDirector) html += _directorPanelHtml();
+    if (isH3Workflow && (hasLatentW || hasLatentH)) html += h3VideoSettingsHtml();
     container.innerHTML = html;
+    container.querySelectorAll('.size-preset-shape').forEach(function(shape) {
+      shape.style.width = shape.getAttribute('data-shape-width') || '';
+      shape.style.height = shape.getAttribute('data-shape-height') || '';
+    });
     if (hasLatentW || hasLatentH) {
       window.CW.initRatioGrid && window.CW.initRatioGrid();
+      if (isH3Workflow) _initH3VideoSettingsControl();
+      else {
+        _initH3ResolutionQualityControl();
+        _initH3DurationControl();
+        _initH3AudioModeControl();
+      }
       var wi = $('#widthInput');
       var hi = $('#heightInput');
       window.CW.highlightRatio && CW.highlightRatio(parseInt((wi && wi.value) || 0, 10), parseInt((hi && hi.value) || 0, 10));
     }
+    _initPromptInputEditor();
+    _initH3PromptorModeControl();
     // Restore only text the user had already typed before this DOM rebuild.
     if (_savedPrompt) {
-      var pi2 = $('#promptInput');
-      if (pi2) pi2.value = _savedPrompt;
+      _setPromptInputValue(_savedPrompt);
+    } else if (_prefillPrompt) {
+      _setPromptInputValue(_prefillPrompt);
     }
     var promptInput = $('#promptInput');
     if (promptInput && window.CW.syncClearPromptButton) {
       promptInput.addEventListener('input', window.CW.syncClearPromptButton);
+      promptInput.addEventListener('input', _handlePromptOptimizationInput);
       window.CW.syncClearPromptButton();
     }
     _initPromptReferenceMentions();
+    _initPromptCameraControl();
     _initStylePresetControl(fields);
     _setStylePresetValue(_savedStylePreset || '');
     if (ideogramCanvasRendered) _initIdeogramCanvasControl(fields);
     _initTtsVoiceInputModeControl();
+    _initMusic3VocalModeControl();
     _initVideoModeControl();
     _initBerniniModeControl();
     if (hasBerniniRefs) { _berniniRefsInited = false; setTimeout(function() { _initBerniniRefsZone(); }, 50); }
     else _resetBerniniRefs();
     if (hasImageReferenceMode) _initImageReferenceModeControl();
-    if (hasMultiRefs) { _multiRefsInited = false; setTimeout(function() { _initMultiRefsZone(); _syncImageReferenceModeUi(); }, 50); }
+    if (hasMultiRefs || genericUnifiedMedia) { _multiRefsInited = false; setTimeout(function() { _initMultiRefsZone(); _syncImageReferenceModeUi(); }, 50); }
     else _resetMultiRefs();
     _initQwenAngleControls();
     if (hasDirector) _initDirectorPanel();
-    if (hasLoadImage) { _refImageInited = false; setTimeout(function() { _initRefImageZone(); _syncImageReferenceModeUi(); }, 50); }
-    if (hasLoadVideo) { _refVideoInited = false; setTimeout(function() { _initRefVideoZone(); }, 50); }
-    if (hasLoadAudio) { _refAudioInited = false; setTimeout(function() { _initRefAudioZone(); }, 50); }
+    if (hasLoadImage && !genericUnifiedMedia) { _refImageInited = false; setTimeout(function() { _initRefImageZone(); _syncImageReferenceModeUi(); }, 50); }
+    if (hasLoadVideo && !isH3Workflow && !genericUnifiedMedia) { _refVideoInited = false; setTimeout(function() { _initRefVideoZone(); }, 50); }
+    if (hasLoadAudio && !isH3Workflow && !genericUnifiedMedia) { _refAudioInited = false; setTimeout(function() { _initRefAudioZone(); }, 50); }
+    _randomizeSeedInputsOnRender();
+    setTimeout(function() {
+      if (window.CW && typeof CW.bindAssetReferenceCues === 'function') CW.bindAssetReferenceCues(container);
+    }, 80);
   }
 
 function renderAdvFields(fields) {
@@ -6064,6 +8769,9 @@ function renderAdvFields(fields) {
         if (f.class_type === 'LoadImage' && f.field === 'image') return false;
         if (_isReferenceVideoField(f)) return false;
         if (_isReferenceAudioField(f)) return false;
+        if (_isH3ModeField(f)) return false;
+        if (_isH3PromptorModeField(f)) return false;
+        if (_isH3ResolutionQualityField(f)) return false;
         if (_isVideoModeField(f)) return false;
         if (_isBerniniModeField(f) || _isBerniniRefsField(f)) return false;
         if (_isImageReferenceModeField(f) || _isMultiImageRefsField(f)) return false;
@@ -6080,6 +8788,9 @@ function renderAdvFields(fields) {
         if (f.class_type === 'LoadImage' && f.field === 'image') return false;
         if (_isReferenceVideoField(f)) return false;
         if (_isReferenceAudioField(f)) return false;
+        if (_isH3ModeField(f)) return false;
+        if (_isH3PromptorModeField(f)) return false;
+        if (_isH3ResolutionQualityField(f)) return false;
         if (_isBerniniModeField(f) || _isBerniniRefsField(f)) return false;
         if (_isImageReferenceModeField(f) || _isMultiImageRefsField(f)) return false;
       }
@@ -6102,7 +8813,11 @@ function renderAdvFields(fields) {
       switch (f.type) {
         case 'select': {
           const opts = (f.options || [])
-            .map((o) => `<option value="${escA(o)}" ${o === val ? 'selected' : ''}>${escH(o)}</option>`)
+            .map((o) => {
+              const optionValue = o && typeof o === 'object' ? o.value : o;
+              const optionLabel = o && typeof o === 'object' ? (o.label ?? o.value) : o;
+              return `<option value="${escA(String(optionValue ?? ''))}" ${String(optionValue ?? '') === String(val) ? 'selected' : ''}>${escH(String(optionLabel ?? ''))}</option>`;
+            })
             .join('');
           html += `<select data-key="${key}">${opts}</select>`;
           break;
@@ -6127,12 +8842,51 @@ function renderAdvFields(fields) {
         default:
           html += `<input type="text" data-key="${key}" value="${escH(String(val))}">`;
       }
+      if (f.hint) html += `<div class="field-hint">${escH(f.hint)}</div>`;
       html += `</div>`;
     }
     box.innerHTML = html;
     _initTtsVoiceInputModeControl();
     if (hasDirector) _renderDirectorTrackOnly();
+    // 同步所有 seed 字段：随机开启时把 input value 设为新随机值，
+    // 让用户能直观看到"随机"已经生效（避免误以为没开启）。
+    _randomizeSeedInputsOnRender();
+    // 自动展开"详细参数"折叠面板当存在 type=seed 字段时，
+    // 避免用户在 KSampler / SeedVR2 / FlashVSR 等有 seed 的工作流下
+    // 看不到 seed 输入。
+    if (advFields.some(function (f) { return f.type === 'seed'; })) {
+      var advToggle = $('#advToggle');
+      var advBody = $('#advBody');
+      if (advToggle) advToggle.classList.add('open');
+      if (advBody) advBody.classList.add('open');
+      A.advOpen = true;
+    }
     setTimeout(function() { _bindWanScailVideoTimingSync(fields); }, 0);
+  }
+
+  function _randomizeSeedInputsOnRender() {
+    // 只在按钮 is-active（开启随机）时刷新 seed input。
+    // 关闭随机时 input 由用户控制，不动。
+    var seedGroups = document.querySelectorAll('.seed-group');
+    if (!seedGroups.length) return;
+    var randomOn = _isSeedRandomEnabled();
+    for (var i = 0; i < seedGroups.length; i++) {
+      var grp = seedGroups[i];
+      var input = grp.querySelector('input[type="number"]');
+      var btn = grp.querySelector('.btn-dice');
+      if (!input) continue;
+      // 局部按钮状态优先；如无则用全局状态
+      var isActive = btn ? btn.classList.contains('is-active') : randomOn;
+      if (!isActive) continue;
+      var min = input.getAttribute('min');
+      var max = input.getAttribute('max');
+      var lo = (min && min !== '') ? parseInt(min, 10) : 0;
+      var hi = (max && max !== '') ? parseInt(max, 10) : 4294967295;
+      if (!Number.isFinite(lo)) lo = 0;
+      if (!Number.isFinite(hi)) hi = 4294967295;
+      if (hi <= lo) hi = lo + 1;
+      input.value = lo + Math.floor(Math.random() * (hi - lo + 1));
+    }
   }
 
 function toggleGenForm() {
@@ -6159,8 +8913,11 @@ var _berniniRefsUploadPromises = [];
 var _berniniRefsSeq = 0;
 var _multiRefsInited = false;
 var _multiRefsState = [];
+var _multiRefVideoState = [];
+var _multiRefAudioState = [];
 var _multiRefsUploadPromises = [];
 var _multiRefsSeq = 0;
+var _multiRefDraggingIndex = -1;
 var _promptRefMentionActiveIndex = 0;
 var _refVideoInited = false;
 var _refVideoUploadPromise = null;
@@ -6168,6 +8925,44 @@ var _refVideoUploadToken = 0;
 var _refAudioInited = false;
 var _refAudioUploadPromise = null;
 var _refAudioUploadToken = 0;
+var _refAudioDurationSeconds = 0;
+
+function _mediaNamesFromState(state, hiddenId, legacyId) {
+  var names = (state || []).filter(function(item) {
+    return item && !item.error && item.filename;
+  }).map(function(item) { return String(item.filename); });
+  if (names.length) return names;
+  var hidden = hiddenId ? $(hiddenId) : null;
+  if (hidden && hidden.value) {
+    try {
+      var parsed = JSON.parse(hidden.value);
+      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+    } catch (e) {}
+  }
+  var legacy = legacyId ? $(legacyId) : null;
+  return legacy && String(legacy.value || '').trim() ? [String(legacy.value).trim()] : [];
+}
+
+function _multiReferenceVideoNames() {
+  return _mediaNamesFromState(_multiRefVideoState, '#multiRefVideosValue', '#refVideoValue');
+}
+
+function _multiReferenceAudioNames() {
+  return _mediaNamesFromState(_multiRefAudioState, '#multiRefAudiosValue', '#refAudioValue');
+}
+
+function _syncMultiReferenceMediaValues() {
+  var videoNames = _multiReferenceVideoNames();
+  var audioNames = _multiReferenceAudioNames();
+  var videoHidden = $('#multiRefVideosValue');
+  var audioHidden = $('#multiRefAudiosValue');
+  var legacyVideo = $('#refVideoValue');
+  var legacyAudio = $('#refAudioValue');
+  if (videoHidden) videoHidden.value = JSON.stringify(videoNames);
+  if (audioHidden) audioHidden.value = JSON.stringify(audioNames);
+  if (legacyVideo) legacyVideo.value = videoNames[0] || '';
+  if (legacyAudio) legacyAudio.value = audioNames[0] || '';
+}
 function _resetRefImage() {
     _refImageInited = false;
     _refImageUploadPromise = null;
@@ -6199,6 +8994,7 @@ function _resetBerniniRefs() {
 
 function _resetMultiRefs() {
     _multiRefsInited = false;
+    _clearMultiRefDragState();
     _multiRefsUploadPromises = [];
     _multiRefsState.forEach(function(item) {
       try {
@@ -6208,6 +9004,9 @@ function _resetMultiRefs() {
       } catch (e) {}
     });
     _multiRefsState = [];
+    _multiRefVideoState = [];
+    _multiRefAudioState = [];
+    _syncMultiReferenceMediaValues();
     _renderMultiRefsList();
     _hidePromptReferenceMenu();
     _setMultiRefsUploading(false);
@@ -6236,12 +9035,95 @@ function _resetRefAudio() {
     var valueInput = $('#refAudioValue');
     var actions = $('#refAudioActions');
     var nameEl = $('#refAudioName');
+    var durationStatus = $('#refAudioDurationStatus');
     if (preview) { preview.removeAttribute('src'); preview.load && preview.load(); preview.style.display = 'none'; }
     if (placeholder) placeholder.style.display = '';
     if (valueInput) valueInput.value = '';
     if (actions) actions.classList.add('hidden');
     if (nameEl) nameEl.textContent = '';
+    if (durationStatus) {
+      durationStatus.textContent = '';
+      durationStatus.classList.add('hidden');
+      durationStatus.classList.remove('is-warning');
+    }
+    _refAudioDurationSeconds = 0;
     _setRefAudioUploading(false);
+  }
+
+function _resetReusableReferenceInputs() {
+    _resetRefImage();
+    _resetRefVideo();
+    _resetRefAudio();
+    _resetBerniniRefs();
+    // Render this last: MiniMax-H3's unified media list reads all three values.
+    _resetMultiRefs();
+  }
+
+function _currentReferenceAudioMeta() {
+    var fields = A._wfFieldMeta || [];
+    for (var i = 0; i < fields.length; i++) {
+      if (_isReferenceAudioField(fields[i])) return fields[i];
+    }
+    return null;
+  }
+
+function _formatAudioDuration(seconds) {
+    var value = Math.round((parseFloat(seconds) || 0) * 10) / 10;
+    return (value % 1 === 0 ? value.toFixed(0) : value.toFixed(1)) + ' 秒';
+  }
+
+function _syncRefAudioDurationUi(seconds) {
+    var duration = parseFloat(seconds) || 0;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    _refAudioDurationSeconds = duration;
+    var status = $('#refAudioDurationStatus');
+    if (!status) return;
+    var meta = _currentReferenceAudioMeta() || {};
+    var minSeconds = parseFloat(meta.min) || 0;
+    var maxSeconds = parseFloat(meta.max) || 0;
+    var isIndexTts = /indextts/.test(String(A.currentWF || '').toLowerCase());
+    var message = '当前 ' + _formatAudioDuration(duration);
+    var warning = false;
+    if (minSeconds && duration < minSeconds) {
+      message += '：低于稳定建议的至少 ' + _formatAudioDuration(minSeconds) + '，克隆相似度可能不稳定';
+      warning = true;
+    } else if (maxSeconds && duration > maxSeconds) {
+      message += isIndexTts
+        ? '：IndexTTS2 实际只使用前 ' + _formatAudioDuration(maxSeconds)
+        : '：超过建议最长 ' + _formatAudioDuration(maxSeconds) + '，仍可提交，建议剪短以提升稳定性';
+      warning = true;
+    } else if (minSeconds || maxSeconds) {
+      message += '，长度合适';
+    }
+    status.textContent = message;
+    status.classList.remove('hidden');
+    status.classList.toggle('is-warning', warning);
+  }
+
+function _warnRefAudioDuration(meta) {
+    var duration = _refAudioDurationSeconds;
+    if (!duration || !meta) return;
+    var minSeconds = parseFloat(meta.min) || 0;
+    var maxSeconds = parseFloat(meta.max) || 0;
+    var message = '';
+    if (minSeconds && duration < minSeconds) {
+      message = '参考音频只有 ' + _formatAudioDuration(duration) + '，建议至少 ' + _formatAudioDuration(minSeconds) + '；本次仍会提交';
+    } else if (maxSeconds && duration > maxSeconds) {
+      message = /indextts/.test(String(A.currentWF || '').toLowerCase())
+        ? '参考音频为 ' + _formatAudioDuration(duration) + '，IndexTTS2 只会使用前 ' + _formatAudioDuration(maxSeconds)
+        : '参考音频为 ' + _formatAudioDuration(duration) + '，超过建议最长 ' + _formatAudioDuration(maxSeconds) + '；本次仍会提交';
+    }
+    if (message && window.CW && CW.toast) CW.toast(message, 'warning');
+  }
+
+function _validateTtsReferenceTranscript() {
+    if (!/voxcpm/.test(String(A.currentWF || '').toLowerCase())) return;
+    var modeInput = _ttsVoiceModeInput();
+    if (_ttsVoiceModeKind(modeInput && modeInput.value) !== 'ultimate') return;
+    var textInput = _ttsReferenceTextInput();
+    if (!String((textInput && textInput.value) || '').trim()) {
+      throw new Error('VoxCPM2 极致克隆需要填写参考音频逐字稿，并确认文字与录音完全一致');
+    }
   }
 
 var __curZone = null;
@@ -6544,7 +9426,7 @@ var __curZone = null;
       return '<div class="bernini-ref-item" data-index="' + index + '">'
         + (preview ? '<img src="' + escA(preview) + '" alt="Bernini reference">' : '<div class="bernini-ref-thumb"></div>')
         + status
-        + '<button type="button" class="bernini-ref-remove" data-bernini-ref-remove="' + index + '" title="移除" aria-label="移除">×</button>'
+        + '<button type="button" class="bernini-ref-remove" data-bernini-ref-remove="' + index + '" title="移除" aria-label="移除">' + (window.CW && CW.icon ? CW.icon('x', 13) : '×') + '</button>'
         + '</div>';
     }).join('');
     if (placeholder) placeholder.style.display = items.length ? 'none' : '';
@@ -6567,28 +9449,90 @@ var __curZone = null;
     _renderBerniniRefsList();
   }
 
-  function _renderMultiRefsList() {
+function _renderMultiRefsList() {
     var list = $('#multiRefsList');
     var placeholder = $('#multiRefsPlaceholder');
     if (!list) {
       _syncMultiRefsValue();
       return;
     }
+    var unifiedH3 = !!document.querySelector('[data-h3-unified-refs="1"]');
+    var unifiedI2I = !!document.querySelector('[data-i2i-unified-refs="1"]');
+    var genericUnified = document.querySelector('[data-generic-unified-refs="1"]');
+    var unifiedMedia = unifiedH3 || !!genericUnified;
     var items = _multiRefsState || [];
-    list.innerHTML = items.map(function(item, index) {
+    var html = items.map(function(item, index) {
       var preview = item.preview || (item.filename ? API + '/api/input-image/' + encodeURIComponent(item.filename) : '');
       var status = item.uploading ? '<span class="bernini-ref-status">上传中</span>' : (item.error ? '<span class="bernini-ref-status error">失败</span>' : '');
-      return '<div class="bernini-ref-item multi-ref-item" data-index="' + index + '">'
-        + (preview ? '<img src="' + escA(preview) + '" alt="multi reference">' : '<div class="bernini-ref-thumb"></div>')
+      var canReorder = !!(item && item.filename && !item.uploading && !item.error);
+      var resourceAttrs = canReorder
+        ? ' data-ref-token="' + escA(_promptReferenceLabel(index)) + '" role="button" tabindex="0" title="点击插入' + escA(_promptReferenceLabel(index)) + '；按住拖动调整顺序"'
+        : '';
+      var reorderAttrs = canReorder ? ' draggable="true" data-multi-ref-image-index="' + index + '"' : '';
+      return '<div class="bernini-ref-item multi-ref-item' + (canReorder ? ' multi-ref-sortable' : '') + '" data-index="' + index + '"' + reorderAttrs + resourceAttrs + '>'
+        + (preview ? '<img src="' + escA(preview) + '" alt="multi reference" draggable="false">' : '<div class="bernini-ref-thumb"></div>')
         + '<span class="multi-ref-token">' + escH(_promptReferenceLabel(index)) + '</span>'
         + status
-        + '<button type="button" class="bernini-ref-remove" data-multi-ref-remove="' + index + '" title="移除" aria-label="移除">×</button>'
+        + '<button type="button" class="bernini-ref-remove" data-multi-ref-remove="' + index + '" title="移除" aria-label="移除">' + (window.CW && CW.icon ? CW.icon('x', 13) : '×') + '</button>'
         + '</div>';
     }).join('');
-    if (placeholder) placeholder.style.display = items.length ? 'none' : '';
+    var videoNames = unifiedMedia ? _multiReferenceVideoNames() : [];
+    var audioNames = unifiedMedia ? _multiReferenceAudioNames() : [];
+    videoNames.forEach(function(videoName, videoIndex) {
+      var videoThumbSrc = API + '/api/input-video/' + encodeURIComponent(videoName);
+      var videoToken = unifiedH3 ? '@视频' + String(videoIndex + 1) : '视频';
+      var videoRefAttrs = unifiedH3 ? ' data-ref-token="@视频' + String(videoIndex + 1) + '" role="button" tabindex="0" title="点击插入@视频' + String(videoIndex + 1) + '"' : '';
+      html += '<div class="bernini-ref-item multi-ref-item h3-media-ref-item" data-h3-media-type="video" data-h3-media-index="' + videoIndex + '"' + videoRefAttrs + '><div class="h3-media-ref-thumb h3-media-ref-video" data-h3-video-thumbnail><video class="h3-media-ref-video-preview" src="' + escA(videoThumbSrc) + '" muted playsinline preload="metadata" aria-hidden="true"></video><span class="h3-media-ref-video-fallback" aria-hidden="true">' + (window.CW && CW.icon ? CW.icon('clapperboard', 25) : '') + '</span></div><span class="multi-ref-token">' + videoToken + '</span><button type="button" class="bernini-ref-remove" data-h3-media-remove="video" data-h3-media-index="' + videoIndex + '" title="移除视频" aria-label="移除视频">' + (window.CW && CW.icon ? CW.icon('x', 13) : '×') + '</button></div>';
+    });
+    audioNames.forEach(function(audioName, audioIndex) {
+      var audioToken = unifiedH3 ? '@音频' + String(audioIndex + 1) : '音频';
+      var audioRefAttrs = unifiedH3 ? ' data-ref-token="@音频' + String(audioIndex + 1) + '" role="button" tabindex="0" title="点击插入@音频' + String(audioIndex + 1) + '"' : '';
+      html += '<div class="bernini-ref-item multi-ref-item h3-media-ref-item" data-h3-media-type="audio" data-h3-media-index="' + audioIndex + '"' + audioRefAttrs + '><div class="h3-media-ref-thumb h3-media-ref-audio">' + (window.CW && CW.icon ? CW.icon('audio-wave', 25) : '') + '</div><span class="multi-ref-token">' + audioToken + '</span><button type="button" class="bernini-ref-remove" data-h3-media-remove="audio" data-h3-media-index="' + audioIndex + '" title="移除音频" aria-label="移除音频">' + (window.CW && CW.icon ? CW.icon('x', 13) : '×') + '</button></div>';
+    });
+    var hasMedia = !!(items.length || videoNames.length || audioNames.length);
+    if (unifiedH3 && hasMedia && _multiRefUploadCapacityAvailable()) {
+      html += '<button type="button" class="h3-media-add-tile" data-h3-add-media="1" title="添加参考素材" aria-label="添加参考素材"><span class="h3-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 16) : '+') + '</span></button>';
+    } else if (genericUnified && hasMedia && _multiRefUploadCapacityAvailable()) {
+      html += '<button type="button" class="h3-media-add-tile" data-generic-add-media="1" title="添加参考素材" aria-label="添加参考素材"><span class="h3-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 15) : '+') + '</span></button>';
+    } else if (unifiedI2I && items.length && _multiRefUploadCapacityAvailable()) {
+      html += '<button type="button" class="i2i-media-add-tile" data-i2i-add-media="1" title="添加参考图" aria-label="添加参考图"><span class="i2i-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 16) : '+') + '</span></button>';
+    }
+    list.innerHTML = html;
+    var videoThumbnail = list.querySelector('[data-h3-video-thumbnail] .h3-media-ref-video-preview');
+    if (videoThumbnail) _initH3VideoRefThumbnail(videoThumbnail);
+    var section = document.querySelector('[data-h3-unified-refs="1"], [data-i2i-unified-refs="1"], [data-generic-unified-refs="1"]');
+    if (section) section.classList.toggle('has-media', hasMedia);
+    if (placeholder) placeholder.style.display = hasMedia ? 'none' : '';
     _syncMultiRefsValue();
+    _syncMultiReferenceMediaValues();
+    if (unifiedI2I) {
+      var primary = _multiUploadedRefNames()[0] || '';
+      if (primary) _restoreRefImageValue(primary);
+      else _clearSingleReferenceImageValue();
+    }
+    if (genericUnified && genericUnified.getAttribute('data-generic-single-image') === '1') {
+      var genericPrimary = _multiUploadedRefNames()[0] || '';
+      if (genericPrimary) _restoreRefImageValue(genericPrimary);
+      else _clearSingleReferenceImageValue();
+    }
     _syncImageReferenceModeUi();
+    _syncMultiRefCapacityUi();
     _renderPromptReferenceMenu($('#promptInput'));
+  }
+
+  function _initH3VideoRefThumbnail(video) {
+    if (!video) return;
+    var shell = video.closest ? video.closest('[data-h3-video-thumbnail]') : null;
+    function markFrameReady() {
+      if (shell) shell.classList.add('has-frame');
+    }
+    function keepFallback() {
+      if (shell) shell.classList.remove('has-frame');
+    }
+    video.addEventListener('loadeddata', markFrameReady, { once: true });
+    video.addEventListener('error', keepFallback, { once: true });
+    if (video.readyState >= 2) markFrameReady();
+    _showRefVideoFirstFrame(video);
   }
 
   function _addMultiRefFilename(filename) {
@@ -6659,12 +9603,13 @@ var __curZone = null;
     if (!files.length) return Promise.resolve([]);
     var zone = $('#multiRefSection');
     var maxRefs = parseInt((zone && zone.getAttribute('data-max-refs')) || '3', 10) || 3;
-    var remaining = Math.max(0, maxRefs - (_multiRefsState || []).length);
+    var remaining = _multiRefRemainingCount();
     if (files.length > remaining) {
       files = files.slice(0, remaining);
       if (window.CW && CW.toast) CW.toast('最多上传 ' + maxRefs + ' 张参考图', 'info');
     }
     if (!files.length) {
+      if (!remaining) _multiRefCapacityToast();
       if (fileInput) fileInput.value = '';
       return Promise.resolve([]);
     }
@@ -6690,7 +9635,7 @@ var __curZone = null;
         slot.item.filename = d.filename;
         slot.item.uploading = false;
         if (!slot.item.preview) slot.item.preview = API + '/api/input-image/' + encodeURIComponent(d.filename);
-        if (!_imageReferenceModeNeedsMultiRefs(_currentImageReferenceMode())) {
+        if (!document.querySelector('[data-i2i-unified-refs="1"]') && !_imageReferenceModeNeedsMultiRefs(_currentImageReferenceMode())) {
           _syncSingleReferenceFromFirstMultiRef(true);
         }
         _renderMultiRefsList();
@@ -6714,6 +9659,106 @@ var __curZone = null;
       return promise;
     });
     return Promise.all(uploads);
+  }
+
+  function _h3ReferenceFileKind(file) {
+    var mime = String((file && file.type) || '').toLowerCase();
+    var name = String((file && file.name) || '').toLowerCase();
+    if (mime.indexOf('image/') === 0 || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif)$/.test(name)) return 'image';
+    if (mime.indexOf('video/') === 0 || /\.(mp4|webm|mov|m4v)$/.test(name)) return 'video';
+    if (mime.indexOf('audio/') === 0 || /\.(wav|mp3|m4a|aac|flac|ogg|opus)$/.test(name)) return 'audio';
+    return '';
+  }
+
+  function _applyUploadedH3Video(file) {
+    if (!file) return Promise.resolve(null);
+    var name = String(file.name || '').trim();
+    if (!_multiRefVideoState.length) {
+      _multiRefVideoState = _multiReferenceVideoNames().map(function(item) {
+        return { filename: item, preview: API + '/api/input-video/' + encodeURIComponent(item), uploading: false, error: false };
+      });
+    }
+    if ((_multiReferenceVideoNames() || []).some(function(item) { return item === name; })) return Promise.resolve(null);
+    return _uploadRefVideo(file).then(function(d) {
+      var filename = String((d && d.filename) || '').trim();
+      if (!filename) throw new Error('视频上传结果缺少文件名');
+      if ((_multiReferenceVideoNames() || []).indexOf(filename) < 0) {
+        _multiRefVideoState.push({ filename: filename, preview: API + '/api/input-video/' + encodeURIComponent(filename), uploading: false, error: false });
+      }
+      _syncMultiReferenceMediaValues();
+      _renderMultiRefsList();
+      return d;
+    });
+  }
+
+  function _applyUploadedH3Audio(file) {
+    if (!file) return Promise.resolve(null);
+    if (!_multiRefAudioState.length) {
+      _multiRefAudioState = _multiReferenceAudioNames().map(function(item) {
+        return { filename: item, preview: '', uploading: false, error: false };
+      });
+    }
+    return _uploadRefAudio(file).then(function(d) {
+      var filename = String((d && d.filename) || '').trim();
+      if (!filename) throw new Error('音频上传结果缺少文件名');
+      if ((_multiReferenceAudioNames() || []).indexOf(filename) < 0) {
+        _multiRefAudioState.push({ filename: filename, preview: '', uploading: false, error: false });
+      }
+      _syncMultiReferenceMediaValues();
+      _renderMultiRefsList();
+      return d;
+    });
+  }
+
+  function _applyUploadedH3References(files, fileInput) {
+    files = Array.prototype.slice.call(files || []).filter(Boolean);
+    var genericRoot = document.querySelector('[data-generic-unified-refs="1"]');
+    var images = [];
+    var videos = [];
+    var audios = [];
+    files.forEach(function(file) {
+      var kind = _h3ReferenceFileKind(file);
+      var mediaRoot = genericRoot || document.querySelector('[data-h3-unified-refs="1"]');
+      if (mediaRoot && kind && mediaRoot.getAttribute('data-allow-' + kind) === '0') return;
+      if (kind === 'image') images.push(file);
+      else if (kind === 'video') videos.push(file);
+      else if (kind === 'audio') audios.push(file);
+    });
+    var capacity = _multiRefCapacitySnapshot();
+    if (videos.length > capacity.videoRemaining) {
+      videos = videos.slice(0, capacity.videoRemaining);
+      if (window.CW && CW.toast) CW.toast('参考视频最多 ' + capacity.maxVideos + ' 个，本次已截取前 ' + capacity.maxVideos + ' 个', 'info');
+    }
+    if (audios.length > capacity.audioRemaining) {
+      audios = audios.slice(0, capacity.audioRemaining);
+      if (window.CW && CW.toast) CW.toast('参考音频最多 ' + capacity.maxAudios + ' 个，本次已截取前 ' + capacity.maxAudios + ' 个', 'info');
+    }
+    var tasks = [];
+    if (images.length) tasks.push(_applyUploadedMultiRefs(images, null));
+    videos.forEach(function(file) { tasks.push(_applyUploadedH3Video(file)); });
+    audios.forEach(function(file) { tasks.push(_applyUploadedH3Audio(file)); });
+    if (!tasks.length) {
+      if (fileInput) fileInput.value = '';
+      if (window.CW && CW.toast) CW.toast('请选择图片、视频或音频文件', 'info');
+      return Promise.resolve([]);
+    }
+    tasks = tasks.map(function(task) {
+      _multiRefsUploadPromises.push(task);
+      task.then(function() {
+        _multiRefsUploadPromises = _multiRefsUploadPromises.filter(function(item) { return item !== task; });
+      }, function() {
+        _multiRefsUploadPromises = _multiRefsUploadPromises.filter(function(item) { return item !== task; });
+      });
+      return task;
+    });
+    _setMultiRefsUploading(true);
+    return Promise.all(tasks).then(function(results) {
+      _renderMultiRefsList();
+      return results;
+    }).finally(function() {
+      _setMultiRefsUploading(false);
+      if (fileInput) fileInput.value = '';
+    });
   }
 
   function _applyUploadedRefVideo(file, fileInput, zone, preview, valueInput, placeholder) {
@@ -6916,7 +9961,44 @@ var __curZone = null;
     var zone = $('#multiRefsZone');
     var fileInput = $('#multiRefsFile');
     if (!zone || !fileInput) return;
-    zone.addEventListener('click', function(e) {
+    var root = (zone.closest && zone.closest('#multiRefSection')) || zone;
+    var unifiedH3 = !!(zone.closest && zone.closest('[data-h3-unified-refs="1"]'));
+    var unifiedI2I = !!(zone.closest && zone.closest('[data-i2i-unified-refs="1"]'));
+    var unifiedGeneric = !!(zone.closest && zone.closest('[data-generic-unified-refs="1"]'));
+    root.addEventListener('click', function(e) {
+      var addMediaBtn = e.target && e.target.closest ? e.target.closest('[data-h3-add-media], [data-i2i-add-media], [data-generic-add-media]') : null;
+      if (addMediaBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!_multiRefUploadCapacityAvailable()) {
+          _multiRefCapacityToast();
+          return;
+        }
+        fileInput.click();
+        return;
+      }
+      var mediaRemoveBtn = e.target && e.target.closest ? e.target.closest('[data-h3-media-remove]') : null;
+      if (mediaRemoveBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        var mediaType = mediaRemoveBtn.getAttribute('data-h3-media-remove');
+        var mediaIndex = parseInt(mediaRemoveBtn.getAttribute('data-h3-media-index') || '-1', 10);
+        if (mediaType === 'video') {
+          if (mediaIndex >= 0 && mediaIndex < _multiRefVideoState.length) _multiRefVideoState.splice(mediaIndex, 1);
+          else _multiRefVideoState = [];
+          _refVideoUploadToken += 1;
+          _refVideoUploadPromise = null;
+        } else if (mediaType === 'audio') {
+          if (mediaIndex >= 0 && mediaIndex < _multiRefAudioState.length) _multiRefAudioState.splice(mediaIndex, 1);
+          else _multiRefAudioState = [];
+          _refAudioUploadToken += 1;
+          _refAudioUploadPromise = null;
+          _refAudioDurationSeconds = 0;
+        }
+        _syncMultiReferenceMediaValues();
+        _renderMultiRefsList();
+        return;
+      }
       var removeBtn = e.target && e.target.closest ? e.target.closest('[data-multi-ref-remove]') : null;
       if (removeBtn) {
         e.preventDefault();
@@ -6931,13 +10013,79 @@ var __curZone = null;
         }
         return;
       }
+      var resourceItem = e.target && e.target.closest ? e.target.closest('.multi-ref-item[data-ref-token]') : null;
+      if (resourceItem) {
+        e.preventDefault();
+        e.stopPropagation();
+        _insertPromptReferenceFromResource(resourceItem);
+        return;
+      }
       if (e.target && e.target.tagName === 'IMG') return;
+      if (!_multiRefUploadCapacityAvailable()) {
+        e.preventDefault();
+        _multiRefCapacityToast();
+        return;
+      }
       fileInput.click();
+    });
+    root.addEventListener('keydown', function(e) {
+      var resourceItem = e.target && e.target.closest ? e.target.closest('.multi-ref-item[data-ref-token]') : null;
+      if (resourceItem && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        _insertPromptReferenceFromResource(resourceItem);
+        return;
+      }
+      if ((!unifiedH3 && !unifiedI2I && !unifiedGeneric) || e.target !== zone || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      if (!_multiRefUploadCapacityAvailable()) {
+        _multiRefCapacityToast();
+        return;
+      }
+      fileInput.click();
+    });
+    root.addEventListener('dragstart', function(e) {
+      var item = e.target && e.target.closest ? e.target.closest('.multi-ref-sortable[data-multi-ref-image-index]') : null;
+      if (!item) return;
+      _multiRefDraggingIndex = parseInt(item.getAttribute('data-multi-ref-image-index') || '-1', 10);
+      if (_multiRefDraggingIndex < 0) return;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', String(_multiRefDraggingIndex)); } catch (err) {}
+      }
+      item.classList.add('is-dragging');
+    });
+    root.addEventListener('dragover', function(e) {
+      var item = e.target && e.target.closest ? e.target.closest('.multi-ref-sortable[data-multi-ref-image-index]') : null;
+      if (_multiRefDraggingIndex < 0 || !item) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      root.querySelectorAll('.multi-ref-sortable.is-drag-over').forEach(function(node) {
+        node.classList.remove('is-drag-over');
+      });
+      if (parseInt(item.getAttribute('data-multi-ref-image-index') || '-1', 10) !== _multiRefDraggingIndex) {
+        item.classList.add('is-drag-over');
+      }
+    });
+    root.addEventListener('drop', function(e) {
+      var item = e.target && e.target.closest ? e.target.closest('.multi-ref-sortable[data-multi-ref-image-index]') : null;
+      if (_multiRefDraggingIndex < 0 || !item) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var targetIndex = parseInt(item.getAttribute('data-multi-ref-image-index') || '-1', 10);
+      var fromIndex = _multiRefDraggingIndex;
+      _clearMultiRefDragState();
+      _reorderMultiReferenceImages(fromIndex, targetIndex);
+    });
+    root.addEventListener('dragend', function(e) {
+      if (e.target && e.target.closest && e.target.closest('.multi-ref-sortable[data-multi-ref-image-index]')) {
+        _clearMultiRefDragState();
+      }
     });
     fileInput.addEventListener('change', async function() {
       if (!fileInput.files.length) return;
       try {
-        await _applyUploadedMultiRefs(fileInput.files, fileInput);
+        if (unifiedH3 || unifiedGeneric) await _applyUploadedH3References(fileInput.files, fileInput);
+        else await _applyUploadedMultiRefs(fileInput.files, fileInput);
       } catch (e) {
         alert('upload fail: ' + e.message);
       }
@@ -6955,7 +10103,8 @@ var __curZone = null;
       var files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : [];
       if (!files.length) return;
       try {
-        await _applyUploadedMultiRefs(files, fileInput);
+        if (unifiedH3 || unifiedGeneric) await _applyUploadedH3References(files, fileInput);
+        else await _applyUploadedMultiRefs(files, fileInput);
       } catch (err) {
         alert('upload fail: ' + err.message);
       }
@@ -7060,6 +10209,9 @@ var __curZone = null;
       });
     }
     if (preview) {
+      preview.addEventListener('loadedmetadata', function() {
+        _syncRefAudioDurationUi(preview.duration || 0);
+      });
       preview.addEventListener('click', function(e) {
         e.stopPropagation();
       });
@@ -7084,8 +10236,101 @@ var __curZone = null;
     });
   }
 
-function renderQuickGen() {
-    // No-op: quick gen is rendered inline
+  function _assetPreviewUrl(asset) {
+    return API + '/api/assets/' + encodeURIComponent(asset.asset_id || asset.id) + '/content';
+  }
+
+  function _applyAssetReferenceSelection(context, assets) {
+    context = context || {};
+    assets = Array.isArray(assets) ? assets : [];
+    if (!assets.length) return;
+    var target = context.target || '';
+    var images = assets.filter(function(asset) { return asset && asset.kind === 'image'; });
+    var videos = assets.filter(function(asset) { return asset && asset.kind === 'video'; });
+    var audios = assets.filter(function(asset) { return asset && asset.kind === 'audio'; });
+
+    function applyImage(asset) {
+      var valueInput = $('#refImageValue');
+      var preview = $('#refImagePreview');
+      var placeholder = $('#refImagePlaceholder');
+      if (!asset || !valueInput) return;
+      valueInput.value = asset.filename || '';
+      if (preview) { preview.src = _assetPreviewUrl(asset); preview.style.display = ''; preview.classList.remove('hidden'); }
+      if (placeholder) placeholder.style.display = 'none';
+      _syncQwenAngleReferencePreview();
+      _renderPromptReferenceMenu($('#promptInput'));
+    }
+
+    function addMulti(asset) {
+      if (!asset || !asset.filename) return;
+      if ((_multiRefsState || []).some(function(item) { return item && item.filename === asset.filename; })) return;
+      if (_multiRefRemainingCount() <= 0) {
+        _multiRefCapacityToast();
+        return;
+      }
+      _multiRefsState.push({
+        id: ++_multiRefsSeq,
+        asset_id: asset.asset_id || asset.id,
+        filename: asset.filename,
+        preview: _assetPreviewUrl(asset),
+        uploading: false,
+        error: false
+      });
+    }
+
+    function applyVideo(asset) {
+      var valueInput = $('#refVideoValue');
+      var preview = $('#refVideoPreview');
+      var placeholder = $('#refVideoPlaceholder');
+      if (!asset || !valueInput) return;
+      valueInput.value = asset.filename || '';
+      if (preview) { preview.src = _assetPreviewUrl(asset); preview.style.display = ''; preview.classList.remove('hidden'); preview.load && preview.load(); }
+      if (placeholder) placeholder.style.display = 'none';
+    }
+
+    function applyAudio(asset) {
+      var valueInput = $('#refAudioValue');
+      var preview = $('#refAudioPreview');
+      var placeholder = $('#refAudioPlaceholder');
+      var actions = $('#refAudioActions');
+      var nameEl = $('#refAudioName');
+      if (!asset || !valueInput) return;
+      valueInput.value = asset.filename || '';
+      if (preview) { preview.src = _assetPreviewUrl(asset); preview.style.display = ''; preview.classList.remove('hidden'); preview.load && preview.load(); }
+      if (placeholder) placeholder.style.display = 'none';
+      if (actions) actions.classList.remove('hidden');
+      if (nameEl) nameEl.textContent = asset.name || asset.filename;
+    }
+
+    function addUnifiedVideo(asset) {
+      if (!asset || !asset.filename || _multiReferenceVideoNames().indexOf(asset.filename) >= 0) return;
+      var capacity = _multiRefCapacitySnapshot();
+      if (!capacity.canAddVideo) { _multiRefCapacityToast(capacity); return; }
+      if (!_multiRefVideoState.length) _multiRefVideoState = _multiReferenceVideoNames().map(function(item) { return { filename: item, preview: API + '/api/input-video/' + encodeURIComponent(item), uploading: false, error: false }; });
+      _multiRefVideoState.push({ asset_id: asset.asset_id || asset.id, filename: asset.filename, preview: _assetPreviewUrl(asset), uploading: false, error: false });
+    }
+
+    function addUnifiedAudio(asset) {
+      if (!asset || !asset.filename || _multiReferenceAudioNames().indexOf(asset.filename) >= 0) return;
+      var capacity = _multiRefCapacitySnapshot();
+      if (!capacity.canAddAudio) { _multiRefCapacityToast(capacity); return; }
+      if (!_multiRefAudioState.length) _multiRefAudioState = _multiReferenceAudioNames().map(function(item) { return { filename: item, preview: '', uploading: false, error: false }; });
+      _multiRefAudioState.push({ asset_id: asset.asset_id || asset.id, filename: asset.filename, preview: '', uploading: false, error: false });
+    }
+
+    if (target === 'image') applyImage(images[0]);
+    else if (target === 'video') applyVideo(videos[0]);
+    else if (target === 'audio') applyAudio(audios[0]);
+    else {
+      images.forEach(addMulti);
+      if (target === 'h3' || target === 'generic') {
+        videos.forEach(addUnifiedVideo);
+        audios.forEach(addUnifiedAudio);
+      }
+      _syncMultiReferenceMediaValues();
+      _renderMultiRefsList();
+    }
+    if (window.CW && CW.toast) CW.toast('已从资源库添加参考素材', 'success');
   }
 
   if (!window.CW) window.CW = {};
@@ -7095,12 +10340,14 @@ function renderQuickGen() {
   window.CW.doGenerate = doGenerate;
   window.CW.openPromptOptimizeMenu = openPromptOptimizeMenu;
   window.CW.closePromptOptimizeMenu = closePromptOptimizeMenu;
+  window.CW.openStylePresetMenu = openStylePresetMenu;
+  window.CW.closeStylePresetMenu = closeStylePresetMenu;
   window.CW.openPromptFullscreenEditor = openPromptFullscreenEditor;
   window.CW.closePromptFullscreenEditor = closePromptFullscreenEditor;
   window.CW.togglePromptVoiceInput = togglePromptVoiceInput;
   window.CW.optimizePrompt = optimizePrompt;
   window.CW.translatePromptLanguage = translatePromptLanguage;
-  window.CW.registerPromptTranslationPair = registerPromptTranslationPair;
+  window.CW.setPromptInputValue = _setPromptInputValue;
   window.CW.preparePromptForQwenAngle = _preparePromptForCurrentQwenAngle;
   window.CW.clearPromptOptimizationVariants = _clearPromptOptimizationVariants;
   window.CW.interrogatePromptFromImage = interrogatePromptFromImage;
@@ -7108,8 +10355,9 @@ function renderQuickGen() {
   window.CW.openPromptInterrogateModal = openPromptInterrogateModal;
   window.CW.closePromptInterrogateModal = closePromptInterrogateModal;
   window.CW.renderAdvFields = renderAdvFields;
-  window.CW.renderQuickGen = renderQuickGen;
   window.CW.renderQuickForm = renderQuickForm;
+  window.CW.setImportedReferenceImage = setImportedReferenceImage;
+  window.CW.getReferenceCapacity = _multiRefCapacitySnapshot;
   window.CW.toggleDirectorPanel = toggleDirectorPanel;
   window.CW.setDirectorPlacementMode = _setDirectorPlacementMode;
   window.CW.removeDirectorShot = removeDirectorShot;
@@ -7120,4 +10368,5 @@ function renderQuickGen() {
   window.CW.setSeedRandomEnabled = _setSeedRandomEnabled;
   window.CW.initRatioGrid = initRatioGrid;
   window.CW.highlightRatio = highlightRatio;
+  window.CW.applyAssetSelection = _applyAssetReferenceSelection;
 })();

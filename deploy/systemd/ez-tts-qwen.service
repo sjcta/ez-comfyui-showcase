@@ -1,0 +1,13 @@
+[Unit]
+Description=EZ Qwen TTS HTTP service (port 18210)
+After=default.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+ExecStartPre=/usr/bin/docker start ez-tts-service
+ExecStartPre=-/usr/bin/docker exec ez-tts-service bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"
+ExecStart=/usr/bin/docker exec -e EZ_TTS_PORT=18210 -e EZ_TTS_ENABLED_ENGINES=qwen_tts -e EZ_QWEN_TTS_BASE_MODEL=/root/.cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-0.6B-Base/snapshots/5d83992436eae1d760afd27aff78a71d676296fc -e EZ_QWEN_CUSTOM_VOICE_MODEL=/root/.cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-0.6B-CustomVoice/snapshots/85e237c12c027371202489a0ec509ded67b5e4b5 -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 ez-tts-service bash -lc "cd /workspace && exec python /workspace/services/ez_tts_service.py >> /workspace/tts/ez_tts_service.log 2>&1"
+ExecStop=-/usr/bin/docker exec ez-tts-service bash -lc "pkill -f /workspace/services/ez_tts_service.py || true"

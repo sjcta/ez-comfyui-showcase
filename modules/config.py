@@ -13,6 +13,7 @@ class NodeCategory:
 
     SAMPLER: ClassVar[set[str]] = {
         "KSampler",
+        "T8QwenImage21FunAccPDD4Step",
         "KSamplerAdvanced",
         "SamplerCustom",
         "SamplerCustomAdvanced",
@@ -38,6 +39,8 @@ class NodeCategory:
         "CLIPTextEncodeFlux",
         "TextEncodeQwenImageEditPlus",
         "TextEncodeBooguEdit",
+        "TextEncodeQwenImage21",
+        "QwenImage21Cache",
         "VAEEncode",
         "VAEDecode",
         "EmptyLatentImage",
@@ -59,6 +62,7 @@ class NodeCategory:
     LOADER: ClassVar[set[str]] = {
         "UNETLoader",
         "UNETLoaderGGUF",
+        "UnetLoaderGGUF",
         "CLIPLoader",
         "DualCLIPLoader",
         "CLIPVisionLoader",
@@ -83,6 +87,9 @@ class ModelGroup:
     """工作流模型分组 — 控制实例亲和性路由。"""
 
     GROUPS: ClassVar[list[tuple[str, list[str]]]] = [
+        ("minimax-h3", ["minimax_h3", "minimax-h3", "mmx_h3"]),
+        ("qwen-image-21-pdd", ["qwen_image_21_pdd"]),
+        ("qwen-image-21-viggle", ["qwen_image_21_viggle_turbo"]),
         ("bernini", ["bernini"]),
         ("flux2-klein", ["flux2_klein", "flux2-klein", "flux-2-klein"]),
         ("flux2-dev", ["flux2_dev", "flux2-dev", "flux.2-dev"]),
@@ -123,11 +130,14 @@ NODE_STATUS_MAP: dict[str, str] = {
     "VAELoader": "加载 VAE...",
     "UpscaleModelLoader": "加载超分模型...",
     "UNETLoaderGGUF": "加载 GGUF 模型...",
+    "UnetLoaderGGUF": "加载 GGUF 模型...",
     "LoraLoader": "加载 LoRA...",
     "ModelSamplingAuraFlow": "配置采样策略...",
     "ModelSamplingFlux": "配置 Flux 采样...",
+    "BooguImageGuidance": "配置 Boogu 图像引导...",
     "CLIPTextEncode": "编码提示词...",
     "TextEncodeQwenImageEditPlus": "编码提示词...",
+    "TextEncodeQwenImage21": "编码 Qwen-Image 2.1 提示词...",
     "TextEncodeBooguEdit": "编码 Boogu 编辑提示词...",
     "CLIPTextEncodeFlux": "编码 Flux 提示词...",
     "ConditioningZeroOut": "处理条件...",
@@ -135,6 +145,7 @@ NODE_STATUS_MAP: dict[str, str] = {
     "EmptySD3LatentImage": "准备潜空间...",
     "EmptyLatentImage": "准备潜空间...",
     "KSampler": "采样中...",
+    "T8QwenImage21FunAccPDD4Step": "PDD 4步采样中...",
     "KSamplerAdvanced": "高级采样中...",
     "SamplerCustom": "自定义采样中...",
     "SamplerCustomAdvanced": "高级采样中...",
