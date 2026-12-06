@@ -127,28 +127,28 @@ class WorkflowMetaApiTest(unittest.TestCase):
         self.assertIs(list_dependency.dependency, app.get_current_user_optional)
         self.assertIs(fields_dependency.dependency, app.get_current_user_optional)
 
-    def test_h3_catalog_has_five_curated_entries_and_preserves_private_access(self):
+    def test_h3_catalog_keeps_tela_comfy_int8_and_one_fasth3(self):
         manifest_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "wf_meta.json")
         with open(manifest_path, encoding="utf-8") as handle:
             manifest = json.load(handle)
         expected = {
-            "mmx-h3-fasth3-v2-8step.json": False,
-            "mmx-h3-fasth3-v2-i2v-8step.json": False,
-            "mmx-h3-add-ez-hybrid-lora-4step.json": True,
-            "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json": True,
-            "mmx-h3-fasth3-vsa-ez-learned-twopass-ref2va-test.json": False,
+            "mmx-h3-tela-int8.json",
+            "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json",
+            "mmx-h3-fasth3-v2-i2v-8step.json",
         }
         active = {name for name, entry in manifest.items()
-                  if "h3" in name.lower() and name != "mmx_h3_ltx25_upscale.json"
+                  if "h3" in name.lower() and "ltx" not in name.lower() and "music3" not in name.lower()
                   and entry.get("enabled", True)}
-        self.assertEqual(active, set(expected))
-        for name, shared in expected.items():
+        self.assertEqual(active, expected)
+        for name in expected:
             with self.subTest(workflow=name):
-                self.assertEqual(manifest[name]["shared"], shared)
-                self.assertTrue(manifest[name]["owner_id"])
+                self.assertTrue(manifest[name]["shared"])
                 self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(manifest_path), "wf_configs", name)))
                 self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(manifest_path), "workflows", "DGX Spark", name)))
         self.assertTrue(manifest["mmx_h3_ltx25_upscale.json"]["enabled"])
+        self.assertTrue(manifest["minimax_music3_local.json"]["enabled"])
+        self.assertFalse(manifest["mmx-h3-fasth3-v2-8step.json"]["enabled"])
+        self.assertFalse(manifest["mmx-h3-add-ez-hybrid-lora-4step.json"]["enabled"])
 
     def test_workflow_thumbnail_response_disables_cache(self):
         thumb_path = os.path.join(app.WORKFLOW_DIR, "a.png")

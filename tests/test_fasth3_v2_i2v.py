@@ -43,6 +43,15 @@ class FastH3V2I2VTests(unittest.TestCase):
         self.assertEqual(reloaded["18"]["inputs"]["width"], h3["width"])
         self.assertEqual(reloaded["18"]["inputs"]["height"], h3["height"])
 
+    def test_missing_first_frame_runs_as_text_to_video(self):
+        fields = {"17::image": "", "7::__h3_mode": "auto", "7::__duration_seconds": "5"}
+        finalize_minimax_h3_ez_director(self.wf, fields, NAME)
+        self.assertEqual(self.wf["600"]["inputs"]["task_mode"], "T2VA")
+        self.assertNotIn("first_frame", self.wf["7"]["inputs"])
+        self.assertNotIn("image_1", self.wf["600"]["inputs"])
+        self.assertNotIn("17", self.wf)
+        self.assertNotIn("18", self.wf)
+
     def test_disconnected_image_does_not_become_first_frame(self):
         self.wf["18"]["inputs"]["image"] = ["18", 0]
         self.assertFalse(app._h3_loadimage_is_first_frame(self.wf, "17"))

@@ -1,0 +1,15 @@
+{
+  "1": {
+    "class_type": "MiniMaxH3TelaToVideo",
+    "inputs": {
+      "prompt": "",
+      "width": 864,
+      "height": 480,
+      "length": 124,
+      "noise_seed": 0
+    },
+    "_meta": {
+      "title": "Tela INT8 FL2VA / Ref2VA"
+    }
+  }
+}

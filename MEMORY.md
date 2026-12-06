@@ -1,5 +1,11 @@
 # ez-comfyui-showcase Memory
 
+## 2026-12-06
+
+- v4.14.4 只有一张 Tela H3 卡 `mmx-h3-tela-int8.json`。生成走 Tela JSON `/v1/videos`（参考文件先 scp 到主机，避免 multipart 丢掉 options 数组）或 `EZ_TELA_TRANSPORT=cli` 的 `tela render`。禁止端口 8188–8201 与 18215。取消、重试、恢复、卡住看门狗和 GPU 看门狗都不能改投 ComfyUI。
+- 仍启用的 H3 生成卡只剩 Tela、ESS 20 步 Comfy INT8、FastH3 V2 i2v（无图时改 T2VA）。LTX2.5 与 Music3 保持启用。SQLite 里已有的 `workflow_meta` 要靠启动时的 `catalog_update` 改写，JSON 迁移不会覆盖旧行。
+- 未使用权重只在 DGX 上用 `scripts/list_unused_h3_weights.py` 查看，不在这台云环境删除。Tela 链接的 INT8 FL2VA / Ref2VA 必须保留。说明见 `docs/TELA_H3.md`。
+
 ## 2026-06-18
 
 - 初始化项目本地 `AGENTS.md` / `MEMORY.md`，因为根目录缺失且 `~/.codex/templates/` 不存在。

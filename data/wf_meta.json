@@ -947,7 +947,7 @@
     "new_since": "2026-08-30 00:00:00"
   },
   "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json": {
-    "name": "MMX-H3 全能原版 · ESS 20步 · 最长60秒",
+    "name": "MMX-H3 全能 · Comfy INT8 20步",
     "tags": [
       "视频(MMX-H3)",
       "EZ",
@@ -1023,7 +1023,7 @@
     ],
     "owner_id": "",
     "shared": true,
-    "enabled": true,
+    "enabled": false,
     "source": "Hybrid b25-49 INT8 + 官方4步 FL2VA LoRA 的结构兼容实验；不叠加 ESS。",
     "sort_order": -22,
     "new_since": "2026-08-30 03:11:04"
@@ -1138,13 +1138,13 @@
     ],
     "owner_id": "",
     "shared": true,
-    "enabled": true,
+    "enabled": false,
     "sort_order": -44,
     "new_since": "2026-10-12 15:26:32",
     "is_new": true
   },
   "mmx-h3-fasth3-v2-i2v-8step.json": {
-    "name": "MMX-H3 快速首帧图生视频 · FastH3 V2 8步",
+    "name": "MMX-H3 FastH3 V2 8步 · 文生/首帧图生",
     "tags": [
       "视频(MMX-H3)"
     ],
@@ -1170,7 +1170,7 @@
     ],
     "owner_id": "",
     "shared": true,
-    "enabled": true,
+    "enabled": false,
     "source": "基于 WorkFisher MiniMax 文戏 API 图做隔离适配：保留 learned latent 低/高分辨率二次采样主链，硬编码提示词替换为 EZ H3 Director 与最终采样提示词记录；EZ 确定性保留 <d> 对白，第二阶段继续完成剩余音频轨迹，Scheduled Sol 默认关闭。5秒联合视听样片已通过自动检查与用户完整播放验收：对白、音频听感和画面均正常；保持 shared=false，仅管理员可见。",
     "source_path": "data/workflows/DGX Spark/mmx-h3-fasth3-vsa-ez-learned-twopass-ref2va-test.json",
     "sort_order": -38,
@@ -2067,5 +2067,20 @@
     "source": "DGX Spark",
     "source_path": "data/workflows/video_sfx_mmaudio.json",
     "sort_order": 63
+  },
+  "mmx-h3-tela-int8.json": {
+    "name": "MMX-H3 Tela INT8 · 文生 / 参考",
+    "tags": [
+      "视频(MMX-H3)",
+      "Tela",
+      "INT8"
+    ],
+    "owner_id": "",
+    "shared": true,
+    "enabled": true,
+    "source": "DGX Spark tela 0.4.22 INT8。纯文本走 FL2VA，参考图/音视频走 Ref2VA，显式首帧/尾帧走 FL2VA first/last frame。不经过 ComfyUI。",
+    "source_path": "data/workflows/DGX Spark/mmx-h3-tela-int8.json",
+    "sort_order": -50,
+    "new_since": "2026-12-06 00:00:00"
   }
 }

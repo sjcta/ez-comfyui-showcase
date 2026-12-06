@@ -1,5 +1,12 @@
 # 更新日志
 
+## v4.14.4 — 2026-12-06
+
+- 新增一张独立的 MMX-H3 Tela INT8 工作流，支持文字、可选图片参考和可选音视频参考。生成走 `tela serve` JSON 或 `tela render`，拒绝进入 :8188、:8193、:8201 及其他 Comfy/FastH3 端口；取消、重试、恢复和看门狗也不会改投生产 ComfyUI。
+- H3 生成目录保留 Tela、Comfy INT8 全能 20 步、FastH3 V2 文生/首帧这三张。其余 H3 生成卡停用但文件保留。LTX2.5 放大和 Music3 保持启用。
+- 前端 H3 模式合同里的视频/音频上限会再被工作流配置的 max 钳住，Tela 为 1 个参考视频和 1 个参考音频。
+- 增加 `docs/TELA_H3.md` 与 `scripts/list_unused_h3_weights.py`。脚本只列出可稍后在 DGX 上清理的权重，不删除本机或远端文件。
+
 ## v4.14.3 — 2026-10-23
 
 - 清理本地未跟踪的 Python/pytest/ruff 缓存与 Finder 临时文件，保留源码、测试、业务数据、模型、工作树与验证产物。

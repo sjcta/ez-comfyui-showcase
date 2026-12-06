@@ -10,13 +10,13 @@ class CssLoadingContractTests(unittest.TestCase):
         index_html = (ROOT / "static/index.html").read_text()
         loader_js = (ROOT / "static/js/module_loader.js").read_text()
 
-        css_link = '<link id="cwStyleLink" rel="stylesheet" href="static/css/style.css?v=1790850000">'
-        loader_script = '<script src="static/js/module_loader.js?v=1790850000"></script>'
+        css_link = '<link id="cwStyleLink" rel="stylesheet" href="static/css/style.css?v=1791200000">'
+        loader_script = '<script src="static/js/module_loader.js?v=1791200000"></script>'
         self.assertIn(css_link, index_html)
         self.assertIn(loader_script, index_html)
         self.assertLess(index_html.index(css_link), index_html.index(loader_script))
         self.assertIn("if (!document.getElementById('cwStyleLink'))", loader_js)
-        self.assertIn("var version = '1790850000';", loader_js)
+        self.assertIn("var version = '1791200000';", loader_js)
 
 
 if __name__ == "__main__":

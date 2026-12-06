@@ -7,7 +7,7 @@
   'use strict';
 
   var base = 'static/js';
-  var version = '1790850000';
+  var version = '1791200000';
   var runtimeApiBase = (location.protocol === 'file:')
     ? 'http://localhost:18000'
     : '';

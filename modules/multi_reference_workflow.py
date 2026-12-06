@@ -2120,6 +2120,22 @@ def _reference_mode(field_values: dict[str, Any] | None, refs: list[str]) -> str
     return "multi" if len(refs) >= 2 else "single"
 
 
+def _fasth3_v2_use_first_frame(workflow: dict[str, Any], field_values: dict[str, Any]) -> bool:
+    """The kept FastH3 V2 graph is text-only unless the user supplied a first frame."""
+    mode = str(_field_value(field_values, "__h3_mode", "auto") or "auto").strip().lower()
+    image = str(field_values.get("17::image") or "").strip()
+    node = workflow.get("17")
+    if not image and isinstance(node, dict):
+        image = str((node.get("inputs") or {}).get("image") or "").strip()
+    if mode in {"t2v", "t2va", "text", "文生视频"}:
+        return False
+    if mode in {"i2v", "i2va", "image", "first_frame", "首帧", "图生视频"}:
+        if not image:
+            raise ValueError("FastH3 单图首帧模式需要上传 1 张首帧图片")
+        return True
+    return bool(image)
+
+
 def finalize_minimax_h3_ez_director(
     workflow: dict[str, Any],
     field_values: dict[str, Any],
@@ -2129,7 +2145,9 @@ def finalize_minimax_h3_ez_director(
     base = _base_name(workflow_name)
     if base in {"mmx-h3-fasth3-v2-8step.json", "mmx-h3-fasth3-v2-i2v-8step.json"}:
         # These fixed T2VA/I2VA lanes never use the Ref2VA graph builder.
-        is_i2v = base == "mmx-h3-fasth3-v2-i2v-8step.json"
+        # The I2V file also accepts a missing first frame and then runs as T2VA.
+        is_i2v_graph = base == "mmx-h3-fasth3-v2-i2v-8step.json"
+        use_first_frame = _fasth3_v2_use_first_frame(workflow, field_values) if is_i2v_graph else False
         director = workflow["600"]["inputs"]
         # Accept submissions from the old T2VA form and history without
         # allowing its literal prompt field to bypass the new Director.
@@ -2140,15 +2158,22 @@ def finalize_minimax_h3_ez_director(
         workflow["7"]["inputs"]["prompt"] = ["600", 0]
         duration = float(_field_value(field_values, "__duration_seconds", 5) or 5)
         director["duration"] = max(1.0, min(15.0, duration))
-        director["task_mode"] = "I2VA" if is_i2v else "T2VA"
+        director["task_mode"] = "I2VA" if use_first_frame else "T2VA"
         field_values["600::duration"] = director["duration"]
         field_values["600::task_mode"] = director["task_mode"]
         # The runner reloads the graph after API preflight; carry its selected
         # canvas into the adapter too, including portrait and retry requests.
-        for dimension in (("width", "height") if is_i2v else ()):
-            value = int(field_values.get(f"7::{dimension}", workflow["7"]["inputs"][dimension]))
-            workflow["18"]["inputs"][dimension] = value
-            field_values[f"18::{dimension}"] = value
+        if use_first_frame:
+            for dimension in ("width", "height"):
+                value = int(field_values.get(f"7::{dimension}", workflow["7"]["inputs"][dimension]))
+                workflow["18"]["inputs"][dimension] = value
+                field_values[f"18::{dimension}"] = value
+        elif is_i2v_graph:
+            workflow["7"]["inputs"].pop("first_frame", None)
+            director.pop("image_1", None)
+            workflow.pop("17", None)
+            workflow.pop("18", None)
+            field_values["17::image"] = ""
         return
     if _base_name(workflow_name) not in MINIMAX_H3_EZ_DIRECTOR_WORKFLOWS:
         return

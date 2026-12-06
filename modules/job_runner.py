@@ -74,6 +74,20 @@ from modules.minimax_music3_local import (
     is_music3_workflow,
     prepare_comfy_workflow as prepare_minimax_music3_comfy_workflow,
 )
+from modules.tela_client import (
+    TelaError,
+    TelaServeClient,
+    build_job_spec,
+    cancel_tela_video,
+    ffmpeg_normalize_video,
+    is_tela_job,
+    is_tela_workflow,
+    render_over_ssh,
+    resolve_local_media,
+    serve_url_for_route,
+    stage_remote_file,
+    transport_name,
+)
 
 
 # ComfyUI's standard sampler seed inputs are validated as unsigned 32-bit
@@ -563,7 +577,217 @@ class JobRunner:
         self._step_calculator = StepCalculator()
         self._submit_retry_limit = 3
 
-    # ── 主入口 ─────────────────────────────────────────────────────────
+    # ── Tela（不经过 ComfyUI）──────────────────────────────────────────
+
+    async def _run_tela_job(
+        self,
+        job_id: str,
+        workflow_path: str,
+        field_values: dict,
+        seed: int,
+        img_width: int = 0,
+        img_height: int = 0,
+        user_id: str = "",
+    ) -> None:
+        """Render one Tela video. This method must not call ComfyUI."""
+        job = self._jobs.get(job_id)
+        if not job:
+            return
+        started = time.time()
+        temp_files: list[str] = []
+        client: TelaServeClient | None = None
+        video_id = str(job.get("tela_video_id") or "")
+        resume_only = bool(video_id)
+        output_path = ""
+        try:
+            spec = build_job_spec(field_values, seed)
+            os.environ.setdefault("EZ_TELA_LOCAL_INPUT_DIR", self._input_dir)
+            base_url = str(job.get("tela_base_url") or "") or serve_url_for_route(spec.route)
+            job["engine"] = "tela"
+            job["instance"] = "Tela"
+            job["workflow"] = os.path.basename(workflow_path)
+            job["tela_route"] = spec.route
+            job["tela_base_url"] = base_url
+            job["width"] = spec.width
+            job["height"] = spec.height
+            job["prompt_id"] = ""
+            job["status"] = "preparing"
+            job["message"] = "准备 Tela 请求..."
+            if spec.clamped:
+                job["message"] = "；".join(spec.clamped)
+            job["last_update"] = time.time()
+            self._save_jobs()
+            await self._broadcast({"type": "job_update", "job": job})
+            if job.get("cancelled"):
+                return
+
+            if transport_name() == "cli":
+                if resume_only:
+                    raise TelaError("Tela CLI 渲染在重启后无法续接，请重新提交")
+                local_files = self._tela_local_files(spec)
+                output_path = self._tela_temp_output(job_id)
+                temp_files.append(output_path)
+                job["status"] = "generating"
+                job["message"] = "Tela CLI 渲染中..."
+                job["generating_at"] = time.time()
+                job["last_update"] = time.time()
+                self._save_jobs()
+                await self._broadcast({"type": "job_update", "job": job})
+                await asyncio.to_thread(render_over_ssh, spec, local_files, output_path)
+            else:
+                client = TelaServeClient(base_url, timeout=120)
+                if not resume_only:
+                    refs, first_frame, last_frame = await self._tela_serve_inputs(spec)
+                    video_id = await asyncio.to_thread(
+                        client.create_video,
+                        spec,
+                        refs=refs,
+                        first_frame=first_frame,
+                        last_frame=last_frame,
+                    )
+                    job["tela_video_id"] = video_id
+                    self._save_jobs()
+                output_path = await self._poll_tela(job_id, client, video_id)
+                temp_files.append(output_path)
+
+            if job_id not in self._jobs or self._jobs[job_id].get("cancelled"):
+                return
+            elapsed = max(0.0, time.time() - started)
+            await self._save_output(
+                job_id=job_id,
+                prompt_id="",
+                instance={"name": "Tela", "url": "", "_node_id": ""},
+                workflow_path=workflow_path,
+                field_values=field_values,
+                seed=seed,
+                elapsed=elapsed,
+                img_width=spec.width or img_width,
+                img_height=spec.height or img_height,
+                user_id=user_id,
+                local_media=[output_path],
+            )
+        except asyncio.CancelledError:
+            if client and video_id:
+                await asyncio.to_thread(client.delete, video_id)
+            current = self._jobs.get(job_id)
+            if current is not None and current.get("status") not in {"done", "cancelled"}:
+                current["cancelled"] = True
+                current["status"] = "cancelled"
+                current["message"] = "任务已取消"
+                current["last_update"] = time.time()
+            raise
+        except Exception as exc:
+            if client and video_id:
+                await asyncio.to_thread(client.delete, video_id)
+            current = self._jobs.get(job_id)
+            if current is not None and current.get("status") not in {"done", "cancelled"}:
+                import traceback
+                current["status"] = "error"
+                current["message"] = str(exc)[:500] or "Tela 渲染失败"
+                current["trace"] = traceback.format_exc()[:500]
+                current["last_update"] = time.time()
+                self._save_jobs()
+                await self._broadcast({"type": "job_update", "job": current})
+        finally:
+            for path in temp_files:
+                try:
+                    if path and os.path.isfile(path):
+                        os.remove(path)
+                except OSError:
+                    pass
+            self._save_jobs()
+
+    def _tela_temp_output(self, job_id: str) -> str:
+        directory = os.path.join(self._output_dir, ".tela-tmp")
+        os.makedirs(directory, exist_ok=True)
+        return os.path.join(directory, f"{job_id}.mp4")
+
+    def _tela_local_files(self, spec) -> dict:
+        files: dict = {"images": [], "videos": [], "audios": []}
+        if spec.route == "fl2va_t2v":
+            return files
+        if spec.route == "fl2va_first":
+            files["first"] = resolve_local_media(self._input_dir, spec.images[0])
+        elif spec.route == "fl2va_last":
+            files["last"] = resolve_local_media(self._input_dir, spec.images[0])
+        elif spec.route == "fl2va_first_last":
+            files["first"] = resolve_local_media(self._input_dir, spec.images[0])
+            files["last"] = resolve_local_media(self._input_dir, spec.images[1])
+        else:
+            files["images"] = [resolve_local_media(self._input_dir, name) for name in spec.images]
+            files["videos"] = [resolve_local_media(self._input_dir, name) for name in spec.videos]
+            files["audios"] = [resolve_local_media(self._input_dir, name) for name in spec.audios]
+        return files
+
+    async def _tela_serve_inputs(self, spec) -> tuple[list[str], str, str]:
+        local_files = self._tela_local_files(spec)
+        if spec.uses_keyframes:
+            first = ""
+            last = ""
+            if "first" in local_files:
+                first = await asyncio.to_thread(stage_remote_file, local_files["first"], "first.png")
+            if "last" in local_files:
+                last = await asyncio.to_thread(stage_remote_file, local_files["last"], "last.png")
+            return [], first, last
+        videos = list(local_files.get("videos") or [])
+        normalized = ""
+        if videos:
+            normalized = await asyncio.to_thread(ffmpeg_normalize_video, videos[0], spec.frames)
+            if normalized != videos[0]:
+                videos = [normalized]
+            else:
+                normalized = ""
+        refs = []
+        try:
+            for path in list(local_files.get("images") or []) + videos + list(local_files.get("audios") or []):
+                refs.append(await asyncio.to_thread(stage_remote_file, path, os.path.basename(path)))
+        finally:
+            if normalized and os.path.isfile(normalized):
+                try:
+                    os.remove(normalized)
+                except OSError:
+                    pass
+        return refs, "", ""
+
+    async def _poll_tela(self, job_id: str, client: TelaServeClient, video_id: str) -> str:
+        job = self._jobs.get(job_id) or {}
+        deadline = time.time() + _minimax_h3_track_timeout(job)
+        dest = self._tela_temp_output(job_id)
+        while True:
+            current = self._jobs.get(job_id)
+            if not current or current.get("cancelled"):
+                await asyncio.to_thread(client.delete, video_id)
+                raise TelaError("任务已取消")
+            if time.time() > deadline:
+                await asyncio.to_thread(client.delete, video_id)
+                raise TelaError("Tela 渲染超时")
+            status = await asyncio.to_thread(client.get_video, video_id)
+            state = str(status.get("status") or "")
+            try:
+                pct = int(status.get("progress") or 0)
+            except (TypeError, ValueError):
+                pct = 0
+            current["status"] = "generating"
+            current["progress"] = {"pct": max(0, min(99, pct))}
+            current["message"] = f"Tela {state or 'rendering'} {pct}%"
+            current["generating_at"] = current.get("generating_at") or time.time()
+            current["last_update"] = time.time()
+            self._save_jobs()
+            await self._broadcast({"type": "job_update", "job": current})
+            if state == "completed":
+                current["status"] = "downloading"
+                current["message"] = "正在保存 Tela 视频..."
+                current["download_started_at"] = time.time()
+                self._save_jobs()
+                await self._broadcast({"type": "job_update", "job": current})
+                await asyncio.to_thread(client.download, video_id, dest)
+                await asyncio.to_thread(client.delete, video_id)
+                return dest
+            if state == "failed":
+                error = status.get("error") or {}
+                message = error.get("message") if isinstance(error, dict) else str(error or "")
+                raise TelaError(message or "Tela 渲染失败")
+            await asyncio.sleep(2)
 
     def _probe_remote_prompt(self, instance: dict, prompt_id: str) -> RemotePromptObservation:
         """Fetch queue/history independently; a failed request is not a failed job."""
@@ -809,6 +1033,17 @@ class JobRunner:
         preferred_instance: str = "",
         preferred_node_id: str = "",
     ) -> None:
+        if is_tela_workflow(workflow_path):
+            await self._run_tela_job(
+                job_id=job_id,
+                workflow_path=workflow_path,
+                field_values=field_values,
+                seed=seed,
+                img_width=img_width,
+                img_height=img_height,
+                user_id=user_id,
+            )
+            return
         seed = normalize_comfy_seed(seed)
         while True:
             try:
@@ -871,6 +1106,9 @@ class JobRunner:
         inst_sem_key: str = ""
         prompt_id = ""
         restart_vllm_on_exit = True
+
+        if is_tela_workflow(workflow_path):
+            raise RuntimeError("Tela 工作流不能进入 ComfyUI 出图路径")
 
         try:
             workflow_name = os.path.basename(workflow_path)
@@ -1461,6 +1699,16 @@ class JobRunner:
             return False
 
         job = self._jobs[job_id]
+        if is_tela_job(job):
+            cancel_tela_video(str(job.get("tela_base_url") or ""), str(job.get("tela_video_id") or ""))
+            job["cancelled"] = True
+            job["status"] = "cancelled"
+            job["message"] = "任务已取消"
+            job["last_update"] = time.time()
+            job["sem_acquired"] = False
+            self._save_jobs()
+            await self._broadcast({"type": "job_cancelled", "job_id": job_id})
+            return True
         active_status = {
             "dispatching",
             "queued",
@@ -1569,6 +1817,7 @@ class JobRunner:
         img_height: int,
         user_id: str,
         executed_outputs: dict | None = None,
+        local_media: list[str] | None = None,
     ) -> None:
         """保存出图输出到历史记录。
 
@@ -1635,13 +1884,19 @@ class JobRunner:
 
         sources: list[tuple[str, str, str]] = []
 
-        downloaded = await asyncio.to_thread(
-            self._download_images,
-            job_id,
-            prompt_id,
-            inst_url,
-            self._output_dir,
-        )
+        if local_media is not None:
+            for path in local_media:
+                if path and os.path.isfile(path):
+                    sources.append((path, os.path.basename(path), output_media_type(path)))
+            downloaded = []
+        else:
+            downloaded = await asyncio.to_thread(
+                self._download_images,
+                job_id,
+                prompt_id,
+                inst_url,
+                self._output_dir,
+            )
         if is_music3_workflow(workflow_path) and downloaded:
             downloaded = await asyncio.to_thread(
                 postprocess_music3_audio_files,
@@ -1653,7 +1908,7 @@ class JobRunner:
                 if path and os.path.isfile(path):
                     sources.append((path, os.path.basename(path), output_media_type(path)))
 
-        if not sources:
+        if local_media is None and not sources:
             last_history_error = None
             for _wait in range(30):
                 try:

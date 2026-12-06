@@ -230,8 +230,8 @@
       "type": "image",
       "label": "首帧图片",
       "order": -1,
-      "required": true,
-      "hint": "上传一张首帧。比例不同时居中裁剪至所选画幅。"
+      "required": false,
+      "hint": "不上传则文生视频。上传一张则作为首帧，比例不同时居中裁剪至所选画幅。"
     },
     {
       "key": "18::upscale_method",
@@ -309,8 +309,16 @@
       "visible": true,
       "type": "h3_mode",
       "label": "视频模式",
-      "value": "i2v",
+      "value": "auto",
       "options": [
+        {
+          "value": "auto",
+          "label": "自动识别"
+        },
+        {
+          "value": "t2v",
+          "label": "文生视频"
+        },
         {
           "value": "i2v",
           "label": "单图首帧"
@@ -319,5 +327,5 @@
       "order": 1
     }
   ],
-  "notes": "单张首帧 I2VA + EZ 多模态提示词优化。首帧同时进入 Director 与 H3；不提供多参考图。Euler 8 forward，VSA keep20%，shift10/3。"
+  "notes": "FastH3 V2 8步。不上传首帧时走 T2VA；上传一张首帧时走 I2VA。Euler 8 forward，VSA keep20%，shift10/3。不提供多参考图。"
 }

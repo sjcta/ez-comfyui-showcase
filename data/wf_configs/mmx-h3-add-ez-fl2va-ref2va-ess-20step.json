@@ -1,7 +1,7 @@
 {
   "version": 1,
   "workflow": "mmx-h3-add-ez-fl2va-ref2va-ess-20step.json",
-  "display_name": "MMX-H3-Add · EZ · FL2VA/Ref2VA · ESS 20步",
+  "display_name": "MMX-H3 全能 · Comfy INT8 20步",
   "description": "分离 FL2VA/Ref2VA 权重的原始 20 步 AddGuide 长视频版本，叠加 Sage Attention、Sol Attention 与 EasyCache。",
   "fields": [
     {

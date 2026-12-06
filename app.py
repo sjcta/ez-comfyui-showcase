@@ -142,6 +142,7 @@ from modules.minimax_h3_workflow import (
     apply_h3_latent_upscale_scale,
     validate_h3_multishot_total_duration,
 )
+from modules.h3_catalog import catalog_update
 from modules.minimax_music3_local import (
     DEFAULT_PORT as MINIMAX_MUSIC3_PORT,
     WORKFLOW_FILENAME as MINIMAX_MUSIC3_WORKFLOW,
@@ -150,6 +151,13 @@ from modules.minimax_music3_local import (
     normalize_request as normalize_minimax_music3_request,
     prepare_comfy_workflow as prepare_minimax_music3_comfy_workflow,
     check_comfy_runtime_object_info as check_minimax_music3_runtime,
+)
+from modules.tela_client import (
+    TelaError,
+    build_job_spec,
+    cancel_tela_video,
+    is_tela_job,
+    is_tela_workflow,
 )
 from modules.prompt_interrogator import (
     prepare_interrogate_image,
@@ -939,6 +947,8 @@ def _clear_job_runtime_fields(job: dict) -> None:
 
 
 async def _restart_gpu_stalled_job(job_id: str, job: dict, instance: dict, now: float | None = None) -> bool:
+    if is_tela_job(job):
+        return False
     now = now or time.time()
     stall_seconds = _gpu_stall_seconds_for_job(job)
     retry_count = int(job.get("gpu_stall_retry_count") or 0) + 1
@@ -2341,6 +2351,7 @@ def _init_gen_db():
     # Initialize auth DB
     _init_auth_db()
     _migrate_wf_meta_json_to_db()
+    _enforce_h3_catalog_policy()
     _migrate_legacy_wf_thumbnails()
     _migrate_wf_configs_to_db()
 
@@ -4848,6 +4859,41 @@ def _migrate_wf_meta_json_to_db():
         conn.close()
 
 
+def _enforce_h3_catalog_policy() -> None:
+    """Disable retired H3 rows already stored in SQLite.
+
+    wf_meta.json migration only inserts missing filenames, so a deployed
+    database would otherwise keep the old enabled H3 cards.
+    """
+    conn = _db_connect()
+    changed = False
+    try:
+        rows = conn.execute("SELECT filename, enabled, name FROM workflow_meta").fetchall()
+        for filename, enabled, name in rows:
+            update = catalog_update(str(filename or ""), int(enabled or 0), str(name or ""))
+            if update is None:
+                continue
+            desired_enabled, desired_name = update
+            conn.execute(
+                """
+                UPDATE workflow_meta
+                SET enabled=?, name=?, updated_at=datetime('now','localtime')
+                WHERE filename=?
+                """,
+                (desired_enabled, desired_name, filename),
+            )
+            changed = True
+        if changed:
+            conn.commit()
+    finally:
+        conn.close()
+    if changed:
+        try:
+            _export_wf_meta_json_from_db()
+        except Exception as exc:
+            add_log("warn", "wf_meta", f"H3 catalog export failed: {exc}")
+
+
 def _migrate_legacy_wf_thumbnails():
     """Move old flat workflow thumbnails next to their workflow JSON files."""
     if not os.path.isdir(WF_THUMB_DIR):
@@ -5481,9 +5527,15 @@ async def _stuck_job_watcher():
             stuck, age, _timeout = _job_stuck_state(j, now=now)
             if not stuck:
                 continue
+            if is_tela_job(j):
+                cancel_tela_video(str(j.get("tela_base_url") or ""), str(j.get("tela_video_id") or ""))
             _finalize_stuck_job(jid, j, now=now)
             print(f"[stuck-watcher] Killed stuck job {jid[-12:]} (idle {age:.0f}s)")
             add_log("warn", "stuck", f"Killed job idle {age:.0f}s", jid)
+            if is_tela_job(j):
+                save_jobs()
+                asyncio.ensure_future(broadcast({"type": "job_update", "job": j}))
+                continue
             inst_name = j.get("instance", "")
             if inst_name:
                 for inst in _get_enabled_instances():
@@ -5505,7 +5557,7 @@ async def _gpu_stall_watcher():
         gpu_by_node: dict[str, dict] = {}
         monitored = False
         for job_id, job in list(jobs.items()):
-            if job.get("status") not in GPU_STALL_JOB_STATUSES:
+            if job.get("status") not in GPU_STALL_JOB_STATUSES or is_tela_job(job):
                 _job_gpu_activity_watch.pop(job_id, None)
                 continue
             inst = instances.get(job.get("instance"))
@@ -11223,6 +11275,14 @@ def _resume_persisted_generation_jobs() -> None:
         status = str(job.get("status") or "")
         if status in {"done", "error", "cancelled", "retrying"}:
             continue
+        if is_tela_job(job):
+            if job.get("tela_video_id") and status in {"submitting", "generating", "downloading", "preparing"}:
+                _job_tasks[job_id] = asyncio.create_task(_resume_persisted_tela_job(job_id))
+            elif status not in {"queued", "dispatching", "preparing", "starting_comfyui"}:
+                job["status"] = "error"
+                job["message"] = "服务重启后无法恢复尚未提交的 Tela 任务，请重试。不会改投 ComfyUI。"
+                job["last_update"] = time.time()
+            continue
         if job.get("prompt_id") or status in {"submitting", "generating", "downloading"}:
             _job_tasks[job_id] = asyncio.create_task(_resume_persisted_generation_job(job_id))
     _kick_queued_generation_jobs("重启后")
@@ -11240,9 +11300,35 @@ def _cleanup_retry_source_jobs(completed_job_id: str) -> list[str]:
     return removed
 
 
+async def _resume_persisted_tela_job(job_id: str) -> None:
+    """Continue polling a Tela video id. Never looks up a ComfyUI instance."""
+    job = jobs.get(job_id)
+    if not job or not _job_runner:
+        return
+    path = _resolve_workflow(str(job.get("workflow") or ""))
+    if not path or not is_tela_workflow(path):
+        job["status"] = "error"
+        job["message"] = "服务重启后恢复失败：Tela 工作流文件不存在"
+        save_jobs()
+        await broadcast({"type": "job_update", "job": job})
+        return
+    await _job_runner._run_tela_job(
+        job_id=job_id,
+        workflow_path=path,
+        field_values=job.get("fields") or {},
+        seed=_job_seed_value(job),
+        img_width=int(job.get("width") or 0),
+        img_height=int(job.get("height") or 0),
+        user_id=str(job.get("user_id") or ""),
+    )
+
+
 async def _resume_persisted_generation_job(job_id: str) -> None:
     job = jobs.get(job_id)
     if not job:
+        return
+    if is_tela_job(job):
+        await _resume_persisted_tela_job(job_id)
         return
     inst = _instance_for_job(job)
     if not inst:
@@ -19200,53 +19286,64 @@ def api_generate(
         normalized_fields = _normalize_workflow_field_values(wf_check, strategy_fields, req.workflow, allow_llm=True)
         if random_seed_requested:
             _apply_generated_seed_to_seed_fields(wf_check, normalized_fields, seed)
-        if is_music3_workflow(req.workflow):
-            prepare_minimax_music3_comfy_workflow(wf_check, normalized_fields, seed)
-        normalized_fields = _maybe_generate_character_card_title(wf_check, normalized_fields, req.workflow)
-        for key, val in normalized_fields.items():
-            if "::" not in key:
-                continue
-            nid, field = key.split("::", 1)
-            if field.startswith("__"):
-                continue
-            if nid in wf_check and "inputs" in wf_check[nid]:
-                if is_music3_workflow(req.workflow) and field not in wf_check[nid]["inputs"]:
+        if is_tela_workflow(req.workflow):
+            # Validate the Tela request here and do not run ComfyUI prompt checks.
+            # The queued job is still local; JobRunner routes it to tela serve.
+            tela_spec = build_job_spec(normalized_fields, seed)
+            normalized_fields["1::width"] = tela_spec.width
+            normalized_fields["1::height"] = tela_spec.height
+            normalized_fields["1::length"] = tela_spec.frames
+            auto_w, auto_h = tela_spec.width, tela_spec.height
+        else:
+            if is_music3_workflow(req.workflow):
+                prepare_minimax_music3_comfy_workflow(wf_check, normalized_fields, seed)
+            normalized_fields = _maybe_generate_character_card_title(wf_check, normalized_fields, req.workflow)
+            for key, val in normalized_fields.items():
+                if "::" not in key:
                     continue
-                wf_check[nid]["inputs"][field] = val
-        for nid, v in wf_check.items():
-            if not isinstance(v, dict):
-                continue
-            class_type = str(v.get("class_type") or "")
-            inputs = v.get("inputs") or {}
-            for field_name in ("seed", "noise_seed"):
-                if field_name not in inputs:
+                nid, field = key.split("::", 1)
+                if field.startswith("__"):
                     continue
-                if _seed_limits_for_field(class_type, field_name) is not None:
-                    inputs[field_name] = seed
-        # Keep preflight in the same order as JobRunner: inject ordinary node
-        # fields first, then let mode/media mutators remove incompatible inputs
-        # and add the exact reference graph that will be submitted.
-        apply_multi_reference_image_mode_to_workflow(wf_check, normalized_fields, req.workflow)
-        validate_h3_multishot_total_duration(wf_check, normalized_fields, req.workflow)
-        auto_w, auto_h = _sync_minimax_h3_dimensions(req.workflow, wf_check, normalized_fields)
-        if not (auto_w and auto_h):
-            auto_w, auto_h = _sync_i2i_reference_dimensions(req.workflow, wf_check, normalized_fields)
-        apply_h3_duration_to_frames(wf_check, normalized_fields, req.workflow)
-        apply_h3_audio_mode(wf_check, normalized_fields)
-        apply_h3_latent_upscale_scale(wf_check, normalized_fields, req.workflow)
-        apply_bernini_mixed_mode_to_workflow(wf_check, normalized_fields, req.workflow)
-        apply_scail2_model_variant_to_workflow(wf_check, normalized_fields)
-        apply_scail2_audio_mux_to_workflow(wf_check, normalized_fields, req.workflow)
-        finalize_minimax_h3_promptor_all_in_one(wf_check, normalized_fields, req.workflow)
-        finalize_minimax_h3_ez_director(wf_check, normalized_fields, req.workflow)
-        finalize_minimax_h3_multishot(wf_check, normalized_fields, req.workflow)
-        issues = validate_api_prompt(wf_check)
-        if issues:
-            detail = describe_api_prompt_issues(issues)
-            add_log("error", "workflow", detail)
-            raise HTTPException(400, detail)
+                if nid in wf_check and "inputs" in wf_check[nid]:
+                    if is_music3_workflow(req.workflow) and field not in wf_check[nid]["inputs"]:
+                        continue
+                    wf_check[nid]["inputs"][field] = val
+            for nid, v in wf_check.items():
+                if not isinstance(v, dict):
+                    continue
+                class_type = str(v.get("class_type") or "")
+                inputs = v.get("inputs") or {}
+                for field_name in ("seed", "noise_seed"):
+                    if field_name not in inputs:
+                        continue
+                    if _seed_limits_for_field(class_type, field_name) is not None:
+                        inputs[field_name] = seed
+            # Keep preflight in the same order as JobRunner: inject ordinary node
+            # fields first, then let mode/media mutators remove incompatible inputs
+            # and add the exact reference graph that will be submitted.
+            apply_multi_reference_image_mode_to_workflow(wf_check, normalized_fields, req.workflow)
+            validate_h3_multishot_total_duration(wf_check, normalized_fields, req.workflow)
+            auto_w, auto_h = _sync_minimax_h3_dimensions(req.workflow, wf_check, normalized_fields)
+            if not (auto_w and auto_h):
+                auto_w, auto_h = _sync_i2i_reference_dimensions(req.workflow, wf_check, normalized_fields)
+            apply_h3_duration_to_frames(wf_check, normalized_fields, req.workflow)
+            apply_h3_audio_mode(wf_check, normalized_fields)
+            apply_h3_latent_upscale_scale(wf_check, normalized_fields, req.workflow)
+            apply_bernini_mixed_mode_to_workflow(wf_check, normalized_fields, req.workflow)
+            apply_scail2_model_variant_to_workflow(wf_check, normalized_fields)
+            apply_scail2_audio_mux_to_workflow(wf_check, normalized_fields, req.workflow)
+            finalize_minimax_h3_promptor_all_in_one(wf_check, normalized_fields, req.workflow)
+            finalize_minimax_h3_ez_director(wf_check, normalized_fields, req.workflow)
+            finalize_minimax_h3_multishot(wf_check, normalized_fields, req.workflow)
+            issues = validate_api_prompt(wf_check)
+            if issues:
+                detail = describe_api_prompt_issues(issues)
+                add_log("error", "workflow", detail)
+                raise HTTPException(400, detail)
     except HTTPException:
         raise
+    except TelaError as e:
+        raise HTTPException(400, str(e)) from e
     except Exception as e:
         raise HTTPException(400, f"工作流校验失败: {e}") from e
 
@@ -19291,6 +19388,10 @@ def api_generate(
         "user_id": user_id,
         "agent_connection_id": current_user.get("agent_connection_id", ""),
     }
+    if is_tela_workflow(req.workflow):
+        jobs[job_id]["engine"] = "tela"
+        jobs[job_id]["instance"] = ""
+        jobs[job_id]["prompt_id"] = ""
     jobs[job_id].update({
         k: v for k, v in _job_with_time_estimate(jobs[job_id]).items()
         if k.startswith("estimated_")
@@ -19424,6 +19525,24 @@ async def api_cancel_job(job_id: str, current_user: dict = Depends(require_scope
     job = jobs[job_id]
     if not _can_access_job(job, current_user):
         raise HTTPException(403, "只能取消自己的任务")
+    if is_tela_job(job):
+        cancel_tela_video(str(job.get("tela_base_url") or ""), str(job.get("tela_video_id") or ""))
+        task = _job_tasks.get(job_id)
+        if task and not task.done():
+            task.cancel()
+        _job_tasks.pop(job_id, None)
+        job["cancelled"] = True
+        job["status"] = "cancelled"
+        job["message"] = "任务已取消"
+        job["last_update"] = time.time()
+        job["sem_acquired"] = False
+        removed_job = dict(job)
+        jobs.pop(job_id, None)
+        save_jobs()
+        _kick_queued_generation_jobs("取消后")
+        removed_job["deleted"] = True
+        await broadcast({"type": "job_update", "job": removed_job})
+        return {"ok": True}
     prompt_id = str(job.get("prompt_id") or "")
     inst_url = None
     inst_name = str(job.get("instance") or "")
@@ -19514,16 +19633,25 @@ def api_retry_job(
         fields = _normalize_workflow_field_values(wf_check, fields, wf, allow_llm=True)
         fields = _maybe_generate_character_card_title(wf_check, fields, wf)
         _apply_generated_seed_to_seed_fields(wf_check, fields, seed)
-        apply_multi_reference_image_mode_to_workflow(wf_check, fields, wf)
-        validate_h3_multishot_total_duration(wf_check, fields, wf)
-        finalize_minimax_h3_promptor_all_in_one(wf_check, fields, wf)
-        finalize_minimax_h3_ez_director(wf_check, fields, wf)
-        finalize_minimax_h3_multishot(wf_check, fields, wf)
-        auto_w, auto_h = _sync_minimax_h3_dimensions(wf, wf_check, fields)
-        if not (auto_w and auto_h):
-            auto_w, auto_h = _sync_i2i_reference_dimensions(wf, wf_check, fields)
-        if auto_w and auto_h:
-            width, height = auto_w, auto_h
+        if is_tela_workflow(wf):
+            spec = build_job_spec(fields, seed)
+            fields["1::width"] = spec.width
+            fields["1::height"] = spec.height
+            fields["1::length"] = spec.frames
+            width, height = spec.width, spec.height
+        else:
+            apply_multi_reference_image_mode_to_workflow(wf_check, fields, wf)
+            validate_h3_multishot_total_duration(wf_check, fields, wf)
+            finalize_minimax_h3_promptor_all_in_one(wf_check, fields, wf)
+            finalize_minimax_h3_ez_director(wf_check, fields, wf)
+            finalize_minimax_h3_multishot(wf_check, fields, wf)
+            auto_w, auto_h = _sync_minimax_h3_dimensions(wf, wf_check, fields)
+            if not (auto_w and auto_h):
+                auto_w, auto_h = _sync_i2i_reference_dimensions(wf, wf_check, fields)
+            if auto_w and auto_h:
+                width, height = auto_w, auto_h
+    except TelaError as e:
+        raise HTTPException(400, str(e)) from e
     except Exception:
         pass
 
@@ -19551,6 +19679,10 @@ def api_retry_job(
         "queued_at": datetime.now().strftime("%H:%M:%S"),
         "created_at_ts": time.time(),
     }
+    if is_tela_workflow(wf):
+        jobs[new_id]["engine"] = "tela"
+        jobs[new_id]["instance"] = ""
+        jobs[new_id]["prompt_id"] = ""
     jobs[new_id].update({
         k: v for k, v in _job_with_time_estimate(jobs[new_id]).items()
         if k.startswith("estimated_")

@@ -2845,6 +2845,13 @@ function _syncH3ModeUi(value) {
         hybrid: { min: 1, max: 9, videos: 3, audios: 3, image: true, video: true, audio: true, hint: '第 1 张图片作为首帧，其余图片/视频/音频作为额外参考' }
       }[mode] || null;
       if (contract) {
+        var configVideos = parseInt(section.getAttribute('data-config-max-videos') || '', 10);
+        var configAudios = parseInt(section.getAttribute('data-config-max-audios') || '', 10);
+        if (Number.isFinite(configVideos)) contract.videos = Math.min(contract.videos, Math.max(0, configVideos));
+        if (Number.isFinite(configAudios)) contract.audios = Math.min(contract.audios, Math.max(0, configAudios));
+        if (mode === 'reference' || mode === 'hybrid') {
+          contract.hint = '上传持续参考图；可追加最多 ' + contract.videos + ' 个视频和 ' + contract.audios + ' 个音频';
+        }
         section.setAttribute('data-min-refs', String(contract.min));
         section.setAttribute('data-max-refs', String(contract.max));
         section.setAttribute('data-max-videos', String(contract.videos));
@@ -7146,8 +7153,12 @@ function _multiRefsFieldHtml(f, unifiedH3, unifiedI2I, videoField, audioField) {
         : h3ImageOnly
         ? 'image/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif'
         : 'image/*,video/*,audio/*,.tif,.tiff,.gif,.jfif,.jpe,.avif,.heic,.heif,.mp4,.webm,.mov,.m4v,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus';
-      var maxVideos = h3ImageOnly ? 0 : (parseInt((videoField && videoField.max) || 1, 10) || 1);
-      var maxAudios = h3ImageOnly || h3VideoOnly ? 0 : (parseInt((audioField && audioField.max) || 1, 10) || 1);
+      var configMaxVideos = parseInt((videoField && videoField.max) || 1, 10);
+      var configMaxAudios = parseInt((audioField && audioField.max) || 1, 10);
+      if (!Number.isFinite(configMaxVideos) || configMaxVideos < 0) configMaxVideos = 1;
+      if (!Number.isFinite(configMaxAudios) || configMaxAudios < 0) configMaxAudios = 1;
+      var maxVideos = h3ImageOnly ? 0 : configMaxVideos;
+      var maxAudios = h3ImageOnly || h3VideoOnly ? 0 : configMaxAudios;
       var videoKey = videoField ? (_fieldKeyForMeta(videoField) || '') : '';
       var audioKey = audioField ? (_fieldKeyForMeta(audioField) || '') : '';
       var h3Hint = h3VideoOnly
@@ -7157,7 +7168,7 @@ function _multiRefsFieldHtml(f, unifiedH3, unifiedI2I, videoField, audioField) {
         : '上传的素材会自动存入资源库；系统自动选择 T2V / I2V / R2V；参考视频会自动规范化为 H3 的 24fps 运行格式；支持 ' + maxVideos + ' 个视频、' + maxAudios + ' 个音频；可使用 @图N / @视频N / @音频N';
       var videoHidden = '<input type="hidden" id="multiRefVideosValue"' + (videoKey ? ' data-key="' + escA(videoKey) + '" data-type="multi_video_refs"' : '') + ' value="[]">';
       var audioHidden = '<input type="hidden" id="multiRefAudiosValue"' + (audioKey ? ' data-key="' + escA(audioKey) + '" data-type="multi_audio_refs"' : '') + ' value="[]">';
-      return '<div class="h3-prompt-media" id="multiRefSection" data-h3-unified-refs="1" data-h3-image-only="' + (h3ImageOnly ? '1' : '0') + '" data-h3-video-only="' + (h3VideoOnly ? '1' : '0') + '" data-allow-image="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-allow-video="' + (h3ImageOnly ? '0' : '1') + '" data-allow-audio="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '" data-max-videos="' + escA(String(maxVideos)) + '" data-max-audios="' + escA(String(maxAudios)) + '" >'
+      return '<div class="h3-prompt-media" id="multiRefSection" data-h3-unified-refs="1" data-h3-image-only="' + (h3ImageOnly ? '1' : '0') + '" data-h3-video-only="' + (h3VideoOnly ? '1' : '0') + '" data-allow-image="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-allow-video="' + (h3ImageOnly ? '0' : '1') + '" data-allow-audio="' + (h3ImageOnly || h3VideoOnly ? '0' : '1') + '" data-min-refs="' + escA(String(minRefs)) + '" data-max-refs="' + escA(String(maxRefs)) + '" data-config-max-videos="' + escA(String(configMaxVideos)) + '" data-config-max-audios="' + escA(String(configMaxAudios)) + '" data-max-videos="' + escA(String(maxVideos)) + '" data-max-audios="' + escA(String(maxAudios)) + '" >'
         + '<div class="h3-prompt-media-toolbar img-upload-zone h3-unified-ref-zone" id="multiRefsZone" role="button" tabindex="0" aria-label="添加参考素材">'
         + '<button type="button" class="h3-prompt-add-media" data-h3-add-media="1" aria-label="添加素材" title="' + (h3VideoOnly ? '添加续接源视频' : h3ImageOnly ? '添加首帧图片' : '添加图片、视频或音频') + '"><span class="h3-prompt-add-icon">' + (window.CW && CW.icon ? CW.icon('plus', 16) : '+') + '</span><span>' + (h3VideoOnly ? '添加源视频' : h3ImageOnly ? '添加首帧图片' : '添加素材') + '</span></button>'
         + '<span class="h3-prompt-media-hint" data-h3-media-empty-hint="1">' + escH(h3Hint) + '</span>'
